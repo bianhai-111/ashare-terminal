@@ -636,7 +636,8 @@ class AShareTerminalApp(App[None]):
         self.call_from_thread(self._set_status, f"正在执行 {symbol} [{strategy} · {years}年] A 股防画饼量化回测...")
         try:
             q, meta = self.engine.get_quote(symbol, force=force)
-            df, k_src = self.engine.get_kline(meta.tx_code, years=years, force=force)
+            # Use multiplicative backward-adjusted (等比前复权) for backtesting to eliminate negative qfq prices!
+            df, k_src = self.engine.get_kline(meta.tx_code, years=years, force=force, adjust="hfq_ratio")
             if df.empty:
                 raise ValueError(f"未获取到标的「{symbol}」的真实历史 K 线（{k_src}），拒绝使用假数据回测。")
             disp_name = (q.name if q else meta.display_name) or meta.pure_code

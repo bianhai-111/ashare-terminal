@@ -220,9 +220,10 @@ def run_ashare_backtest(
 ) -> BacktestComparison:
     """Run Naive vs Realistic A-Share vs Buy&Hold comparison with strict board lots."""
     params = params or []
-    clean = df.dropna(subset=["open", "close", "high", "low"]).reset_index(drop=True)
+    clean = df.dropna(subset=["open", "close", "high", "low"]).copy()
+    clean = clean[(clean["open"] > 0) & (clean["close"] > 0) & (clean["high"] > 0) & (clean["low"] > 0)].reset_index(drop=True)
     if len(clean) < 80:
-        raise ValueError(f"有效历史 K 线仅 {len(clean)} 根（需 >=80 个交易日）才能执行严谨样本内外回测。")
+        raise ValueError(f"有效正价历史 K 线仅 {len(clean)} 根（需 >=80 个交易日）才能执行严谨样本内外回测。")
 
     signals, strat_desc = generate_signals(clean, strategy, params)
     n = len(clean)

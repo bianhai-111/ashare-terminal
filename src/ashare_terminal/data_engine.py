@@ -664,12 +664,26 @@ class MarketDataEngine:
         return quotes
 
     # ── 2. Multi-Year Daily K-Lines (Up to 10 Years · Multi-Source · Zero Fake) ─
-    def get_kline(self, symbol: str, years: int = 5, force: bool = False) -> tuple[pd.DataFrame, str]:
-        """Fetch genuine forward-adjusted (qfq) daily OHLCV DataFrame. Never fabricates fake bars."""
+    def get_kline(
+        self,
+        symbol: str,
+        years: int = 5,
+        force: bool = False,
+        adjust: str = "qfq",
+    ) -> tuple[pd.DataFrame, str]:
+        """Fetch genuine daily OHLCV DataFrame. Never fabricates fake bars.
+
+        adjust:
+          - "qfq": standard forward-adjusted (best for short-term GP chart viewing)
+          - "hfq_ratio": multiplicative forward-adjusted derived from hfq (后复权等比缩放至现价).
+                         Eliminates negative historical prices on high-dividend A-shares (e.g. Moutai/Banks)
+                         over 5-10Y backtests while keeping today's price equal to real RMB price!
+        """
         meta = self.resolve_symbol(symbol)
         tx = meta.tx_code
         kline_code = tx[2:] if tx.startswith("r_hk") else tx
-        cache_key = f"kline:v2:{kline_code}:{years}y"
+        req_adj = "hfq" if (adjust == "hfq_ratio" and meta.market in {"SH", "SZ", "BJ"} and not meta.is_index) else "qfq"
+        cache_key = f"kline:v3:{kline_code}:{years}y:{adjust}"
 
         if not force:
             cached, _ = self.cache.get(cache_key)
@@ -678,7 +692,6 @@ class MarketDataEngine:
                 if not df.empty:
                     return df, "本地缓存"
 
-        # Build candidate codes (for US stocks without exchange suffix, try .OQ then .N)
         candidates = [kline_code]
         if meta.market == "US" and "." not in kline_code and not meta.is_index:
             candidates = [f"{kline_code}.OQ", f"{kline_code}.N", kline_code]
@@ -686,21 +699,32 @@ class MarketDataEngine:
         df = pd.DataFrame()
         src = ""
         for cand in candidates:
-            df = self._fetch_tencent_kline(cand, years=years)
+            df = self._fetch_tencent_kline(cand, years=years, adjust=req_adj)
             if len(df) >= 20:
-                src = "腾讯前复权"
+                src = "腾讯等比复权" if adjust == "hfq_ratio" and req_adj == "hfq" else "腾讯前复权"
                 break
 
-        # Backup Source 2: Sina AKShare (handles ETFs, BSE 920xxx, A-shares, HK, and US if Tencent throttles!)
         if len(df) < 20 and not meta.is_index:
-            sina_df = self._fetch_sina_kline(meta, years=years)
+            sina_df = self._fetch_sina_kline(meta, years=years, adjust=req_adj)
             if len(sina_df) >= 10:
                 df = sina_df
-                src = "新浪前复权"
+                src = "新浪等比复权" if adjust == "hfq_ratio" and req_adj == "hfq" else "新浪前复权"
 
         if not df.empty:
-            self.cache.set(cache_key, df.to_dict(orient="records"), ttl=6 * 3600.0)
-            return df, src
+            # Strict positive-OHLC hygiene (blocks subtractive qfq <= 0 artifacts!)
+            df = df[(df["open"] > 0) & (df["close"] > 0) & (df["high"] > 0) & (df["low"] > 0)].reset_index(drop=True)
+
+            # Multiplicative rescale: map hfq curve to latest unadjusted market price so 100-share lots are real RMB!
+            if adjust == "hfq_ratio" and req_adj == "hfq" and not df.empty:
+                quotes = self.get_quotes([meta.tx_code], force=False)
+                if quotes and quotes[0].price > 0 and float(df.iloc[-1]["close"]) > 0:
+                    scale = quotes[0].price / float(df.iloc[-1]["close"])
+                    for col in ("open", "close", "high", "low"):
+                        df[col] = (df[col].astype(float) * scale).round(4)
+
+            if not df.empty:
+                self.cache.set(cache_key, df.to_dict(orient="records"), ttl=6 * 3600.0)
+                return df, src
 
         stale, _ = self.cache.get(cache_key, allow_stale=True)
         if stale:
@@ -708,9 +732,8 @@ class MarketDataEngine:
 
         return pd.DataFrame(columns=["date", "open", "close", "high", "low", "volume"]), "未找到历史K线"
 
-    def _fetch_tencent_kline(self, kline_code: str, years: int) -> pd.DataFrame:
+    def _fetch_tencent_kline(self, kline_code: str, years: int, adjust: str = "qfq") -> pd.DataFrame:
         all_rows: dict[str, list[Any]] = {}
-        # Use proxy.finance.qq.com first (much friendlier rate limits than web.ifzq.gtimg.cn)
         endpoints = (
             "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get",
             "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get",
@@ -727,11 +750,12 @@ class MarketDataEngine:
                 windows.append((cursor_start.isoformat(), cursor_end.isoformat()))
             cursor_end = cursor_start - dt.timedelta(days=1)
 
+        day_key = f"{adjust}day"
         for base_url in endpoints:
             all_rows.clear()
             waf_hit = False
             for start_s, end_s in reversed(windows):
-                param = f"{kline_code},day,{start_s},{end_s},800,qfq" if (start_s and end_s) else f"{kline_code},day,,,800,qfq"
+                param = f"{kline_code},day,{start_s},{end_s},800,{adjust}" if (start_s and end_s) else f"{kline_code},day,,,800,{adjust}"
                 try:
                     resp = httpx.get(
                         f"{base_url}?param={param}",
@@ -745,7 +769,7 @@ class MarketDataEngine:
                     node = data.get(kline_code) or (next(iter(data.values())) if isinstance(data, dict) and data else {})
                     if not isinstance(node, dict):
                         continue
-                    rows = node.get("qfqday") or node.get("day") or []
+                    rows = node.get(day_key) or node.get("qfqday") or node.get("day") or []
                     for row in rows:
                         if len(row) >= 6:
                             date_str = str(row[0])
@@ -767,9 +791,9 @@ class MarketDataEngine:
             return pd.DataFrame()
         ordered = [all_rows[k] for k in sorted(all_rows.keys())]
         df = pd.DataFrame(ordered, columns=["date", "open", "close", "high", "low", "volume"])
-        return df[df["close"] > 0].reset_index(drop=True)
+        return df[(df["open"] > 0) & (df["close"] > 0) & (df["high"] > 0) & (df["low"] > 0)].reset_index(drop=True)
 
-    def _fetch_sina_kline(self, meta: InstrumentMeta, years: int) -> pd.DataFrame:
+    def _fetch_sina_kline(self, meta: InstrumentMeta, years: int, adjust: str = "qfq") -> pd.DataFrame:
         try:
             ak = _import_akshare()
             cutoff = (dt.date.today() - dt.timedelta(days=int(years * 366))).isoformat()
@@ -779,15 +803,15 @@ class MarketDataEngine:
             elif meta.market in {"SH", "SZ", "BJ"}:
                 fn = getattr(ak, "stock_zh_a_hist_sina", None) or getattr(ak, "stock_zh_a_daily", None)
                 if fn is not None:
-                    raw = fn(symbol=meta.tx_code, start_date=cutoff.replace("-", ""), adjust="qfq")
+                    raw = fn(symbol=meta.tx_code, start_date=cutoff.replace("-", ""), adjust=adjust)
             elif meta.market == "HK":
                 fn = getattr(ak, "stock_hk_hist_sina", None) or getattr(ak, "stock_hk_daily", None)
                 if fn is not None:
-                    raw = fn(symbol=meta.pure_code, adjust="qfq")
+                    raw = fn(symbol=meta.pure_code, adjust=adjust)
             elif meta.market == "US":
                 fn = getattr(ak, "stock_us_hist_sina", None) or getattr(ak, "stock_us_daily", None)
                 if fn is not None:
-                    raw = fn(symbol=meta.pure_code, adjust="qfq")
+                    raw = fn(symbol=meta.pure_code, adjust=adjust)
 
             if raw is None or raw.empty:
                 return pd.DataFrame()
@@ -801,7 +825,7 @@ class MarketDataEngine:
                     "volume": raw["volume"].astype(float),
                 }
             )
-            df = df[(df["close"] > 0) & (df["date"] >= cutoff)].sort_values("date").reset_index(drop=True)
+            df = df[(df["open"] > 0) & (df["close"] > 0) & (df["date"] >= cutoff)].sort_values("date").reset_index(drop=True)
             return df
         except Exception:
             return pd.DataFrame()
