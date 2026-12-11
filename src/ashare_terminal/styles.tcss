@@ -1,0 +1,263 @@
+/* AShare Terminal — Institutional Obsidian + Amber Gold (#FFB000) Theme */
+
+Screen {
+    background: #0A0D12;
+    color: #E2E8F0;
+    layout: vertical;
+}
+
+#top-bar {
+    height: 3;
+    background: #0F141D;
+    border-bottom: solid #FFB000;
+    padding: 0 1;
+    align-vertical: middle;
+}
+
+#brand-tag {
+    width: auto;
+    padding: 0 1;
+    background: #FFB000;
+    color: #0A0D12;
+    text-style: bold;
+    margin-right: 1;
+}
+
+#cmd-input {
+    width: 1fr;
+    background: #070A0F;
+    color: #FFB000;
+    border: tall #5A4212;
+}
+
+#cmd-input:focus {
+    border: tall #FFB000;
+}
+
+#nav-bar {
+    height: 1;
+    background: #111827;
+    padding: 0 1;
+    color: #94A3B8;
+}
+
+.nav-btn {
+    min-width: 12;
+    height: 1;
+    border: none;
+    background: #161F2E;
+    color: #CBD5E1;
+    margin-right: 1;
+    padding: 0 1;
+}
+
+.nav-btn:hover {
+    background: #273449;
+    color: #FFB000;
+}
+
+.nav-btn.active {
+    background: #FFB000;
+    color: #0A0D12;
+    text-style: bold;
+}
+
+#main-switcher {
+    height: 1fr;
+    padding: 0 1;
+}
+
+/* ── Market Overview Panel ── */
+#market-grid {
+    layout: horizontal;
+    height: 1fr;
+}
+
+#market-left {
+    width: 56%;
+    height: 1fr;
+    margin-right: 1;
+}
+
+#market-right {
+    width: 44%;
+    height: 1fr;
+}
+
+.panel-box {
+    border: solid #3B2E12;
+    background: #0D1118;
+    padding: 0 1;
+    margin-top: 1;
+}
+
+.panel-title {
+    color: #FFB000;
+    text-style: bold;
+    height: 1;
+    margin-bottom: 0;
+}
+
+#indices-table {
+    height: 12;
+    background: #0D1118;
+}
+
+#watchlist-table {
+    height: 1fr;
+    background: #0D1118;
+}
+
+#breadth-widget {
+    height: 3;
+    padding: 0 1;
+    margin-top: 1;
+    background: #0F1520;
+    border: solid #3B2E12;
+}
+
+#sector-heatmap {
+    height: 1fr;
+    overflow-y: auto;
+}
+
+/* ── Chart Panel (GP) ── */
+#gp-top {
+    height: 5;
+    border: solid #FFB000;
+    background: #0F141D;
+    padding: 0 1;
+    margin-top: 1;
+}
+
+#gp-chart-box {
+    height: 1fr;
+    border: solid #3B2E12;
+    background: #0B0F16;
+    padding: 0 1;
+    margin-top: 1;
+    overflow-y: auto;
+}
+
+#gp-quick-bar, #bt-quick-bar, #fa-quick-bar {
+    height: 1;
+    margin-top: 1;
+}
+
+/* ── Backtest Panel (BT) ── */
+#bt-scroll {
+    height: 1fr;
+    overflow-y: auto;
+}
+
+#bt-chart-box {
+    height: auto;
+    border: solid #3B2E12;
+    background: #0B0F16;
+    padding: 0 1;
+    margin-top: 1;
+}
+
+#bt-metrics-table {
+    height: 6;
+    margin-top: 1;
+    border: solid #FFB000;
+    background: #0D1118;
+}
+
+#bt-verdict-box {
+    height: auto;
+    margin-top: 1;
+    padding: 0 1;
+    border: solid #F43F5E;
+    background: #170E14;
+}
+
+/* ── Financial Audit Panel (FA) ── */
+#fa-scroll {
+    height: 1fr;
+    overflow-y: auto;
+}
+
+#fa-summary-bar {
+    height: 3;
+    border: solid #FFB000;
+    background: #0F141D;
+    padding: 0 1;
+    margin-top: 1;
+}
+
+#fa-rules-table {
+    height: 12;
+    margin-top: 1;
+    border: solid #3B2E12;
+    background: #0D1118;
+}
+
+#fa-fin-table {
+    height: 11;
+    margin-top: 1;
+    border: solid #3B2E12;
+    background: #0D1118;
+}
+
+#fa-ai-box {
+    height: auto;
+    margin-top: 1;
+    padding: 1 2;
+    border: solid #38BDF8;
+    background: #0B1420;
+}
+
+/* ── LHB & News Panel ── */
+#lhb-grid {
+    layout: horizontal;
+    height: 1fr;
+}
+
+#lhb-left {
+    width: 55%;
+    height: 1fr;
+    margin-right: 1;
+}
+
+#lhb-right {
+    width: 45%;
+    height: 1fr;
+}
+
+#lhb-table {
+    height: 1fr;
+    background: #0D1118;
+}
+
+#news-log {
+    height: 1fr;
+    background: #0D1118;
+    overflow-y: auto;
+}
+
+/* ── DataTable Styling ── */
+DataTable {
+    scrollbar-color: #FFB000;
+    scrollbar-background: #0A0D12;
+}
+
+DataTable > .datatable--header {
+    background: #1B2332;
+    color: #FFB000;
+    text-style: bold;
+}
+
+DataTable > .datatable--cursor {
+    background: #3B2E12;
+    color: #FFFFFF;
+}
+
+/* ── Bottom Status Bar ── */
+#status-bar {
+    height: 1;
+    background: #141B29;
+    color: #FFB000;
+    padding: 0 1;
+}
