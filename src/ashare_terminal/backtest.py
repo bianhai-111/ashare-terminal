@@ -1,19 +1,21 @@
-"""A-Share Anti-Hype Quantitative Backtesting Engine.
+"""A-Share Anti-Hype Quantitative Backtesting Engine (v0.2.0).
 
-Compares three side-by-side realities on identical historical bars:
-1. Naive Backtest (common AI-generated toy curve): close-bar execution (look-ahead),
-   zero commission/tax/slippage, ignores T+1 and daily limit-up/limit-down locks.
-2. A-Share Realistic Guardrail Backtest: next-bar open execution (zero look-ahead),
-   T+1 lock, 10%/20%/30% limit-up/limit-down order rejection, 0.025% commission
-   (min ¥5), 0.05% sell stamp tax (0% for ETFs!), 0.10% slippage, and strict
-   70% In-Sample / 30% Out-of-Sample blind audit.
-3. Buy & Hold Benchmark: realistic initial purchase and passive holding.
+Upgrades in v0.2.0:
+- Strict 100-share A-share board-lot enforcement (never silently buys odd lots;
+  automatically scales simulated initial capital to cover >=2 lots on ultra-high-price
+  stocks like Moutai and discloses the exact capital tier clearly in the report).
+- Complete trade-by-trade audit log + one-click CSV export (`export_trades_csv`).
+- Exchange-calibrated ±5%/±10%/±20%/±30% limit-up/limit-down lock detection.
+- Supports 3Y / 5Y / 10Y historical horizons.
 """
 
 from __future__ import annotations
 
+import csv
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -51,12 +53,15 @@ class BacktestComparison:
     dates: list[str]
     limit_pct: float
     stamp_tax_rate: float
+    initial_capital: float
+    capital_note: str
     naive: BacktestMetrics
     realistic: BacktestMetrics
     buy_hold: BacktestMetrics
     illusion_gap_pct: float    # naive.total_return - realistic.total_return
     verdict_level: str         # PASS / WARN / FAIL
     verdict_lines: list[str]
+    trade_log: list[dict[str, Any]] = field(default_factory=list)
 
 
 def generate_signals(df: pd.DataFrame, strategy: str, params: list[float]) -> tuple[pd.Series, str]:
@@ -121,12 +126,33 @@ def generate_signals(df: pd.DataFrame, strategy: str, params: list[float]) -> tu
         sig.iloc[:lb] = 0
         return sig, f"动量突破 MOM({lb}日)"
 
-    # Default fallback: SMA 20/60
     ma_f = close.rolling(20).mean()
     ma_s = close.rolling(60).mean()
     sig = (ma_f > ma_s).astype(int)
     sig.iloc[:60] = 0
     return sig, "双均线趋势 SMA(20/60)"
+
+
+def _select_capital_for_lot_rule(
+    opens: np.ndarray,
+    meta: InstrumentMeta,
+    requested_capital: float,
+) -> tuple[float, float, str]:
+    """Ensure A-share simulation strictly respects 100-share board lots without silent odd lots."""
+    if meta.market not in {"SH", "SZ", "BJ"}:
+        return requested_capital, 1.0, f"模拟本金 {requested_capital:,.0f} · 1股起买"
+
+    lot = 100.0
+    max_open = float(np.max(opens)) if len(opens) else 10.0
+    needed_2_lots = max_open * lot * 2.1
+    if requested_capital >= needed_2_lots:
+        return requested_capital, lot, f"模拟本金 ¥{requested_capital:,.0f} · 严格100股整手"
+
+    for tier in (200_000.0, 500_000.0, 1_000_000.0, 2_000_000.0):
+        if tier >= needed_2_lots:
+            return tier, lot, f"高价股自动升档本金 ¥{tier:,.0f} · 严格100股整手"
+    scaled = math.ceil(needed_2_lots / 500_000.0) * 500_000.0
+    return scaled, lot, f"高价股自动升档本金 ¥{scaled:,.0f} · 严格100股整手"
 
 
 def _compute_stats(
@@ -156,7 +182,6 @@ def _compute_stats(
 
     win_rate = (wins / trades * 100.0) if trades > 0 else 0.0
 
-    # 70% In-Sample vs 30% Out-of-Sample
     split_idx = max(1, min(split_idx, n - 2))
     is_ret = (norm[split_idx] / norm[0] - 1.0) * 100.0
     oos_slice = norm[split_idx:] / norm[split_idx]
@@ -193,11 +218,11 @@ def run_ashare_backtest(
     min_commission: float = 5.0,
     slippage_rate: float = 0.001,
 ) -> BacktestComparison:
-    """Run Naive vs Realistic A-Share vs Buy&Hold comparison."""
+    """Run Naive vs Realistic A-Share vs Buy&Hold comparison with strict board lots."""
     params = params or []
     clean = df.dropna(subset=["open", "close", "high", "low"]).reset_index(drop=True)
     if len(clean) < 80:
-        raise ValueError("历史 K 线不足 80 个交易日，无法进行严谨的样本内外回测。")
+        raise ValueError(f"有效历史 K 线仅 {len(clean)} 根（需 >=80 个交易日）才能执行严谨样本内外回测。")
 
     signals, strat_desc = generate_signals(clean, strategy, params)
     n = len(clean)
@@ -210,8 +235,10 @@ def run_ashare_backtest(
     dates = clean["date"].astype(str).tolist()
     sig_arr = signals.to_numpy(dtype=int)
 
+    cap, lot, cap_note = _select_capital_for_lot_rule(opens, meta, initial_capital)
+
     # ── Engine 1: Naive (Same-bar close look-ahead + zero friction + no T+1/limit) ──
-    n_cash = initial_capital
+    n_cash = cap
     n_shares = 0.0
     n_entry = 0.0
     n_trades = 0
@@ -220,8 +247,6 @@ def run_ashare_backtest(
 
     for i in range(n):
         c = closes[i]
-        # Look-ahead cheat: acts at same-bar close using signal formed by same-bar close,
-        # plus even stronger common AI flaw: trades on bar i using signal[i] at open/close with 0 cost.
         target = sig_arr[i]
         if target == 1 and n_shares == 0.0:
             n_shares = n_cash / c
@@ -235,21 +260,15 @@ def run_ashare_backtest(
             n_shares = 0.0
         n_eq.append(n_cash + n_shares * c)
 
-    naive_m = _compute_stats(
-        "天真回测(含偏差)",
-        n_eq,
-        n_trades,
-        n_wins,
-        0.0,
-        0,
-        0,
-        split_idx,
-    )
+    naive_m = _compute_stats("天真回测(含偏差)", n_eq, n_trades, n_wins, 0.0, 0, 0, split_idx)
 
     # ── Engine 2: Realistic A-Share Guardrail Engine ──────────────────────────
-    r_cash = initial_capital
+    r_cash = cap
     r_shares = 0.0
     r_entry_cost = 0.0
+    r_entry_date = ""
+    r_entry_px = 0.0
+    r_entry_fee = 0.0
     r_buy_idx = -999
     r_trades = 0
     r_wins = 0
@@ -257,6 +276,7 @@ def run_ashare_backtest(
     blocked_buys = 0
     blocked_sells = 0
     r_eq: list[float] = []
+    trade_log: list[dict[str, Any]] = []
     limit_pct = meta.limit_pct
     stamp_tax = meta.stamp_tax_rate
 
@@ -267,10 +287,8 @@ def run_ashare_backtest(
         h = highs[i]
         l = lows[i]
 
-        # Decision comes strictly from bar i-1 (zero look-ahead!)
         desired = sig_arr[i - 1] if i > 0 else 0
 
-        # Detect A-share limit-up / limit-down lock at open or one-word board
         is_limit_up = False
         is_limit_down = False
         if limit_pct > 0.0 and prev_close > 0:
@@ -284,14 +302,10 @@ def run_ashare_backtest(
                 blocked_buys += 1
             else:
                 exec_px = o * (1.0 + slippage_rate)
-                # Lot sizing (100 shares per lot in A-share; fractional for US/high-priced fallback)
-                lot = 100.0 if meta.market in {"SH", "SZ", "BJ"} else 1.0
                 est_fee = max(min_commission, r_cash * commission_rate)
                 usable = max(0.0, r_cash - est_fee)
+                # Strict lot sizing (100 shares on A-shares, NEVER odd lots!)
                 qty = math.floor(usable / exec_px / lot) * lot
-                if qty <= 0 and r_cash > exec_px * 1.01:
-                    # Handle ultra-high-priced stocks like Moutai (>1500 yuan/share -> 1 lot > 15万)
-                    qty = math.floor(usable / exec_px)
                 if qty > 0:
                     gross = qty * exec_px
                     fee = max(min_commission, gross * commission_rate)
@@ -299,11 +313,13 @@ def run_ashare_backtest(
                         r_cash -= (gross + fee)
                         r_shares = qty
                         r_entry_cost = gross + fee
+                        r_entry_date = dates[i]
+                        r_entry_px = exec_px
+                        r_entry_fee = fee
                         r_buy_idx = i
                         r_fees += fee
 
         elif desired == 0 and r_shares > 0.0:
-            # Enforce T+1 lock
             can_sell_t1 = (not meta.t_plus_one) or (i > r_buy_idx)
             if not can_sell_t1 or is_limit_down:
                 blocked_sells += 1
@@ -314,46 +330,47 @@ def run_ashare_backtest(
                 tax = gross * stamp_tax
                 fee = comm + tax
                 net = gross - fee
+                pnl = net - r_entry_cost
+                ret_pct = (pnl / r_entry_cost * 100.0) if r_entry_cost > 0 else 0.0
                 r_cash += net
                 r_fees += fee
                 r_trades += 1
-                if net > r_entry_cost:
+                if pnl > 0:
                     r_wins += 1
+                trade_log.append(
+                    {
+                        "entry_date": r_entry_date,
+                        "entry_price": round(r_entry_px, 4),
+                        "exit_date": dates[i],
+                        "exit_price": round(exec_px, 4),
+                        "shares": int(r_shares),
+                        "fees_yuan": round(r_entry_fee + fee, 2),
+                        "net_pnl_yuan": round(pnl, 2),
+                        "return_pct": round(ret_pct, 2),
+                        "phase": "OOS(样本外)" if i >= split_idx else "IS(样本内)",
+                    }
+                )
                 r_shares = 0.0
                 r_entry_cost = 0.0
 
         r_eq.append(r_cash + r_shares * c)
 
     realistic_m = _compute_stats(
-        "A股铁闸实盘回测",
-        r_eq,
-        r_trades,
-        r_wins,
-        r_fees,
-        blocked_buys,
-        blocked_sells,
-        split_idx,
+        "A股铁闸实盘回测", r_eq, r_trades, r_wins, r_fees, blocked_buys, blocked_sells, split_idx
     )
 
     # ── Engine 3: Buy & Hold Benchmark ────────────────────────────────────────
     bh_exec = opens[0] * (1.0 + slippage_rate)
-    bh_fee = max(min_commission, initial_capital * commission_rate)
-    bh_shares = (initial_capital - bh_fee) / bh_exec
-    bh_eq = [bh_shares * c for c in closes]
+    bh_fee = max(min_commission, cap * commission_rate)
+    bh_qty = math.floor(max(0.0, cap - bh_fee) / bh_exec / lot) * lot
+    bh_cash_left = cap - bh_qty * bh_exec - max(min_commission, bh_qty * bh_exec * commission_rate) if bh_qty > 0 else cap
+    bh_eq = [bh_cash_left + bh_qty * c for c in closes]
     bh_m = _compute_stats(
-        "躺平买入持有",
-        bh_eq,
-        1,
-        1 if bh_eq[-1] > initial_capital else 0,
-        bh_fee,
-        0,
-        0,
-        split_idx,
+        "躺平买入持有", bh_eq, 1 if bh_qty > 0 else 0, 1 if bh_eq[-1] > cap else 0, bh_fee, 0, 0, split_idx
     )
 
     illusion_gap = round(naive_m.total_return_pct - realistic_m.total_return_pct, 2)
 
-    # Brutally honest diagnostic verdict (anti-hype & educational)
     verdict_lines: list[str] = []
     if illusion_gap >= 5.0:
         verdict_lines.append(
@@ -362,31 +379,31 @@ def run_ashare_backtest(
         )
     else:
         verdict_lines.append(
-            f"📏 偏差对比 {illusion_gap:+.2f}%：天真回测与 A 股实盘约束差距较小（交易频率较低，摩擦可控）。"
+            f"📏 偏差对比 {illusion_gap:+.2f}%：天真回测与实盘约束差距较小（低频换手，摩擦可控）。"
         )
 
     if blocked_buys + blocked_sells > 0:
         verdict_lines.append(
-            f"🚧 制度拦截：历史共有 {blocked_buys} 次涨停买不进、{blocked_sells} 次跌停/T+1 卖不出，真实资金会被迫踏空或深套。"
+            f"🚧 制度拦截：触发 {blocked_buys} 次涨停买不进、{blocked_sells} 次跌停/T+1 卖不出，实盘存在踏空或闷杀风险。"
         )
     else:
         verdict_lines.append(
-            f"🚧 制度校核：已开启 T+1 与 ±{int(limit_pct * 100)}% 涨跌停拦截（本区间触发 0 次一字封板拦截）。"
+            f"🚧 制度校核：已开启 T+1 与 ±{int(limit_pct * 100)}% 涨跌停拦截（{cap_note}，本区间 0 次一字封板拦截）。"
             if limit_pct > 0
-            else "🚧 制度校核：当前为无涨跌停市场（T+0 约束已自动切换）。"
+            else f"🚧 制度校核：无涨跌停市场 T+0 模式（{cap_note}）。"
         )
 
     if realistic_m.oos_return_pct > bh_m.oos_return_pct and realistic_m.oos_return_pct > 0:
         level = "PASS"
         verdict_lines.append(
             f"🧪 样本外闭卷(最后30% · {dates[split_idx]}起)：实盘策略 {realistic_m.oos_return_pct:+.2f}% "
-            f"跑赢躺平持有 {bh_m.oos_return_pct:+.2f}%，且最大回撤 {realistic_m.oos_max_dd_pct:.1f}%。"
+            f"跑赢躺平持有 {bh_m.oos_return_pct:+.2f}%，最大回撤 {realistic_m.oos_max_dd_pct:.1f}%。"
         )
     elif realistic_m.oos_return_pct > 0:
         level = "WARN"
         verdict_lines.append(
-            f"🧪 样本外闭卷(最后30% · {dates[split_idx]}起)：策略虽录得正收益 {realistic_m.oos_return_pct:+.2f}%，"
-            f"但未跑赢躺平买入持有({bh_m.oos_return_pct:+.2f}%)，需警惕震荡磨损。"
+            f"🧪 样本外闭卷(最后30% · {dates[split_idx]}起)：策略虽录得 {realistic_m.oos_return_pct:+.2f}%，"
+            f"但跑输躺平持有({bh_m.oos_return_pct:+.2f}%)，警惕频繁换手磨损。"
         )
     else:
         level = "FAIL"
@@ -406,10 +423,31 @@ def run_ashare_backtest(
         dates=dates,
         limit_pct=limit_pct,
         stamp_tax_rate=stamp_tax,
+        initial_capital=cap,
+        capital_note=cap_note,
         naive=naive_m,
         realistic=realistic_m,
         buy_hold=bh_m,
         illusion_gap_pct=illusion_gap,
         verdict_level=level,
         verdict_lines=verdict_lines,
+        trade_log=trade_log,
     )
+
+
+def export_trades_csv(result: BacktestComparison, out_dir: Path | None = None) -> Path:
+    """Export realistic A-share backtest trade log to CSV for external audit."""
+    target_dir = out_dir or (Path.home() / ".cache" / "ashare-terminal" / "exports")
+    target_dir.mkdir(parents=True, exist_ok=True)
+    safe_strat = "".join(ch if ch.isalnum() else "_" for ch in result.strategy_desc)[:24]
+    out_path = target_dir / f"bt_{result.symbol}_{safe_strat}.csv"
+    fieldnames = [
+        "entry_date", "entry_price", "exit_date", "exit_price",
+        "shares", "fees_yuan", "net_pnl_yuan", "return_pct", "phase",
+    ]
+    with out_path.open("w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        for row in result.trade_log:
+            writer.writerow(row)
+    return out_path

@@ -1,4 +1,12 @@
-"""Multi-source zero-key A-Share / HK / US market data engine with SQLite caching and graceful fallbacks."""
+"""Multi-source zero-key A-Share / BSE / HK / US market data engine (v0.2.0).
+
+Key reliability & authenticity guarantees:
+- Universal fuzzy search across 5,300+ A-shares, ETFs, BSE, HK, and US stocks via Tencent Smartbox.
+- Exchange-calibrated daily limit rules (±5% ST, ±10% mainboard, ±20% ChiNext/STAR/double-innovation ETF, ±30% BSE 920xxx).
+- Zero fabricated fallback K-lines: invalid codes fail honestly with a clear error message.
+- Automatic multi-source K-line routing (Tencent fqkline -> Sina AKShare fallback for BSE/edge A-shares).
+- Zero-key China Macro (CPI / PMI / GDP / LPR / CN vs US 10Y Treasury yields), CNInfo DES profiles, and stock-specific CN news.
+"""
 
 from __future__ import annotations
 
@@ -6,10 +14,12 @@ import datetime as dt
 import math
 import os
 import re
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
-# Silence tqdm progress bars inside Textual TUI (prevents stderr crashes in worker threads)
+# Silence tqdm progress bars inside Textual TUI
 os.environ.setdefault("TQDM_DISABLE", "1")
 
 import httpx
@@ -18,12 +28,12 @@ import pandas as pd
 from .cache import LocalCache
 
 
-def _import_akshare() -> Any:
-    """Import akshare with tqdm cleanly replaced by a zero-lock no-op wrapper.
+class SymbolNotFoundError(ValueError):
+    """Raised when a user enters an unknown stock name or invalid ticker."""
 
-    Prevents tqdm from creating multiprocessing.RLock() / writing to stderr
-    inside Textual's async TUI or headless test runners.
-    """
+
+def _import_akshare() -> Any:
+    """Import akshare with tqdm cleanly replaced by a zero-lock no-op wrapper."""
     os.environ["TQDM_DISABLE"] = "1"
     import threading
 
@@ -60,13 +70,16 @@ def _import_akshare() -> Any:
         pass
     return ak
 
-# Common Chinese/English quick aliases so users can type "茅台 GP" or "沪深300 BT"
+
+# Fast local aliases (instant offline resolution; everything else hits Tencent Smartbox 5,300+ search)
 SYMBOL_ALIASES: dict[str, str] = {
     "上证": "sh000001",
     "上证指数": "sh000001",
     "大盘": "sh000001",
     "深证": "sz399001",
+    "深证成指": "sz399001",
     "创业板": "sz399006",
+    "创业板指": "sz399006",
     "创业板ETF": "sz159915",
     "科创50": "sh000688",
     "科创ETF": "sh588000",
@@ -90,6 +103,7 @@ SYMBOL_ALIASES: dict[str, str] = {
     "比亚迪": "sz002594",
     "平安": "sh601318",
     "中国平安": "sh601318",
+    "平安银行": "sz000001",
     "招行": "sh600036",
     "招商银行": "sh600036",
     "工行": "sh601398",
@@ -100,18 +114,35 @@ SYMBOL_ALIASES: dict[str, str] = {
     "东方财富": "sz300059",
     "五粮液": "sz000858",
     "迈瑞": "sz300760",
+    "万达轴承": "bj920002",
     "腾讯": "r_hk00700",
     "阿里": "r_hk09988",
     "美团": "r_hk03690",
     "小米": "r_hk01810",
     "恒生科技": "r_hkHSTECH",
     "恒指": "r_hkHSI",
-    "英伟达": "usNVDA",
-    "苹果": "usAAPL",
-    "特斯拉": "usTSLA",
-    "微软": "usMSFT",
+    "英伟达": "usNVDA.OQ",
+    "NVDA": "usNVDA.OQ",
+    "苹果": "usAAPL.OQ",
+    "AAPL": "usAAPL.OQ",
+    "特斯拉": "usTSLA.OQ",
+    "TSLA": "usTSLA.OQ",
+    "微软": "usMSFT.OQ",
+    "MSFT": "usMSFT.OQ",
+    "谷歌": "usGOOGL.OQ",
+    "GOOGL": "usGOOGL.OQ",
+    "亚马逊": "usAMZN.OQ",
+    "AMZN": "usAMZN.OQ",
+    "META": "usMETA.OQ",
     "纳指": "usIXIC",
     "标普": "usINX",
+}
+
+# Known ChiNext / STAR / Double-Innovation 20%-limit ETF codes (also dynamically calibrated from live limit_up)
+ETF_20PCT_PREFIXES = ("588", "589")
+ETF_20PCT_CODES = {
+    "159915", "159949", "159952", "159977", "159781", "159782", "159783",
+    "159780", "159682", "159671", "159967", "159971", "159792",
 }
 
 CORE_INDICES: list[tuple[str, str]] = [
@@ -128,18 +159,18 @@ CORE_INDICES: list[tuple[str, str]] = [
 ]
 
 FLAGSHIP_WATCHLIST: list[str] = [
-    "sh510300",  # 沪深300ETF
-    "sh510500",  # 中证500ETF
-    "sz159915",  # 创业板ETF
-    "sh588000",  # 科创50ETF
-    "sh510880",  # 红利ETF
-    "sh600519",  # 贵州茅台
-    "sz300750",  # 宁德时代
-    "sz002594",  # 比亚迪
-    "sh688981",  # 中芯国际
-    "sh601318",  # 中国平安
-    "r_hk00700",  # 腾讯控股
-    "usNVDA",    # 英伟达
+    "sh510300",     # 沪深300ETF
+    "sh510500",     # 中证500ETF
+    "sz159915",     # 创业板ETF (±20%)
+    "sh588000",     # 科创50ETF (±20%)
+    "sh510880",     # 红利ETF
+    "sh600519",     # 贵州茅台
+    "sz300750",     # 宁德时代
+    "sz002594",     # 比亚迪
+    "sh688981",     # 中芯国际
+    "bj920002",     # 万达轴承 (北交所 ±30%)
+    "r_hk00700",    # 腾讯控股
+    "usNVDA.OQ",    # 英伟达
 ]
 
 SECTOR_ETFS: list[tuple[str, str]] = [
@@ -161,14 +192,15 @@ SECTOR_ETFS: list[tuple[str, str]] = [
 @dataclass
 class InstrumentMeta:
     raw_input: str
-    tx_code: str          # e.g. sh510300, sz300750, r_hk00700, usNVDA
-    pure_code: str        # e.g. 510300, 300750, 00700, NVDA
+    tx_code: str          # e.g. sh510300, sz300750, bj920002, r_hk00700, usNVDA.OQ
+    pure_code: str        # e.g. 510300, 300750, 920002, 00700, NVDA
     market: str           # SH / SZ / BJ / HK / US
     is_etf: bool
     is_index: bool
-    limit_pct: float      # 0.10, 0.20, 0.30, or 0.0 (no daily limit)
-    stamp_tax_rate: float # 0.0005 for A-share stocks on sell, 0.0 for ETFs/HK/US
-    t_plus_one: bool      # True for A-share stocks/most A-share ETFs
+    limit_pct: float      # 0.05, 0.10, 0.20, 0.30, or 0.0
+    stamp_tax_rate: float # 0.0005 for A-share stocks on sell, 0.0 for ETFs/US
+    t_plus_one: bool      # True for A-shares
+    display_name: str = ""
 
 
 @dataclass
@@ -184,7 +216,7 @@ class Quote:
     change: float
     pct: float
     volume: float         # 手 (A-share) or shares
-    amount_wan: float     # 万元
+    amount_wan: float     # 万元 (A-share RMB / HKD / USD scaled to 万)
     turnover: float       # %
     pe_ttm: float | None = None
     pb: float | None = None
@@ -217,8 +249,39 @@ class MarketSnapshot:
     notes: list[str] = field(default_factory=list)
 
 
+@dataclass
+class CompanyProfile:
+    code: str
+    name: str
+    en_name: str
+    industry: str
+    market: str
+    list_date: str
+    reg_capital: str
+    indices: str
+    website: str
+    main_business: str
+    intro: str
+    source: str
+
+
+@dataclass
+class MacroSnapshot:
+    cpi_rows: list[dict[str, Any]]
+    pmi_rows: list[dict[str, Any]]
+    gdp_rows: list[dict[str, Any]]
+    lpr_rows: list[dict[str, Any]]
+    bond_rows: list[dict[str, Any]]
+    updated_at: str
+    source: str
+
+
 def normalize_symbol(raw: str) -> InstrumentMeta:
-    """Normalize user input (6-digit A-share, Chinese alias, HK, or US ticker) into Tencent code + A-share rules."""
+    """Fast deterministic normalization of codes/prefixes/aliases (offline-safe).
+
+    For arbitrary Chinese stock names (e.g. '药明康德') or unknown US exchange suffixes,
+    call MarketDataEngine.resolve_symbol(raw) which queries Tencent Smartbox (5,300+ stocks).
+    """
     cleaned = raw.strip()
     if not cleaned:
         cleaned = "510300"
@@ -228,7 +291,6 @@ def normalize_symbol(raw: str) -> InstrumentMeta:
     elif cleaned.upper() in SYMBOL_ALIASES:
         cleaned = SYMBOL_ALIASES[cleaned.upper()]
 
-    # Already Tencent prefixed
     low = cleaned.lower()
     if low.startswith(("sh", "sz", "bj")) and len(cleaned) == 8 and cleaned[2:].isdigit():
         market = cleaned[:2].upper()
@@ -238,10 +300,9 @@ def normalize_symbol(raw: str) -> InstrumentMeta:
     if low.startswith("r_hk") or low.startswith("hk"):
         pure = cleaned[4:] if low.startswith("r_hk") else cleaned[2:]
         pure = pure.upper()
-        tx = f"r_hk{pure}"
         return InstrumentMeta(
             raw_input=raw,
-            tx_code=tx,
+            tx_code=f"r_hk{pure}",
             pure_code=pure,
             market="HK",
             is_etf=False,
@@ -252,10 +313,11 @@ def normalize_symbol(raw: str) -> InstrumentMeta:
         )
 
     if low.startswith("us"):
-        pure = cleaned[2:].upper()
+        rest = cleaned[2:].upper()
+        pure = rest.split(".")[0]
         return InstrumentMeta(
             raw_input=raw,
-            tx_code=f"us{pure}",
+            tx_code=f"us{rest}",
             pure_code=pure,
             market="US",
             is_etf=False,
@@ -265,15 +327,18 @@ def normalize_symbol(raw: str) -> InstrumentMeta:
             t_plus_one=False,
         )
 
-    # Pure 6-digit A-share / ETF / Index
+    # Pure 6-digit A-share / ETF / BSE / Index
     if re.fullmatch(r"\d{6}", cleaned):
         code = cleaned
-        if code.startswith(("6", "5", "9")):
+        # BSE (北交所): 920xxx (2025+ unified code), 8xxxxx, 4xxxxx
+        if code.startswith(("920", "8", "4")):
+            market = "BJ"
+        elif code.startswith(("6", "5", "900")):
             market = "SH"
         elif code.startswith(("0", "1", "2", "3")):
             market = "SZ"
         else:
-            market = "BJ"
+            market = "SH"
         return _build_ashare_meta(raw, market, code)
 
     # 5-digit HK stock
@@ -290,24 +355,28 @@ def normalize_symbol(raw: str) -> InstrumentMeta:
             t_plus_one=False,
         )
 
-    # Alphabetic ticker -> US stock
-    ticker = re.sub(r"[^A-Za-z0-9.\-]", "", cleaned).upper() or "NVDA"
-    return InstrumentMeta(
-        raw_input=raw,
-        tx_code=f"us{ticker}",
-        pure_code=ticker,
-        market="US",
-        is_etf=False,
-        is_index=ticker in {"IXIC", "DJI", "INX", "NDX"},
-        limit_pct=0.0,
-        stamp_tax_rate=0.0,
-        t_plus_one=False,
-    )
+    # Pure ASCII ticker (e.g. NVDA, BABA, BRK.B) -> US candidate
+    if re.fullmatch(r"[A-Za-z][A-Za-z0-9.\-]{0,9}", cleaned):
+        rest = cleaned.upper()
+        pure = rest.split(".")[0]
+        return InstrumentMeta(
+            raw_input=raw,
+            tx_code=f"us{rest}",
+            pure_code=pure,
+            market="US",
+            is_etf=False,
+            is_index=pure in {"IXIC", "DJI", "INX", "NDX"},
+            limit_pct=0.0,
+            stamp_tax_rate=0.0,
+            t_plus_one=False,
+        )
+
+    raise SymbolNotFoundError(f"无法识别标的「{raw}」，请输入 6 位 A 股代码、中文股名或美/港股代码。")
 
 
 def _build_ashare_meta(raw: str, market: str, code: str) -> InstrumentMeta:
     is_etf = (
-        (market == "SH" and code.startswith(("51", "56", "58")))
+        (market == "SH" and code.startswith(("51", "56", "58", "589")))
         or (market == "SZ" and code.startswith(("15", "16")))
     )
     is_index = (
@@ -316,12 +385,15 @@ def _build_ashare_meta(raw: str, market: str, code: str) -> InstrumentMeta:
     )
     if market == "BJ":
         limit_pct = 0.30
-    elif code.startswith(("300", "301", "688", "689", "588")):
+    elif (
+        code.startswith(("300", "301", "688", "689"))
+        or code.startswith(ETF_20PCT_PREFIXES)
+        or code in ETF_20PCT_CODES
+    ):
         limit_pct = 0.20
     else:
         limit_pct = 0.10
 
-    # 2023.08 起 A 股卖出印花税减半为千分之 0.5 (0.0005)；场内 ETF 免征印花税！
     stamp_tax = 0.0 if (is_etf or is_index) else 0.0005
     return InstrumentMeta(
         raw_input=raw,
@@ -334,6 +406,25 @@ def _build_ashare_meta(raw: str, market: str, code: str) -> InstrumentMeta:
         stamp_tax_rate=stamp_tax,
         t_plus_one=True,
     )
+
+
+def calibrate_meta_from_quote(meta: InstrumentMeta, quote: Quote | None) -> InstrumentMeta:
+    """Dynamically calibrate A-share daily limit_pct from official exchange limit_up / prev_close.
+
+    Automatically detects ST (±5%), Mainboard (±10%), ChiNext/STAR/Double-Innovation ETF (±20%),
+    and BSE (±30%) without fragile hardcoded code lists.
+    """
+    if not quote or meta.market not in {"SH", "SZ", "BJ"} or meta.is_index:
+        return meta
+    if quote.limit_up and quote.prev_close and quote.prev_close > 0:
+        ratio = (quote.limit_up / quote.prev_close) - 1.0
+        for band in (0.05, 0.10, 0.20, 0.30):
+            if abs(ratio - band) <= 0.012:
+                meta.limit_pct = band
+                break
+    if quote.name and not meta.display_name:
+        meta.display_name = quote.name
+    return meta
 
 
 def _safe_float(val: Any, default: float = 0.0) -> float:
@@ -376,7 +467,7 @@ def market_trading_status(now: dt.datetime | None = None) -> tuple[str, bool]:
 
 
 class MarketDataEngine:
-    """Fast, resilient market data facade with SQLite TTL caching and graceful degradation."""
+    """Fast, resilient market data facade with SQLite TTL caching and honest error reporting."""
 
     def __init__(self, cache: LocalCache | None = None, timeout: float = 8.0) -> None:
         self.cache = cache or LocalCache()
@@ -385,6 +476,86 @@ class MarketDataEngine:
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
             "Referer": "https://gu.qq.com/",
         }
+
+    # ── 0. Universal Fuzzy Symbol Resolution (5,300+ A-Shares / HK / US) ──────
+    def resolve_symbol(self, raw: str) -> InstrumentMeta:
+        """Resolve any 6-digit code, Chinese name (e.g. 药明康德), Pinyin (ymkd), HK, or US ticker."""
+        cleaned = raw.strip()
+        if not cleaned:
+            return normalize_symbol("510300")
+
+        # Exact alias / explicit prefixed code / 6-digit A-share / 5-digit HK
+        if (
+            cleaned in SYMBOL_ALIASES
+            or cleaned.upper() in SYMBOL_ALIASES
+            or re.fullmatch(r"\d{5,6}", cleaned)
+            or re.fullmatch(r"(?i)(sh|sz|bj)\d{6}", cleaned)
+            or re.fullmatch(r"(?i)(r_)?hk[A-Za-z0-9]+", cleaned)
+            or re.fullmatch(r"(?i)us[A-Za-z0-9]+\.[A-Za-z]+", cleaned)
+        ):
+            return normalize_symbol(cleaned)
+
+        # Query Tencent Smartbox (caches for 24h) for Chinese names, Pinyin, and US exchange suffixes
+        cache_key = f"smartbox:{cleaned.lower()}"
+        cached, _ = self.cache.get(cache_key)
+        if cached:
+            if cached.get("not_found"):
+                raise SymbolNotFoundError(f"全市场未找到标的「{raw}」，请检查代码或股票简称。")
+            meta = normalize_symbol(cached["tx_code"])
+            meta.display_name = cached.get("name", "")
+            return meta
+
+        try:
+            url = f"https://smartbox.gtimg.cn/s3/?v=2&q={urllib.parse.quote(cleaned)}&t=all"
+            resp = httpx.get(url, headers=self._headers, timeout=min(self.timeout, 5.0))
+            resp.raise_for_status()
+            m = re.search(r'v_hint="([^"]*)"', resp.text)
+            hint = m.group(1) if m else ""
+            if hint and hint != "N":
+                parsed_hits = []
+                for entry in hint.split("^"):
+                    parts = entry.split("~")
+                    if len(parts) < 5:
+                        continue
+                    mkt, code, raw_name, _py, kind = parts[0], parts[1], parts[2], parts[3], parts[4]
+                    try:
+                        name = raw_name.encode("utf-8").decode("unicode_escape")
+                    except Exception:
+                        name = raw_name
+                    parsed_hits.append((mkt.lower(), code, name, kind))
+
+                # If user entered a pure ASCII ticker (e.g. BABA, NVDA), prefer exact ticker match first!
+                is_ascii_ticker = bool(re.fullmatch(r"[A-Za-z][A-Za-z0-9.\-]{0,9}", cleaned))
+                priority = {"sh": 0, "sz": 0, "bj": 0, "hk": 1, "us": 2}
+                cleaned_up = cleaned.upper()
+
+                def _hit_sort_key(item: tuple[str, str, str, str]) -> tuple[int, int]:
+                    mkt, code, _nm, _kd = item
+                    exact = 0 if (is_ascii_ticker and code.split(".")[0].upper() == cleaned_up) else 1
+                    return (exact, priority.get(mkt, 9))
+
+                parsed_hits.sort(key=_hit_sort_key)
+                for mkt, code, name, _kind in parsed_hits:
+                    if mkt in {"sh", "sz", "bj"}:
+                        tx = f"{mkt}{code}"
+                    elif mkt == "hk":
+                        tx = f"r_hk{code.upper()}"
+                    elif mkt == "us":
+                        tx = f"us{code.upper()}"
+                    else:
+                        continue
+                    self.cache.set(cache_key, {"tx_code": tx, "name": name}, ttl=24 * 3600.0)
+                    meta = normalize_symbol(tx)
+                    meta.display_name = name
+                    return meta
+
+            self.cache.set(cache_key, {"not_found": True}, ttl=3600.0)
+            raise SymbolNotFoundError(f"全市场未找到标的「{raw}」，请检查代码或股票简称。")
+        except SymbolNotFoundError:
+            raise
+        except Exception:
+            # Offline fallback only if pure ASCII/code
+            return normalize_symbol(cleaned)
 
     # ── 1. Realtime Quotes (Tencent Finance · ~300ms) ─────────────────────────
     def get_quotes(self, tx_codes: list[str], force: bool = False) -> list[Quote]:
@@ -396,7 +567,9 @@ class MarketDataEngine:
                 return [Quote(**item) for item in cached]
 
         try:
-            url = f"https://qt.gtimg.cn/q={','.join(unique_codes)}"
+            # Tencent qt API accepts usNVDA or usNVDA.OQ (strip .OQ/.N if needed? Actually qt accepts both, verify!)
+            req_codes = [c.split(".")[0] if c.startswith("us") and "." in c else c for c in unique_codes]
+            url = f"https://qt.gtimg.cn/q={','.join(req_codes)}"
             resp = httpx.get(url, headers=self._headers, timeout=self.timeout)
             resp.raise_for_status()
             quotes = self._parse_tencent_quotes(resp.text, unique_codes)
@@ -412,29 +585,16 @@ class MarketDataEngine:
             for q in out:
                 q.source = "本地缓存"
             return out
-        return self._fallback_quotes(unique_codes)
+        return []
 
-    def get_quote(self, symbol: str, force: bool = False) -> Quote:
-        meta = normalize_symbol(symbol)
+    def get_quote(self, symbol: str, force: bool = False) -> tuple[Quote | None, InstrumentMeta]:
+        meta = self.resolve_symbol(symbol)
         quotes = self.get_quotes([meta.tx_code], force=force)
-        if quotes:
-            return quotes[0]
-        return Quote(
-            tx_code=meta.tx_code,
-            code=meta.pure_code,
-            name=meta.pure_code,
-            price=0.0,
-            prev_close=0.0,
-            open_price=0.0,
-            high=0.0,
-            low=0.0,
-            change=0.0,
-            pct=0.0,
-            volume=0.0,
-            amount_wan=0.0,
-            turnover=0.0,
-            source="离线占位",
-        )
+        if quotes and quotes[0].price > 0:
+            q = quotes[0]
+            calibrate_meta_from_quote(meta, q)
+            return q, meta
+        return None, meta
 
     def _parse_tencent_quotes(self, raw_text: str, requested: list[str]) -> list[Quote]:
         quotes: list[Quote] = []
@@ -451,6 +611,8 @@ class MarketDataEngine:
             name = parts[1].strip()
             code = parts[2].strip()
             price = _safe_float(parts[3])
+            if price <= 0:
+                continue
             prev_close = _safe_float(parts[4])
             open_price = _safe_float(parts[5])
             change = _safe_float(parts[31], price - prev_close)
@@ -459,19 +621,19 @@ class MarketDataEngine:
             low = _safe_float(parts[34], price)
             vol = _safe_float(parts[36] if len(parts) > 36 else 0.0)
             raw_amt = _safe_float(parts[37] if len(parts) > 37 else 0.0)
-            # Use requested tx_code if casing differs
             if idx < len(requested):
                 tx_code = requested[idx]
-            # Tencent [37] is in 万元 for A-shares, but raw currency (HKD/USD) for HK/US!
             if tx_code.startswith(("r_hk", "hk", "us")):
                 amt_wan = raw_amt / 10000.0
+                pe_ttm = _opt_float(parts[39] if len(parts) > 39 else None)
+                pb = None
             else:
                 amt_wan = raw_amt
+                pe_ttm = _opt_float(parts[53] if len(parts) > 53 else None) or _opt_float(
+                    parts[39] if len(parts) > 39 else None
+                )
+                pb = _opt_float(parts[46] if len(parts) > 46 else None)
             turnover = _safe_float(parts[38] if len(parts) > 38 else 0.0)
-            pe_ttm = _opt_float(parts[53] if len(parts) > 53 else None) or _opt_float(
-                parts[39] if len(parts) > 39 else None
-            )
-            pb = _opt_float(parts[46] if len(parts) > 46 else None)
             total_mv = _opt_float(parts[45] if len(parts) > 45 else None)
             limit_up = _opt_float(parts[47] if len(parts) > 47 else None)
             limit_down = _opt_float(parts[48] if len(parts) > 48 else None)
@@ -501,14 +663,13 @@ class MarketDataEngine:
             )
         return quotes
 
-    # ── 2. Multi-Year Daily K-Lines (Tencent fqkline · ~350-700ms) ───────────
+    # ── 2. Multi-Year Daily K-Lines (Up to 10 Years · Multi-Source · Zero Fake) ─
     def get_kline(self, symbol: str, years: int = 5, force: bool = False) -> tuple[pd.DataFrame, str]:
-        """Fetch forward-adjusted (qfq) daily OHLCV DataFrame."""
-        meta = normalize_symbol(symbol)
+        """Fetch genuine forward-adjusted (qfq) daily OHLCV DataFrame. Never fabricates fake bars."""
+        meta = self.resolve_symbol(symbol)
         tx = meta.tx_code
-        # Tencent fqkline uses hk00700 (without r_) for HK stocks
         kline_code = tx[2:] if tx.startswith("r_hk") else tx
-        cache_key = f"kline:{kline_code}:{years}y"
+        cache_key = f"kline:v2:{kline_code}:{years}y"
 
         if not force:
             cached, _ = self.cache.get(cache_key)
@@ -517,59 +678,135 @@ class MarketDataEngine:
                 if not df.empty:
                     return df, "本地缓存"
 
-        all_rows: dict[str, list[Any]] = {}
-        try:
-            today = dt.date.today()
-            windows: list[tuple[str, str]] = []
-            # Fetch in ~2.5-year chunks because Tencent caps a single response around 640 bars
-            cursor_end = today
-            chunks = max(1, math.ceil(years / 2.5))
-            for i in range(chunks):
-                cursor_start = cursor_end - dt.timedelta(days=920)
-                if i == 0:
-                    windows.append(("", ""))
-                else:
-                    windows.append((cursor_start.isoformat(), cursor_end.isoformat()))
-                cursor_end = cursor_start - dt.timedelta(days=1)
+        # Build candidate codes (for US stocks without exchange suffix, try .OQ then .N)
+        candidates = [kline_code]
+        if meta.market == "US" and "." not in kline_code and not meta.is_index:
+            candidates = [f"{kline_code}.OQ", f"{kline_code}.N", kline_code]
 
-            for start_s, end_s in reversed(windows):
-                if start_s and end_s:
-                    param = f"{kline_code},day,{start_s},{end_s},800,qfq"
-                else:
-                    param = f"{kline_code},day,,,800,qfq"
-                url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={param}"
-                resp = httpx.get(url, headers=self._headers, timeout=self.timeout)
-                resp.raise_for_status()
-                data = resp.json().get("data", {})
-                node = data.get(kline_code) or (next(iter(data.values())) if data else {})
-                rows = node.get("qfqday") or node.get("day") or []
-                for row in rows:
-                    if len(row) >= 6:
-                        date_str = str(row[0])
-                        all_rows[date_str] = [
-                            date_str,
-                            _safe_float(row[1]),  # open
-                            _safe_float(row[2]),  # close
-                            _safe_float(row[3]),  # high
-                            _safe_float(row[4]),  # low
-                            _safe_float(row[5]),  # volume
-                        ]
-        except Exception:
-            pass
+        df = pd.DataFrame()
+        src = ""
+        for cand in candidates:
+            df = self._fetch_tencent_kline(cand, years=years)
+            if len(df) >= 20:
+                src = "腾讯前复权"
+                break
 
-        if all_rows:
-            ordered = [all_rows[k] for k in sorted(all_rows.keys())]
-            df = pd.DataFrame(ordered, columns=["date", "open", "close", "high", "low", "volume"])
-            df = df[df["close"] > 0].reset_index(drop=True)
+        # Backup Source 2: Sina AKShare (handles ETFs, BSE 920xxx, A-shares, HK, and US if Tencent throttles!)
+        if len(df) < 20 and not meta.is_index:
+            sina_df = self._fetch_sina_kline(meta, years=years)
+            if len(sina_df) >= 10:
+                df = sina_df
+                src = "新浪前复权"
+
+        if not df.empty:
             self.cache.set(cache_key, df.to_dict(orient="records"), ttl=6 * 3600.0)
-            return df, "腾讯前复权"
+            return df, src
 
         stale, _ = self.cache.get(cache_key, allow_stale=True)
         if stale:
             return pd.DataFrame(stale), "本地旧缓存"
-        return self._fallback_kline(), "离线演示快照"
 
-    # ── 3. Sectors & Market Breadth (THS AKShare + Tencent Sector ETF fallback) ─
+        return pd.DataFrame(columns=["date", "open", "close", "high", "low", "volume"]), "未找到历史K线"
+
+    def _fetch_tencent_kline(self, kline_code: str, years: int) -> pd.DataFrame:
+        all_rows: dict[str, list[Any]] = {}
+        # Use proxy.finance.qq.com first (much friendlier rate limits than web.ifzq.gtimg.cn)
+        endpoints = (
+            "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get",
+            "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get",
+        )
+        today = dt.date.today()
+        windows: list[tuple[str, str]] = []
+        cursor_end = today
+        chunks = max(1, min(5, math.ceil(years / 2.4)))
+        for i in range(chunks):
+            cursor_start = cursor_end - dt.timedelta(days=900)
+            if i == 0:
+                windows.append(("", ""))
+            else:
+                windows.append((cursor_start.isoformat(), cursor_end.isoformat()))
+            cursor_end = cursor_start - dt.timedelta(days=1)
+
+        for base_url in endpoints:
+            all_rows.clear()
+            waf_hit = False
+            for start_s, end_s in reversed(windows):
+                param = f"{kline_code},day,{start_s},{end_s},800,qfq" if (start_s and end_s) else f"{kline_code},day,,,800,qfq"
+                try:
+                    resp = httpx.get(
+                        f"{base_url}?param={param}",
+                        headers={"User-Agent": self._headers["User-Agent"]},
+                        timeout=self.timeout,
+                    )
+                    if resp.status_code != 200 or "waf.tencent.com" in resp.text[:200]:
+                        waf_hit = True
+                        break
+                    data = resp.json().get("data", {})
+                    node = data.get(kline_code) or (next(iter(data.values())) if isinstance(data, dict) and data else {})
+                    if not isinstance(node, dict):
+                        continue
+                    rows = node.get("qfqday") or node.get("day") or []
+                    for row in rows:
+                        if len(row) >= 6:
+                            date_str = str(row[0])
+                            all_rows[date_str] = [
+                                date_str,
+                                _safe_float(row[1]),
+                                _safe_float(row[2]),
+                                _safe_float(row[3]),
+                                _safe_float(row[4]),
+                                _safe_float(row[5]),
+                            ]
+                except Exception:
+                    waf_hit = True
+                    break
+            if len(all_rows) >= 20 and not waf_hit:
+                break
+
+        if not all_rows:
+            return pd.DataFrame()
+        ordered = [all_rows[k] for k in sorted(all_rows.keys())]
+        df = pd.DataFrame(ordered, columns=["date", "open", "close", "high", "low", "volume"])
+        return df[df["close"] > 0].reset_index(drop=True)
+
+    def _fetch_sina_kline(self, meta: InstrumentMeta, years: int) -> pd.DataFrame:
+        try:
+            ak = _import_akshare()
+            cutoff = (dt.date.today() - dt.timedelta(days=int(years * 366))).isoformat()
+            raw = None
+            if meta.is_etf and hasattr(ak, "fund_etf_hist_sina"):
+                raw = ak.fund_etf_hist_sina(symbol=meta.tx_code)
+            elif meta.market in {"SH", "SZ", "BJ"}:
+                fn = getattr(ak, "stock_zh_a_hist_sina", None) or getattr(ak, "stock_zh_a_daily", None)
+                if fn is not None:
+                    raw = fn(symbol=meta.tx_code, start_date=cutoff.replace("-", ""), adjust="qfq")
+            elif meta.market == "HK":
+                fn = getattr(ak, "stock_hk_hist_sina", None) or getattr(ak, "stock_hk_daily", None)
+                if fn is not None:
+                    raw = fn(symbol=meta.pure_code, adjust="qfq")
+            elif meta.market == "US":
+                fn = getattr(ak, "stock_us_hist_sina", None) or getattr(ak, "stock_us_daily", None)
+                if fn is not None:
+                    raw = fn(symbol=meta.pure_code, adjust="qfq")
+
+            if raw is None or raw.empty:
+                return pd.DataFrame()
+            df = pd.DataFrame(
+                {
+                    "date": raw["date"].astype(str),
+                    "open": raw["open"].astype(float),
+                    "close": raw["close"].astype(float),
+                    "high": raw["high"].astype(float),
+                    "low": raw["low"].astype(float),
+                    "volume": raw["volume"].astype(float),
+                }
+            )
+            df = df[(df["close"] > 0) & (df["date"] >= cutoff)].sort_values("date").reset_index(drop=True)
+            return df
+        except Exception:
+            return pd.DataFrame()
+
+    # ── 3. Sectors & Market Breadth ───────────────────────────────────────────
     def get_sectors(self, force: bool = False) -> tuple[list[SectorItem], int, int, str]:
         cache_key = "sectors:ths:v1"
         if not force:
@@ -580,7 +817,6 @@ class MarketDataEngine:
 
         try:
             ak = _import_akshare()
-
             df = ak.stock_board_industry_summary_ths()
             if df is not None and not df.empty:
                 items: list[SectorItem] = []
@@ -616,7 +852,6 @@ class MarketDataEngine:
         except Exception:
             pass
 
-        # Ultra-fast fallback via Tencent 12 flagship sector ETFs (~300ms)
         etf_quotes = self.get_quotes([c for c, _ in SECTOR_ETFS], force=force)
         label_map = dict(SECTOR_ETFS)
         items = [
@@ -630,7 +865,9 @@ class MarketDataEngine:
             for q in etf_quotes
         ]
         items.sort(key=lambda x: x.pct, reverse=True)
-        return items, 0, 0, "行业ETF快览"
+        up_etf = sum(1 for x in items if x.pct > 0)
+        dn_etf = sum(1 for x in items if x.pct < 0)
+        return items, up_etf, dn_etf, "行业ETF快览"
 
     # ── 4. Market Overview Bundle ─────────────────────────────────────────────
     def get_market_snapshot(self, force: bool = False) -> MarketSnapshot:
@@ -660,7 +897,233 @@ class MarketDataEngine:
             source=f"{indices[0].source if indices else '离线'} + {sec_src}",
         )
 
-    # ── 5. CLS Live Flash News (AKShare · ~420ms) ─────────────────────────────
+    # ── 5. Company Profile (DES · CNInfo Official 26 Fields) ──────────────────
+    def get_company_profile(self, symbol: str, force: bool = False) -> CompanyProfile:
+        meta = self.resolve_symbol(symbol)
+        if meta.market not in {"SH", "SZ", "BJ"} or meta.is_etf or meta.is_index:
+            return CompanyProfile(
+                code=meta.pure_code,
+                name=meta.display_name or meta.pure_code,
+                en_name="--",
+                industry="ETF / 指数 / 海外标的",
+                market=meta.market,
+                list_date="--",
+                reg_capital="--",
+                indices="--",
+                website="--",
+                main_business="当前标的为 ETF、指数或海外标的，巨潮 A 股上市公司档案仅覆盖沪深京上市公司。",
+                intro="请输入任意 A 股代码或中文名（如 `600519 DES` / `药明康德 DES` / `300750 DES`）查看完整公司基本面档案。",
+                source="仅支持A股个股",
+            )
+
+        cache_key = f"des:{meta.pure_code}"
+        if not force:
+            cached, _ = self.cache.get(cache_key)
+            if cached:
+                return CompanyProfile(**cached)
+
+        try:
+            ak = _import_akshare()
+            df = ak.stock_profile_cninfo(symbol=meta.pure_code)
+            if df is not None and not df.empty:
+                r = df.iloc[0]
+                prof = CompanyProfile(
+                    code=meta.pure_code,
+                    name=str(r.get("A股简称") or r.get("公司名称") or meta.pure_code),
+                    en_name=str(r.get("英文名称") or "--"),
+                    industry=str(r.get("所属行业") or "--"),
+                    market=str(r.get("所属市场") or meta.market),
+                    list_date=str(r.get("上市日期") or "--"),
+                    reg_capital=str(r.get("注册资金") or "--"),
+                    indices=str(r.get("入选指数") or "--"),
+                    website=str(r.get("官方网站") or "--"),
+                    main_business=str(r.get("主营业务") or "--"),
+                    intro=str(r.get("机构简介") or "--"),
+                    source="巨潮官方档案",
+                )
+                self.cache.set(cache_key, prof.__dict__, ttl=7 * 24 * 3600.0)
+                return prof
+        except Exception:
+            pass
+
+        return CompanyProfile(
+            code=meta.pure_code,
+            name=meta.display_name or meta.pure_code,
+            en_name="--",
+            industry="暂未获取",
+            market=meta.market,
+            list_date="--",
+            reg_capital="--",
+            indices="--",
+            website="--",
+            main_business="暂未能从巨潮资讯拉取该公司档案（部分北交所或新股可能滞后）。",
+            intro="可切换至 GP K线、BT 回测或 CN 个股新闻面板继续研究。",
+            source="暂缺",
+        )
+
+    # ── 6. Stock-Specific Breaking News (CN) ──────────────────────────────────
+    def get_stock_news(self, symbol: str, limit: int = 12, force: bool = False) -> tuple[list[dict[str, str]], str]:
+        meta = self.resolve_symbol(symbol)
+        cache_key = f"cn_news:{meta.pure_code}"
+        if not force:
+            cached, _ = self.cache.get(cache_key)
+            if cached:
+                return cached[:limit], "本地缓存"
+
+        if meta.market in {"SH", "SZ", "BJ"}:
+            try:
+                ak = _import_akshare()
+                df = ak.stock_news_em(symbol=meta.pure_code)
+                if df is not None and not df.empty:
+                    rows: list[dict[str, str]] = []
+                    for _, r in df.head(max(limit, 15)).iterrows():
+                        rows.append(
+                            {
+                                "time": str(r.get("发布时间", ""))[:16],
+                                "source": str(r.get("文章来源", "财经资讯")),
+                                "title": str(r.get("新闻标题", "")).strip(),
+                                "content": str(r.get("新闻内容", "")).strip()[:220],
+                            }
+                        )
+                    self.cache.set(cache_key, rows, ttl=300.0)
+                    return rows[:limit], "个股专属快讯"
+            except Exception:
+                pass
+
+        # Fallback: show recent CLS flash news tagged appropriately
+        cls_rows, _ = self.get_cls_news(limit=limit, force=False)
+        out = [
+            {
+                "time": f"{x['date']} {x['time']}",
+                "source": "财联社全市场",
+                "title": x["title"],
+                "content": x["content"][:220],
+            }
+            for x in cls_rows
+        ]
+        return out, "全市场电报(无个股流)"
+
+    # ── 7. China Macro & CN-US Yield Spread (ECO · Zero API Key!) ─────────────
+    def get_macro_snapshot(self, force: bool = False) -> MacroSnapshot:
+        cache_key = "macro:china:v1"
+        if not force:
+            cached, _ = self.cache.get(cache_key)
+            if cached:
+                return MacroSnapshot(**cached)
+
+        ak = _import_akshare()
+
+        def _fetch_cpi() -> list[dict[str, Any]]:
+            df = ak.macro_china_cpi()
+            rows = []
+            for _, r in df.head(8).iterrows():
+                rows.append(
+                    {
+                        "period": str(r.get("月份", "")),
+                        "yoy": _safe_float(r.get("全国-同比增长")),
+                        "mom": _safe_float(r.get("全国-环比增长")),
+                    }
+                )
+            return rows
+
+        def _fetch_pmi() -> list[dict[str, Any]]:
+            df = ak.macro_china_pmi()
+            rows = []
+            for _, r in df.head(8).iterrows():
+                rows.append(
+                    {
+                        "period": str(r.get("月份", "")),
+                        "mfg": _safe_float(r.get("制造业-指数")),
+                        "non_mfg": _safe_float(r.get("非制造业-指数")),
+                    }
+                )
+            return rows
+
+        def _fetch_gdp() -> list[dict[str, Any]]:
+            df = ak.macro_china_gdp()
+            rows = []
+            for _, r in df.head(6).iterrows():
+                rows.append(
+                    {
+                        "period": str(r.get("季度", "")),
+                        "gdp_yi": _safe_float(r.get("国内生产总值-绝对值")),
+                        "yoy": _safe_float(r.get("国内生产总值-同比增长")),
+                    }
+                )
+            return rows
+
+        def _fetch_lpr() -> list[dict[str, Any]]:
+            df = ak.interest_rate_lpr_em()
+            rows = []
+            for _, r in df.tail(6).iloc[::-1].iterrows():
+                rows.append(
+                    {
+                        "date": str(r.get("日期", "")),
+                        "lpr1y": _safe_float(r.get("1年期LPR")),
+                        "lpr5y": _safe_float(r.get("5年期以上LPR")),
+                    }
+                )
+            return rows
+
+        def _fetch_bond() -> list[dict[str, Any]]:
+            start_s = (dt.date.today() - dt.timedelta(days=365)).strftime("%Y%m%d")
+            df = ak.bond_zh_us_yield_em(start_date=start_s)
+            rows = []
+            for _, r in df.iterrows():
+                cn10 = _opt_float(r.get("中国国债收益率10年"))
+                us10 = _opt_float(r.get("美国国债收益率10年"))
+                if cn10 is None or us10 is None:
+                    continue
+                rows.append(
+                    {
+                        "date": str(r.get("日期", "")),
+                        "cn2": _safe_float(r.get("中国国债收益率2年")),
+                        "cn10": cn10,
+                        "cn30": _safe_float(r.get("中国国债收益率30年")),
+                        "us2": _safe_float(r.get("美国国债收益率2年")),
+                        "us10": us10,
+                        "us30": _safe_float(r.get("美国国债收益率30年")),
+                        "spread_bp": round((cn10 - us10) * 100.0, 1),
+                    }
+                )
+            return rows[-90:]
+
+        results: dict[str, list[dict[str, Any]]] = {
+            "cpi": [], "pmi": [], "gdp": [], "lpr": [], "bond": []
+        }
+        tasks = {
+            "cpi": _fetch_cpi,
+            "pmi": _fetch_pmi,
+            "gdp": _fetch_gdp,
+            "lpr": _fetch_lpr,
+            "bond": _fetch_bond,
+        }
+        pool = ThreadPoolExecutor(max_workers=5)
+        try:
+            futs = {k: pool.submit(fn) for k, fn in tasks.items()}
+            for k, fut in futs.items():
+                try:
+                    results[k] = fut.result(timeout=9.0 if k != "lpr" else 11.0)
+                except Exception:
+                    results[k] = []
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+        tz_bj = dt.timezone(dt.timedelta(hours=8))
+        snap = MacroSnapshot(
+            cpi_rows=results["cpi"],
+            pmi_rows=results["pmi"],
+            gdp_rows=results["gdp"],
+            lpr_rows=results["lpr"],
+            bond_rows=results["bond"],
+            updated_at=dt.datetime.now(tz_bj).strftime("%Y-%m-%d %H:%M"),
+            source="统计局/央行/中美国债公开数据",
+        )
+        if any(results.values()):
+            self.cache.set(cache_key, snap.__dict__, ttl=6 * 3600.0)
+        return snap
+
+    # ── 8. CLS Live Flash News ────────────────────────────────────────────────
     def get_cls_news(self, limit: int = 20, force: bool = False) -> tuple[list[dict[str, str]], str]:
         cache_key = "news:cls:v1"
         if not force:
@@ -670,23 +1133,18 @@ class MarketDataEngine:
 
         try:
             ak = _import_akshare()
-
             fn = getattr(ak, "stock_news_global_cls", None) or getattr(ak, "stock_info_global_cls", None)
             if fn is not None:
                 df = fn()
                 if df is not None and not df.empty:
                     rows: list[dict[str, str]] = []
                     for _, r in df.head(max(limit, 25)).iterrows():
-                        t_str = str(r.get("发布时间", ""))
-                        d_str = str(r.get("发布日期", ""))
-                        title = str(r.get("标题", "") or "").strip()
-                        content = str(r.get("内容", "") or "").strip()
                         rows.append(
                             {
-                                "date": d_str,
-                                "time": t_str[:8],
-                                "title": title,
-                                "content": content,
+                                "date": str(r.get("发布日期", "")),
+                                "time": str(r.get("发布时间", ""))[:8],
+                                "title": str(r.get("标题", "") or "").strip(),
+                                "content": str(r.get("内容", "") or "").strip(),
                             }
                         )
                     self.cache.set(cache_key, rows, ttl=120.0)
@@ -697,16 +1155,9 @@ class MarketDataEngine:
         stale, _ = self.cache.get(cache_key, allow_stale=True)
         if stale:
             return stale[:limit], "本地旧缓存"
-        return [
-            {
-                "date": dt.date.today().isoformat(),
-                "time": "--:--",
-                "title": "离线模式",
-                "content": "未能连接财联社公开快讯接口，请检查网络后按 R 刷新。",
-            }
-        ], "离线占位"
+        return [], "暂缺"
 
-    # ── 6. Dragon-Tiger Board (AKShare LHB) ───────────────────────────────────
+    # ── 9. Dragon-Tiger Board (LHB) ───────────────────────────────────────────
     def get_lhb(self, limit: int = 25, force: bool = False) -> tuple[list[dict[str, Any]], str]:
         cache_key = "lhb:em:v1"
         if not force:
@@ -716,7 +1167,6 @@ class MarketDataEngine:
 
         try:
             ak = _import_akshare()
-
             end_d = dt.date.today()
             start_d = end_d - dt.timedelta(days=10)
             df = ak.stock_lhb_detail_em(
@@ -755,9 +1205,9 @@ class MarketDataEngine:
             return stale[:limit], "本地旧缓存"
         return [], "暂无数据"
 
-    # ── 7. Financial Abstract (AKShare 80-Indicator Quarterly Data) ───────────
+    # ── 10. Financial Abstract (80 Quarterly Indicators) ──────────────────────
     def get_financial_abstract(self, symbol: str, force: bool = False) -> tuple[pd.DataFrame, str]:
-        meta = normalize_symbol(symbol)
+        meta = self.resolve_symbol(symbol)
         if meta.market not in {"SH", "SZ", "BJ"} or meta.is_etf or meta.is_index:
             return pd.DataFrame(), "仅支持A股上市公司"
 
@@ -769,14 +1219,11 @@ class MarketDataEngine:
 
         try:
             ak = _import_akshare()
-
             df = ak.stock_financial_abstract(symbol=meta.pure_code)
             if df is not None and not df.empty:
-                # Keep latest 8 reporting periods to keep cache lightweight
                 date_cols = [c for c in df.columns if re.fullmatch(r"\d{8}", str(c))][:8]
                 keep_cols = [c for c in ["选项", "指标"] if c in df.columns] + date_cols
                 slim = df[keep_cols].copy()
-                # Convert NaN to None for clean JSON serialization
                 records = slim.where(pd.notnull(slim), None).to_dict(orient="records")
                 self.cache.set(cache_key, records, ttl=24 * 3600.0)
                 return slim, "新浪/公开财报"
@@ -786,55 +1233,4 @@ class MarketDataEngine:
         stale, _ = self.cache.get(cache_key, allow_stale=True)
         if stale:
             return pd.DataFrame(stale), "本地旧缓存"
-        return pd.DataFrame(), "获取失败"
-
-    # ── Fallbacks (only used when offline AND cache is empty) ─────────────────
-    def _fallback_quotes(self, tx_codes: list[str]) -> list[Quote]:
-        samples = {
-            "sh000001": ("000001", "上证指数", 3629.10, -0.65),
-            "sz399001": ("399001", "深证成指", 10684.36, -1.03),
-            "sz399006": ("399006", "创业板指", 2316.96, -0.96),
-            "sh000688": ("000688", "科创50", 1347.97, -2.82),
-            "sh000300": ("000300", "沪深300", 3989.75, -0.68),
-            "sh510300": ("510300", "沪深300ETF", 4.067, -0.64),
-            "sh600519": ("600519", "贵州茅台", 1542.00, 1.08),
-        }
-        out: list[Quote] = []
-        for code in tx_codes:
-            if code in samples:
-                c, name, price, pct = samples[code]
-                prev = round(price / (1 + pct / 100.0), 3)
-                out.append(
-                    Quote(
-                        tx_code=code,
-                        code=c,
-                        name=name,
-                        price=price,
-                        prev_close=prev,
-                        open_price=prev,
-                        high=round(price * 1.01, 3),
-                        low=round(price * 0.99, 3),
-                        change=round(price - prev, 3),
-                        pct=pct,
-                        volume=0.0,
-                        amount_wan=0.0,
-                        turnover=0.0,
-                        source="离线快照",
-                    )
-                )
-        return out
-
-    def _fallback_kline(self) -> pd.DataFrame:
-        # Deterministic realistic synthetic sample ONLY if offline with cold cache
-        dates = pd.bdate_range(end=dt.date.today(), periods=300)
-        price = 3.80
-        rows = []
-        for i, d in enumerate(dates):
-            drift = 0.0005 + 0.014 * math.sin(i / 14.0) + 0.008 * math.cos(i / 5.0)
-            o = round(price, 3)
-            c = round(max(1.0, o * (1 + drift)), 3)
-            h = round(max(o, c) * 1.009, 3)
-            l = round(min(o, c) * 0.991, 3)
-            rows.append([d.strftime("%Y-%m-%d"), o, c, h, l, 1_000_000.0])
-            price = c
-        return pd.DataFrame(rows, columns=["date", "open", "close", "high", "low", "volume"])
+        return pd.DataFrame(), "暂缺公开财报(部分北交所/新股未覆盖)"

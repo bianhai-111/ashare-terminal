@@ -10,3 +10,4 @@ build/
 *.db
 *.sqlite
 screenshots/
+screenshots_v02/

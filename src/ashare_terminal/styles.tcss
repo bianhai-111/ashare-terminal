@@ -1,4 +1,4 @@
-/* AShare Terminal — Institutional Obsidian + Amber Gold (#FFB000) Theme */
+/* AShare Terminal v0.2.0 — Institutional Obsidian + Amber Gold (#FFB000) Theme */
 
 Screen {
     background: #0A0D12;
@@ -42,7 +42,7 @@ Screen {
 }
 
 .nav-btn {
-    min-width: 12;
+    min-width: 10;
     height: 1;
     border: none;
     background: #161F2E;
@@ -67,8 +67,8 @@ Screen {
     padding: 0 1;
 }
 
-/* ── Market Overview Panel ── */
-#market-grid {
+/* ── Market Overview Panel (F1) ── */
+#market-grid, #des-grid, #lhb-grid, #eco-bottom-grid {
     layout: horizontal;
     height: 1fr;
 }
@@ -95,7 +95,6 @@ Screen {
     color: #FFB000;
     text-style: bold;
     height: 1;
-    margin-bottom: 0;
 }
 
 #indices-table {
@@ -121,7 +120,7 @@ Screen {
     overflow-y: auto;
 }
 
-/* ── Chart Panel (GP) ── */
+/* ── Chart Panel (F2 · GP) ── */
 #gp-top {
     height: 5;
     border: solid #FFB000;
@@ -139,17 +138,12 @@ Screen {
     overflow-y: auto;
 }
 
-#gp-quick-bar, #bt-quick-bar, #fa-quick-bar {
+#gp-quick-bar, #bt-quick-bar, #fa-quick-bar, #des-quick-bar {
     height: 1;
     margin-top: 1;
 }
 
-/* ── Backtest Panel (BT) ── */
-#bt-scroll {
-    height: 1fr;
-    overflow-y: auto;
-}
-
+/* ── Backtest Panel (F3 · BT) ── */
 #bt-chart-box {
     height: auto;
     border: solid #3B2E12;
@@ -173,12 +167,7 @@ Screen {
     background: #170E14;
 }
 
-/* ── Financial Audit Panel (FA) ── */
-#fa-scroll {
-    height: 1fr;
-    overflow-y: auto;
-}
-
+/* ── Financial Audit Panel (F4 · FA) ── */
 #fa-summary-bar {
     height: 3;
     border: solid #FFB000;
@@ -209,12 +198,58 @@ Screen {
     background: #0B1420;
 }
 
-/* ── LHB & News Panel ── */
-#lhb-grid {
-    layout: horizontal;
+/* ── Company Profile & Stock News (F5 · DES/CN) ── */
+#des-left {
+    width: 48%;
     height: 1fr;
+    margin-right: 1;
+    overflow-y: auto;
 }
 
+#des-right {
+    width: 52%;
+    height: 1fr;
+    overflow-y: auto;
+}
+
+#des-body, #cn-news-body {
+    height: auto;
+}
+
+/* ── China Macro Panel (F6 · ECO) ── */
+#eco-kpi-bar {
+    height: 4;
+    border: solid #FFB000;
+    background: #0F141D;
+    padding: 0 1;
+    margin-top: 1;
+}
+
+#eco-bond-box {
+    height: auto;
+    border: solid #3B2E12;
+    background: #0B0F16;
+    padding: 0 1;
+    margin-top: 1;
+}
+
+#eco-left {
+    width: 50%;
+    height: 12;
+    margin-right: 1;
+}
+
+#eco-right {
+    width: 50%;
+    height: 12;
+}
+
+#eco-cpi-table, #eco-gdp-table {
+    height: 10;
+    background: #0D1118;
+}
+
+/* ── LHB & News Panel (F7) ── */
 #lhb-left {
     width: 55%;
     height: 1fr;

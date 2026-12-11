@@ -4,15 +4,15 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ashare-terminal"
-version = "0.1.0"
-description = "开源免费的 A 股机构级投研终端（Textual + AKShare + 腾讯极速行情 + A 股本土防画饼回测 + 财报排雷）"
+version = "0.2.0"
+description = "开源免费的 A 股机构级投研终端（Textual + AKShare + 腾讯极速行情 + A 股防画饼回测 + 财报排雷 + 中国宏观 ECO + 公司档案 DES/CN）"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 authors = [
   { name = "bianhai-111 (黑皮K)" }
 ]
-keywords = ["a-share", "bloomberg", "wind", "terminal", "tui", "textual", "akshare", "quant", "backtest", "finance"]
+keywords = ["a-share", "bloomberg", "wind", "terminal", "tui", "textual", "akshare", "quant", "backtest", "finance", "macro"]
 dependencies = [
   "textual>=8.0.0",
   "textual-serve>=1.1.0",

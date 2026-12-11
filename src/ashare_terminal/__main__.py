@@ -20,9 +20,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--view",
         "-v",
-        choices=["market", "gp", "bt", "fa", "lhb"],
+        choices=["market", "gp", "bt", "fa", "des", "eco", "lhb"],
         default="market",
-        help="启动默认面板：market(全景) / gp(K线) / bt(防画饼回测) / fa(财报排雷) / lhb(龙虎快讯)",
+        help="启动默认面板：market(全景) / gp(K线) / bt(防画饼回测) / fa(财报排雷) / des(档案新闻) / eco(中国宏观) / lhb(龙虎电报)",
     )
     parser.add_argument(
         "--web",

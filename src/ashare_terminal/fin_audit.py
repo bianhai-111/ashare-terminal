@@ -91,8 +91,20 @@ def _first_valid(vals: list[float | None]) -> float | None:
     return None
 
 
-def audit_financials(df: pd.DataFrame, code: str, name: str, source: str) -> FinancialAuditReport:
-    """Run 8 objective institutional accounting checks on AKShare financial abstract."""
+def _is_financial_sector(name: str, industry: str) -> bool:
+    combined = f"{name} {industry}"
+    return any(k in combined for k in ("银行", "保险", "证券", "信托", "期货", "多元金融", "金融"))
+
+
+def audit_financials(
+    df: pd.DataFrame,
+    code: str,
+    name: str,
+    source: str,
+    industry: str = "",
+) -> FinancialAuditReport:
+    """Run 8 objective institutional accounting checks with financial-sector exemption."""
+    is_fin_sector = _is_financial_sector(name, industry)
     if df is None or df.empty:
         return FinancialAuditReport(
             code=code,
@@ -197,11 +209,20 @@ def audit_financials(df: pd.DataFrame, code: str, name: str, source: str) -> Fin
     else:
         rules.append(AuditRuleResult("③ 商誉减值敞口", "GREEN", "无/极低", "财报未披露大额商誉科目。"))
 
-    # Rule 4: 资产负债率 (Leverage)
+    # Rule 4: 资产负债率 (Leverage — exempt banks/insurers/brokers from industrial debt thresholds!)
     debt_v = _first_valid(debt_ratio)
     if debt_v is not None:
-        if debt_v >= 75.0:
-            rules.append(AuditRuleResult("④ 杠杆负债压力", "RED", f"负债率 {debt_v:.1f}%", "资产负债率偏高（注：银行/保险/券商等金融行业天生高负债，请结合行业属性）。"))
+        if is_fin_sector:
+            rules.append(
+                AuditRuleResult(
+                    "④ 杠杆负债压力",
+                    "NA",
+                    f"金融豁免 ({debt_v:.1f}%)",
+                    "银行/保险/券商天生以吸收存款或保费负债经营，不适用非金融企业 75% 杠杆红线（请关注资本充足率/不良率）。",
+                )
+            )
+        elif debt_v >= 75.0:
+            rules.append(AuditRuleResult("④ 杠杆负债压力", "RED", f"负债率 {debt_v:.1f}%", "非金融企业资产负债率偏高，需核查有息负债规模与利息保障倍数。"))
         elif debt_v >= 60.0:
             rules.append(AuditRuleResult("④ 杠杆负债压力", "YELLOW", f"负债率 {debt_v:.1f}%", "负债水平处于中高位，需留意有息负债利率与现金储备匹配度。"))
         else:

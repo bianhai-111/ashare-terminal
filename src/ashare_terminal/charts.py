@@ -271,3 +271,55 @@ def render_backtest_chart(
     out.append(ds, style="bold #F43F5E")
     out.append(f"{' ' * g2}{d1}\n", style="#64748B")
     return out
+
+
+def render_yield_spread_chart(
+    bond_rows: list[dict],
+    width: int = 70,
+    height: int = 11,
+) -> Text:
+    """Render China 10Y vs US 10Y Treasury yield curves for the ECO macro panel."""
+    if len(bond_rows) < 2:
+        return Text("暂缺中美国债 10Y 收益率序列", style="#94A3B8")
+
+    cols = max(24, min(width, len(bond_rows)))
+    idxs = np.linspace(0, len(bond_rows) - 1, cols).astype(int)
+    cn = np.array([float(bond_rows[i]["cn10"]) for i in idxs])
+    us = np.array([float(bond_rows[i]["us10"]) for i in idxs])
+
+    y_min = min(float(cn.min()), float(us.min())) - 0.25
+    y_max = max(float(cn.max()), float(us.max())) + 0.25
+    span = max(y_max - y_min, 0.5)
+
+    def y_row(v: float) -> int:
+        r = int(round((y_max - v) / span * (height - 1)))
+        return max(0, min(height - 1, r))
+
+    grid: list[list[tuple[str, str]]] = [
+        [("·" if (r % 3 == 0 and c % 6 == 0) else " ", "#1E293B") for c in range(cols)]
+        for r in range(height)
+    ]
+
+    for c in range(cols):
+        grid[y_row(float(us[c]))][c] = ("◆", "#38BDF8")
+        grid[y_row(float(cn[c]))][c] = ("●", "#FF4D4F")
+
+    latest = bond_rows[-1]
+    out = Text()
+    out.append(" 中美 10 年期国债收益率走势 & 利差 ", style="bold #0A0D12 on #FFB000")
+    out.append(f"  ● 中国10Y: {latest['cn10']:.2f}%  ", style="bold #FF4D4F")
+    out.append(f"◆ 美国10Y: {latest['us10']:.2f}%  ", style="bold #38BDF8")
+    out.append(f"中美利差: {latest['spread_bp']:+.0f}bp\n", style="bold #FFB000")
+
+    for r in range(height):
+        val = y_max - (r / max(1, height - 1)) * span
+        for ch, st in grid[r]:
+            out.append(ch, style=st)
+        lbl = f" │ {val:5.2f}%" if (r % 3 == 0 or r == height - 1) else " │"
+        out.append(lbl + "\n", style="#94A3B8")
+
+    d0 = str(bond_rows[0]["date"])
+    d1 = str(bond_rows[-1]["date"])
+    gap = max(1, cols - len(d0) - len(d1))
+    out.append(f"{d0}{' ' * gap}{d1}\n", style="#64748B")
+    return out
