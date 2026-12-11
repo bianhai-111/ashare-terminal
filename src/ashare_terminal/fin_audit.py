@@ -91,9 +91,21 @@ def _first_valid(vals: list[float | None]) -> float | None:
     return None
 
 
-def _is_financial_sector(name: str, industry: str) -> bool:
+MAJOR_FINANCIAL_CODES = {
+    "601988", "601398", "601288", "601939", "601328", "601658", "600036",
+    "000001", "601166", "600000", "600016", "601818", "601998", "601318",
+    "601628", "601601", "601336", "600030", "300059", "601211", "600837",
+}
+
+
+def _is_financial_sector(name: str, industry: str, code: str = "") -> bool:
+    if code in MAJOR_FINANCIAL_CODES:
+        return True
     combined = f"{name} {industry}"
-    return any(k in combined for k in ("银行", "保险", "证券", "信托", "期货", "多元金融", "金融"))
+    return any(
+        k in combined
+        for k in ("银行", "中国银", "工行", "建行", "农行", "招行", "保险", "人寿", "太保", "证券", "信托", "期货", "多元金融", "金融")
+    )
 
 
 def audit_financials(
@@ -104,7 +116,7 @@ def audit_financials(
     industry: str = "",
 ) -> FinancialAuditReport:
     """Run 8 objective institutional accounting checks with financial-sector exemption."""
-    is_fin_sector = _is_financial_sector(name, industry)
+    is_fin_sector = _is_financial_sector(name, industry, code)
     if df is None or df.empty:
         return FinancialAuditReport(
             code=code,

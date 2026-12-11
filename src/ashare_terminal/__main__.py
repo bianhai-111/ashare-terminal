@@ -27,7 +27,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--web",
         action="store_true",
-        help="使用 textual-serve 在本地浏览器中运行完全一致的终端界面",
+        help="启动未来感暗黑赛博量化 Web 工作台（Retina 矢量交互 K 线 + 霓虹热力矩阵 + 防画饼回测擂台）",
+    )
+    parser.add_argument(
+        "--tui-web",
+        action="store_true",
+        help="使用 textual-serve 在浏览器中运行经典复古 ASCII 终端版",
     )
     parser.add_argument(
         "--host",
@@ -44,11 +49,17 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     if args.web:
+        from .web_server import run_web_server
+
+        run_web_server(host=args.host, port=args.port)
+        return
+
+    if args.tui_web:
         from textual_serve.server import Server
 
         cmd = f"{sys.executable} -m ashare_terminal --symbol {args.symbol} --view {args.view}"
-        server = Server(cmd, host=args.host, port=args.port, title="AShare Terminal · A股开源投研终端")
-        print(f"⚡ AShare Terminal Web 模式已启动 -> http://{args.host}:{args.port}")
+        server = Server(cmd, host=args.host, port=args.port, title="AShare Terminal · 经典终端版")
+        print(f"⚡ AShare Terminal 经典 TUI Web 版已启动 -> http://{args.host}:{args.port}")
         server.serve()
         return
 

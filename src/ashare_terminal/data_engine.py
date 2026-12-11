@@ -395,6 +395,11 @@ def _build_ashare_meta(raw: str, market: str, code: str) -> InstrumentMeta:
         limit_pct = 0.10
 
     stamp_tax = 0.0 if (is_etf or is_index) else 0.0005
+    # Cross-border (513xxx/159941/159605) & Gold/Commodity (518xxx/159934) ETFs trade T+0 in A-shares!
+    is_t0_etf = is_etf and (
+        code.startswith(("513", "518"))
+        or code in {"159941", "159605", "159920", "159934", "159937", "159812"}
+    )
     return InstrumentMeta(
         raw_input=raw,
         tx_code=f"{market.lower()}{code}",
@@ -404,7 +409,7 @@ def _build_ashare_meta(raw: str, market: str, code: str) -> InstrumentMeta:
         is_index=is_index,
         limit_pct=limit_pct,
         stamp_tax_rate=stamp_tax,
-        t_plus_one=True,
+        t_plus_one=not is_t0_etf,
     )
 
 
@@ -698,11 +703,21 @@ class MarketDataEngine:
 
         df = pd.DataFrame()
         src = ""
-        for cand in candidates:
-            df = self._fetch_tencent_kline(cand, years=years, adjust=req_adj)
-            if len(df) >= 20:
-                src = "腾讯等比复权" if adjust == "hfq_ratio" and req_adj == "hfq" else "腾讯前复权"
-                break
+
+        # For US stocks, Sina stock_us_hist_sina returns genuine split-adjusted (qfq) history
+        # (whereas Tencent US kline is unadjusted across 10-for-1 splits like NVDA!).
+        if meta.market == "US" and not meta.is_index:
+            sina_us = self._fetch_sina_kline(meta, years=years, adjust="qfq")
+            if len(sina_us) >= 20:
+                df = sina_us
+                src = "新浪美股复权"
+
+        if df.empty:
+            for cand in candidates:
+                df = self._fetch_tencent_kline(cand, years=years, adjust=req_adj)
+                if len(df) >= 20:
+                    src = "腾讯等比复权" if adjust == "hfq_ratio" and req_adj == "hfq" else "腾讯前复权"
+                    break
 
         if len(df) < 20 and not meta.is_index:
             sina_df = self._fetch_sina_kline(meta, years=years, adjust=req_adj)

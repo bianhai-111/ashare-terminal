@@ -112,6 +112,35 @@ def test_financial_audit_exempts_banks_and_flags_non_financials() -> None:
     assert "金融豁免" in debt_rule.metric_text
 
 
+def test_web_workbench_api_smoke(tmp_path) -> None:
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from ashare_terminal.web_server import create_web_app
+
+    cache = LocalCache(db_path=tmp_path / "web_cache.db")
+    engine = MarketDataEngine(cache=cache, timeout=0.05)
+
+    async def _run() -> None:
+        app = create_web_app(engine=engine)
+        async with TestClient(TestServer(app)) as client:
+            r_home = await client.get("/")
+            assert r_home.status == 200
+            body = await r_home.text()
+            assert "ASHARE QUANT OS" in body
+
+            r_health = await client.get("/api/health")
+            assert r_health.status == 200
+            j = await r_health.json()
+            assert j["ok"] is True
+
+            r_search = await client.get("/api/search?q=")
+            assert r_search.status == 200
+            sj = await r_search.json()
+            assert len(sj["hits"]) >= 5
+
+    asyncio.run(_run())
+
+
 def test_textual_app_all_seven_views_smoke(tmp_path) -> None:
     cache = LocalCache(db_path=tmp_path / "test_cache.db")
     engine = MarketDataEngine(cache=cache, timeout=0.01)

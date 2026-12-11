@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>⚡ ASHARE QUANT OS — 未来感 A 股开源量化投研工作台</title>
+<style>
+:root {
+  --bg-0: #04070e;
+  --bg-1: #080d18;
+  --bg-card: rgba(11, 18, 32, 0.78);
+  --bg-card-solid: #0b1220;
+  --border: rgba(0, 240, 255, 0.16);
+  --border-bright: rgba(0, 240, 255, 0.45);
+  --cyan: #00f0ff;
+  --amber: #ffb800;
+  --purple: #c084fc;
+  --up: #ff3366;
+  --up-bg: rgba(255, 51, 102, 0.14);
+  --down: #00e5a0;
+  --down-bg: rgba(0, 229, 160, 0.13);
+  --text-1: #f1f5f9;
+  --text-2: #94a3b8;
+  --text-3: #64748b;
+  --mono: "JetBrains Mono", "SF Mono", "Menlo", ui-monospace, monospace;
+  --sans: "PingFang SC", "Inter", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+}
+body.us-colors {
+  --up: #00e5a0;
+  --up-bg: rgba(0, 229, 160, 0.14);
+  --down: #ff3366;
+  --down-bg: rgba(255, 51, 102, 0.14);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  min-height: 100vh;
+  background-color: var(--bg-0);
+  color: var(--text-1);
+  font-family: var(--sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(900px 500px at 14% -8%, rgba(0, 240, 255, 0.11), transparent 65%),
+    radial-gradient(760px 460px at 88% 8%, rgba(255, 184, 0, 0.08), transparent 62%),
+    radial-gradient(640px 420px at 50% 108%, rgba(168, 85, 247, 0.08), transparent 65%),
+    linear-gradient(rgba(0, 240, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+
+.app-shell { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ── Live Scrolling Ticker Tape ── */
+.ticker-tape {
+  height: 30px;
+  background: rgba(5, 10, 19, 0.92);
+  border-bottom: 1px solid rgba(0, 240, 255, 0.14);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.ticker-track {
+  display: flex;
+  gap: 28px;
+  white-space: nowrap;
+  animation: tickerScroll 42s linear infinite;
+  padding-left: 16px;
+}
+.ticker-track:hover { animation-play-state: paused; }
+@keyframes tickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.tick-item { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.tick-item:hover .tick-name { color: var(--cyan); }
+.tick-name { color: var(--text-2); font-family: var(--sans); font-weight: 500; }
+.tick-px { color: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+.up-txt { color: var(--up) !important; }
+.dn-txt { color: var(--down) !important; }
+
+/* ── Top HUD Bar ── */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  background: rgba(7, 12, 22, 0.86);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.brand-orb {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #00f0ff, #0284c7 55%, #ffb800);
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
+  display: grid;
+  place-items: center;
+  color: #030712;
+  font-weight: 900;
+  font-size: 16px;
+}
+.brand-title { font-family: var(--mono); font-weight: 800; font-size: 15px; letter-spacing: 0.06em; }
+.brand-sub { font-size: 10px; color: var(--cyan); font-family: var(--mono); letter-spacing: 0.1em; opacity: 0.85; }
+
+/* Omni Command Input */
+.cmd-wrap { position: relative; flex: 1; max-width: 560px; }
+.cmd-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(4, 9, 18, 0.92);
+  border: 1px solid rgba(0, 240, 255, 0.28);
+  border-radius: 10px;
+  padding: 0 12px;
+  height: 38px;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.cmd-box:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.14), 0 0 22px rgba(0, 240, 255, 0.18);
+}
+.cmd-icon { color: var(--cyan); font-family: var(--mono); font-weight: 700; font-size: 13px; }
+#omni-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-1);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+#omni-input::placeholder { color: var(--text-3); font-family: var(--sans); }
+.kbd-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-2);
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+.search-drop {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  background: rgba(9, 15, 28, 0.97);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border-bright);
+  border-radius: 11px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), 0 0 25px rgba(0, 240, 255, 0.12);
+  overflow: hidden;
+  display: none;
+  z-index: 100;
+}
+.search-drop.open { display: block; }
+.drop-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  font-size: 13px;
+}
+.drop-item:hover, .drop-item.active { background: rgba(0, 240, 255, 0.12); }
+.drop-code { font-family: var(--mono); color: var(--amber); font-weight: 700; width: 76px; display: inline-block; }
+.drop-mkt {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 240, 255, 0.12);
+  color: var(--cyan);
+}
+
+.top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(0, 229, 160, 0.1);
+  border: 1px solid rgba(0, 229, 160, 0.3);
+  color: #5eead4;
+}
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #00e5a0;
+  box-shadow: 0 0 10px #00e5a0;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: 0.45; }
+}
+.hud-btn {
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid var(--border);
+  color: var(--text-1);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.16s;
+  font-family: var(--sans);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hud-btn:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 14px rgba(0, 240, 255, 0.18); }
+.hud-btn.primary {
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(255, 184, 0, 0.2));
+  border-color: rgba(0, 240, 255, 0.5);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ── Nav Tabs ── */
+.nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px 0;
+  overflow-x: auto;
+}
+.nav-tab {
+  position: relative;
+  padding: 9px 16px;
+  border-radius: 10px 10px 0 0;
+  background: rgba(11, 18, 32, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-bottom: none;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.18s;
+  white-space: nowrap;
+}
+.nav-tab:hover { color: var(--text-1); background: rgba(15, 26, 46, 0.82); }
+.nav-tab.active {
+  color: #fff;
+  background: rgba(11, 20, 38, 0.96);
+  border-color: rgba(0, 240, 255, 0.45);
+  box-shadow: 0 -4px 18px rgba(0, 240, 255, 0.12);
+}
+.nav-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cyan), var(--amber));
+  box-shadow: 0 0 10px var(--cyan);
+}
+.tab-key { font-family: var(--mono); font-size: 10px; color: var(--amber); opacity: 0.9; }
+
+/* ── Main Content Stage ── */
+.stage { flex: 1; padding: 14px 18px 26px; border-top: 1px solid var(--border); }
+.view-pane { display: none; animation: fadeIn 0.22s ease-out; }
+.view-pane.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── Glass HUD Card ── */
+.card {
+  position: relative;
+  background: var(--bg-card);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 15px 17px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+}
+.card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.55), rgba(255, 184, 0, 0.45), transparent);
+}
+.card-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--cyan);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-sub { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
+
+/* ── Grids ── */
+.kpi-grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 11px; margin-bottom: 14px; }
+.kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+.kpi-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 11px; margin-bottom: 14px; }
+.split-2 { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 14px; }
+.split-even { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.split-radar { display: grid; grid-template-columns: 360px 1fr; gap: 14px; margin-bottom: 14px; }
+
+@media (max-width: 1180px) {
+  .kpi-grid-6 { grid-template-columns: repeat(3, 1fr); }
+  .kpi-grid-5 { grid-template-columns: repeat(3, 1fr); }
+  .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .split-2, .split-even, .split-radar { grid-template-columns: 1fr; }
+}
+
+/* ── Index / KPI Cards ── */
+.idx-card {
+  background: linear-gradient(160deg, rgba(13, 22, 39, 0.9), rgba(7, 12, 24, 0.92));
+  border: 1px solid rgba(0, 240, 255, 0.16);
+  border-radius: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+}
+.idx-card:hover { transform: translateY(-2px); border-color: var(--cyan); box-shadow: 0 6px 22px rgba(0, 240, 255, 0.15); }
+.idx-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.idx-name { font-size: 12px; color: var(--text-2); font-weight: 600; }
+.idx-code { font-family: var(--mono); font-size: 10px; color: var(--text-3); }
+.idx-px { font-family: var(--mono); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+.pct-pill {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.pct-pill.up { background: var(--up-bg); color: var(--up); border: 1px solid rgba(255, 51, 102, 0.28); }
+.pct-pill.dn { background: var(--down-bg); color: var(--down); border: 1px solid rgba(0, 229, 160, 0.28); }
+
+/* ── Market Breadth Energy Bar ── */
+.breadth-wrap { margin-bottom: 14px; }
+.breadth-labels { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; font-weight: 700; margin-bottom: 7px; }
+.breadth-track {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  overflow: hidden;
+  display: flex;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+.breadth-up {
+  background: linear-gradient(90deg, #ff1e56, #ff5e84);
+  box-shadow: 0 0 16px rgba(255, 51, 102, 0.7);
+  transition: width 0.5s ease;
+}
+.breadth-dn {
+  background: linear-gradient(90deg, #00c48c, #00f5b8);
+  box-shadow: 0 0 16px rgba(0, 229, 160, 0.6);
+  transition: width 0.5s ease;
+}
+
+/* ── Neon Sector Heatmap Matrix ── */
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+@media (max-width: 720px) { .heatmap-grid { grid-template-columns: repeat(2, 1fr); } }
+.heat-tile {
+  border-radius: 10px;
+  padding: 10px 10px;
+  border: 1px solid transparent;
+  transition: transform 0.14s, filter 0.14s;
+  position: relative;
+  overflow: hidden;
+}
+.heat-tile:hover { transform: scale(1.03); filter: brightness(1.16); z-index: 2; }
+.heat-name { font-size: 12px; font-weight: 700; color: #fff; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.heat-pct { font-family: var(--mono); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.heat-flow { font-family: var(--mono); font-size: 10px; opacity: 0.85; margin-top: 2px; }
+
+/* ── Futuristic Data Tables ── */
+.table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; }
+table.cyber-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.cyber-table th {
+  position: sticky;
+  top: 0;
+  background: #0c1628;
+  color: var(--amber);
+  font-weight: 700;
+  text-align: left;
+  padding: 9px 10px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid rgba(0, 240, 255, 0.22);
+  z-index: 2;
+}
+table.cyber-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  font-variant-numeric: tabular-nums;
+}
+table.cyber-table tr.clickable { cursor: pointer; transition: background 0.12s; }
+table.cyber-table tr.clickable:hover { background: rgba(0, 240, 255, 0.09); }
+.mono { font-family: var(--mono); }
+
+/* ── Chart / Canvas Containers ── */
+.hero-quote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.hero-left { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.hero-name { font-size: 24px; font-weight: 800; letter-spacing: 0.02em; }
+.hero-code { font-family: var(--mono); font-size: 13px; color: var(--amber); background: rgba(255, 184, 0, 0.12); padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(255, 184, 0, 0.35); }
+.hero-rule { font-family: var(--mono); font-size: 11px; color: var(--cyan); background: rgba(0, 240, 255, 0.1); padding: 3px 9px; border-radius: 6px; border: 1px solid rgba(0, 240, 255, 0.3); }
+.hero-px { font-family: var(--mono); font-size: 32px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.hero-chg { font-family: var(--mono); font-size: 15px; font-weight: 700; }
+.stat-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.stat-chip {
+  background: rgba(7, 13, 26, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 9px;
+  padding: 6px 12px;
+  min-width: 88px;
+}
+.stat-chip .k { font-size: 10px; color: var(--text-3); display: block; margin-bottom: 2px; }
+.stat-chip .v { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--text-1); }
+
+.chip-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.pill-btn {
+  background: rgba(12, 21, 38, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: var(--text-2);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.pill-btn:hover { border-color: var(--cyan); color: #fff; }
+.pill-btn.active {
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.22), rgba(2, 132, 199, 0.28));
+  border-color: var(--cyan);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+}
+.pill-btn.amber-active {
+  background: linear-gradient(135deg, rgba(255, 184, 0, 0.26), rgba(245, 158, 11, 0.16));
+  border-color: var(--amber);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(255, 184, 0, 0.25);
+}
+
+.canvas-stage {
+  position: relative;
+  width: 100%;
+  height: 410px;
+  border-radius: 12px;
+  background: rgba(4, 8, 16, 0.9);
+  border: 1px solid rgba(0, 240, 255, 0.15);
+  overflow: hidden;
+}
+.canvas-stage.sm { height: 320px; }
+.canvas-stage canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+.chart-hud {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  pointer-events: none;
+  background: rgba(5, 10, 20, 0.72);
+  backdrop-filter: blur(8px);
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(0, 240, 255, 0.16);
+}
+
+/* ── Backtest KPI Glow Cards & Verdict ── */
+.bt-kpi {
+  background: linear-gradient(160deg, rgba(12, 20, 38, 0.92), rgba(7, 11, 22, 0.94));
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 14px 16px;
+}
+.bt-kpi .lbl { font-size: 11px; color: var(--text-2); margin-bottom: 6px; display: flex; justify-content: space-between; }
+.bt-kpi .val { font-family: var(--mono); font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+.bt-kpi .sub { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
+.verdict-banner {
+  margin-top: 14px;
+  border-radius: 12px;
+  padding: 14px 18px;
+  border: 1px solid rgba(255, 51, 102, 0.45);
+  background: linear-gradient(135deg, rgba(255, 51, 102, 0.12), rgba(11, 18, 32, 0.92));
+}
+.verdict-banner.PASS { border-color: rgba(0, 229, 160, 0.5); background: linear-gradient(135deg, rgba(0, 229, 160, 0.12), rgba(11, 18, 32, 0.92)); }
+.verdict-banner.WARN { border-color: rgba(255, 184, 0, 0.5); background: linear-gradient(135deg, rgba(255, 184, 0, 0.12), rgba(11, 18, 32, 0.92)); }
+.verdict-hdr { font-weight: 800; font-size: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+.verdict-line { font-size: 13px; color: #e2e8f0; line-height: 1.65; }
+
+/* ── Audit Radar & Rule Cards ── */
+.rules-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (max-width: 820px) { .rules-grid { grid-template-columns: 1fr; } }
+.rule-card {
+  background: rgba(7, 13, 25, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 11px;
+  padding: 11px 13px;
+  border-left-width: 3px;
+}
+.rule-card.GREEN { border-left-color: #00e5a0; }
+.rule-card.YELLOW { border-left-color: #ffb800; }
+.rule-card.RED { border-left-color: #ff3366; background: rgba(255, 51, 102, 0.08); }
+.rule-card.NA { border-left-color: #38bdf8; }
+.rule-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.rule-dim { font-size: 12.5px; font-weight: 700; color: #fff; }
+.rule-badge { font-family: var(--mono); font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px; }
+.rule-badge.GREEN { background: rgba(0, 229, 160, 0.14); color: #00e5a0; }
+.rule-badge.YELLOW { background: rgba(255, 184, 0, 0.16); color: #ffb800; }
+.rule-badge.RED { background: rgba(255, 51, 102, 0.18); color: #ff3366; }
+.rule-badge.NA { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+.rule-metric { font-family: var(--mono); font-size: 13px; font-weight: 800; color: var(--cyan); margin-bottom: 4px; }
+.rule-desc { font-size: 11.5px; color: var(--text-2); line-height: 1.5; }
+
+/* ── News Timeline ── */
+.news-list { display: flex; flex-direction: column; gap: 10px; max-height: 480px; overflow-y: auto; padding-right: 4px; }
+.news-item {
+  background: rgba(7, 13, 25, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-left: 2px solid var(--cyan);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.news-meta { font-family: var(--mono); font-size: 11px; color: var(--amber); margin-bottom: 4px; display: flex; justify-content: space-between; }
+.news-title { font-size: 13px; font-weight: 700; color: #f8fafc; margin-bottom: 4px; line-height: 1.4; }
+.news-body { font-size: 12px; color: var(--text-2); line-height: 1.55; }
+
+/* ── Error & Toast ── */
+.error-banner {
+  background: rgba(255, 51, 102, 0.14);
+  border: 1px solid rgba(255, 51, 102, 0.5);
+  color: #fecdd3;
+  padding: 14px 18px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  display: none;
+}
+.error-banner.show { display: block; }
+.footer-bar {
+  margin-top: auto;
+  padding: 10px 18px;
+  border-top: 1px solid rgba(0, 240, 255, 0.12);
+  background: rgba(5, 9, 17, 0.9);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-3);
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #060a14; }
+::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.25); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 240, 255, 0.5); }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Live Global Ticker Tape -->
+  <div class="ticker-tape">
+    <div class="ticker-track" id="ticker-track">
+      <span class="tick-item"><span class="tick-name">正在连接腾讯财经与同花顺实时行情流...</span></span>
+    </div>
+  </div>
+
+  <!-- Sticky Cyber HUD Topbar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-orb">⚡</div>
+      <div>
+        <div class="brand-title">ASHARE QUANT OS</div>
+        <div class="brand-sub">OPEN-SOURCE TERMINAL v0.3 · MIT</div>
+      </div>
+    </div>
+
+    <div class="cmd-wrap">
+      <div class="cmd-box">
+        <span class="cmd-icon">&gt;_</span>
+        <input id="omni-input" autocomplete="off" placeholder="搜全A股5300+股 / 敲指令: 药明康德 · 中国银行 · 688981 BT MOM 10 · 600519 FA · ECO" />
+        <span class="kbd-badge">⌘K</span>
+      </div>
+      <div class="search-drop" id="search-drop"></div>
+    </div>
+
+    <div class="top-actions">
+      <div class="live-pill">
+        <span class="pulse-dot"></span>
+        <span id="session-badge">同步中</span>
+        <span>·</span>
+        <span id="clock-bj">--:--:--</span>
+      </div>
+      <button class="hud-btn" id="btn-color-toggle" title="切换红涨绿跌/绿涨红跌">🔴 A股红涨</button>
+      <button class="hud-btn primary" id="btn-refresh">↻ 实时刷新</button>
+    </div>
+  </header>
+
+  <!-- Workspace Navigation Tabs -->
+  <nav class="nav-tabs" id="nav-tabs">
+    <button class="nav-tab active" data-view="market"><span class="tab-key">F1</span> 🌐 全景作战室</button>
+    <button class="nav-tab" data-view="chart"><span class="tab-key">F2</span> 📈 矢量专业 K 线</button>
+    <button class="nav-tab" data-view="backtest"><span class="tab-key">F3</span> 🛡️ 防画饼回测擂台</button>
+    <button class="nav-tab" data-view="audit"><span class="tab-key">F4</span> 🔍 财报 8 维排雷</button>
+    <button class="nav-tab" data-view="profile"><span class="tab-key">F5</span> 📋 档案 &amp; 公告</button>
+    <button class="nav-tab" data-view="macro"><span class="tab-key">F6</span> 🌍 宏观 &amp; 龙虎电报</button>
+  </nav>
+
+  <main class="stage">
+    <div class="error-banner" id="global-error"></div>
+
+    <!-- ═══ VIEW 1: MARKET OVERVIEW ═══ -->
+    <section class="view-pane active" id="view-market">
+      <div class="kpi-grid-6" id="indices-grid"></div>
+
+      <div class="card breadth-wrap">
+        <div class="breadth-labels">
+          <span class="up-txt" id="breadth-up-lbl">上涨家数 --</span>
+          <span class="card-sub" id="market-src-lbl">数据源加载中...</span>
+          <span class="dn-txt" id="breadth-dn-lbl">下跌家数 --</span>
+        </div>
+        <div class="breadth-track">
+          <div class="breadth-up" id="breadth-up-bar" style="width: 50%"></div>
+          <div class="breadth-dn" id="breadth-dn-bar" style="width: 50%"></div>
+        </div>
+      </div>
+
+      <div class="split-2">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">🔥 同花顺 90 行业霓虹热力矩阵</div>
+            <div class="card-sub">领涨 TOP 12 vs 领跌 TOP 12 · 实时主力净流入</div>
+          </div>
+          <div class="heatmap-grid" id="sector-heatmap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">⚡ 核心观察池（点击行秒切交互 K 线）</div>
+            <div class="card-sub">覆盖主板 / 创业板ETF±20% / 北交±30% / 港美股</div>
+          </div>
+          <div class="table-wrap">
+            <table class="cyber-table">
+              <thead>
+                <tr><th>代码</th><th>名称</th><th>最新价</th><th>涨跌幅</th><th>成交额(亿)</th><th>换手%</th></tr>
+              </thead>
+              <tbody id="watchlist-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ VIEW 2: INTERACTIVE VECTOR K-LINE ═══ -->
+    <section class="view-pane" id="view-chart">
+      <div class="card" style="margin-bottom: 14px;">
+        <div class="hero-quote">
+          <div class="hero-left">
+            <span class="hero-name" id="gp-name">加载中...</span>
+            <span class="hero-code" id="gp-code">--</span>
+            <span class="hero-rule" id="gp-rule">--</span>
+            <span class="hero-px" id="gp-px">--</span>
+            <span class="hero-chg" id="gp-chg">--</span>
+          </div>
+          <div class="stat-chips" id="gp-stats"></div>
+        </div>
+        <div class="chip-bar">
+          <button class="pill-btn" onclick="openSymbol('510300','chart')">沪深300ETF</button>
+          <button class="pill-btn" onclick="openSymbol('贵州茅台','chart')">贵州茅台</button>
+          <button class="pill-btn" onclick="openSymbol('中国银行','chart')">中国银行</button>
+          <button class="pill-btn" onclick="openSymbol('工商银行','chart')">工商银行</button>
+          <button class="pill-btn" onclick="openSymbol('宁德时代','chart')">宁德时代</button>
+          <button class="pill-btn" onclick="openSymbol('中芯国际','chart')">中芯国际</button>
+          <button class="pill-btn" onclick="openSymbol('920002','chart')">北交·万达轴承</button>
+          <button class="pill-btn" onclick="openSymbol('NVDA','chart')">英伟达 NVDA</button>
+          <button class="pill-btn amber-active" style="margin-left:auto" onclick="switchView('backtest')">🛡️ 跑防画饼回测 →</button>
+          <button class="pill-btn active" onclick="switchView('audit')">🔍 一键财报排雷 →</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📈 Retina 2x 矢量交互 K 线主图（滚轮缩放 · 悬停十字光标）</div>
+          <div class="card-sub" id="gp-meta-sub">--</div>
+        </div>
+        <div class="canvas-stage">
+          <canvas id="kline-canvas"></canvas>
+          <div class="chart-hud" id="kline-hud">移动鼠标查看精确 OHLCV / MA20 / MA60</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ VIEW 3: ANTI-HYPE BACKTEST ARENA ═══ -->
+    <section class="view-pane" id="view-backtest">
+      <div class="card" style="margin-bottom: 14px;">
+        <div class="chip-bar" style="margin-bottom: 0;">
+          <span class="card-title" style="margin-right: 6px;">策略矩阵:</span>
+          <button class="pill-btn active" data-strat="MOM" data-params="10">MOM(10) 动量突破</button>
+          <button class="pill-btn" data-strat="SMA" data-params="20,60">SMA(20/60) 双均线</button>
+          <button class="pill-btn" data-strat="RSI" data-params="14,30,70">RSI(14) 均值回归</button>
+          <button class="pill-btn" data-strat="BOLL" data-params="20,2">BOLL(20) 布林波段</button>
+          <span style="width: 1px; height: 20px; background: rgba(148,163,184,0.2); margin: 0 4px;"></span>
+          <button class="pill-btn amber-active" data-years="5">5 年等比复权</button>
+          <button class="pill-btn" data-years="10">10+ 年等比复权</button>
+          <span style="width: 1px; height: 20px; background: rgba(148,163,184,0.2); margin: 0 4px;"></span>
+          <button class="pill-btn" onclick="runPresetBt('688981','MOM','10',5)">打假王牌: 中芯国际</button>
+          <button class="pill-btn" onclick="runPresetBt('510300','MOM','20',5)">打假: 沪深300ETF</button>
+          <button class="pill-btn" onclick="runPresetBt('贵州茅台','SMA','20,60',10)">10年: 贵州茅台</button>
+          <button class="pill-btn" onclick="runPresetBt('中国银行','SMA','20,60',10)">10年: 中国银行</button>
+          <button class="hud-btn primary" id="btn-export-csv" style="margin-left:auto">💾 导出逐笔 CSV</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid-4" id="bt-kpi-grid"></div>
+
+      <div class="card" style="margin-bottom: 14px;">
+        <div class="card-hdr">
+          <div class="card-title" id="bt-chart-title">🛡️ 净值擂台: 天真假曲线 vs A 股铁闸实盘 vs 躺平买入持有</div>
+          <div class="card-sub" id="bt-chart-sub">强制次日开盘 · T+1 · 涨跌停封板拦截 · 等比前复权无负价</div>
+        </div>
+        <div class="canvas-stage sm">
+          <canvas id="bt-canvas"></canvas>
+          <div class="chart-hud" id="bt-hud">悬停对比三方当日净值倍率</div>
+        </div>
+        <div class="verdict-banner" id="bt-verdict"></div>
+      </div>
+
+      <div class="split-2">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">📊 三方核心绩效同台对账单</div>
+            <div class="card-sub" id="bt-cap-note">--</div>
+          </div>
+          <div class="table-wrap">
+            <table class="cyber-table">
+              <thead>
+                <tr><th>回测口径</th><th>总收益</th><th>年化</th><th>最大回撤</th><th>夏普</th><th>交易/胜率</th><th>真实费税</th><th>30%样本外</th><th>涨跌停拦截</th></tr>
+              </thead>
+              <tbody id="bt-metrics-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">🧾 实盘逐笔成交审计流水（最近 20 笔）</div>
+            <div class="card-sub">100% 真实次日开盘价 + 整手股数</div>
+          </div>
+          <div class="table-wrap">
+            <table class="cyber-table">
+              <thead>
+                <tr><th>买入日</th><th>卖出日</th><th>股数</th><th>费税</th><th>净盈亏</th><th>收益率</th><th>区间</th></tr>
+              </thead>
+              <tbody id="bt-trades-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ VIEW 4: 8-DIM FINANCIAL AUDIT RADAR ═══ -->
+    <section class="view-pane" id="view-audit">
+      <div class="card" style="margin-bottom: 14px;">
+        <div class="chip-bar" style="margin-bottom: 0;">
+          <button class="pill-btn" onclick="openSymbol('贵州茅台','audit')">贵州茅台</button>
+          <button class="pill-btn" onclick="openSymbol('中国银行','audit')">中国银行(金融豁免)</button>
+          <button class="pill-btn" onclick="openSymbol('工商银行','audit')">工商银行(金融豁免)</button>
+          <button class="pill-btn" onclick="openSymbol('宁德时代','audit')">宁德时代</button>
+          <button class="pill-btn" onclick="openSymbol('寒武纪','audit')">寒武纪(现金流警示)</button>
+          <button class="pill-btn" onclick="openSymbol('002024','audit')">ST易购(风险排雷)</button>
+          <button class="hud-btn primary" id="btn-run-ai" style="margin-left:auto">🤖 调用 DeepSeek/Ollama 生成风控摘要</button>
+        </div>
+      </div>
+
+      <div class="split-radar">
+        <div class="card" style="display:flex; flex-direction:column; align-items:center; justify-content:center;">
+          <div class="card-hdr" style="width:100%">
+            <div class="card-title" id="fa-radar-title">🔍 8 维财务健康雷达</div>
+            <div class="card-sub" id="fa-period">--</div>
+          </div>
+          <svg id="fa-radar-svg" viewBox="0 0 320 290" width="320" height="290"></svg>
+          <div id="fa-score-pills" style="display:flex; gap:10px; margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">🛡️ 机构 8 维会计排雷体检矩阵</div>
+            <div class="card-sub" id="fa-industry-sub">100% 公开财报客观指标 · 非投资建议</div>
+          </div>
+          <div class="rules-grid" id="fa-rules-grid"></div>
+        </div>
+      </div>
+
+      <div class="card" id="fa-ai-card" style="margin-bottom: 14px; display:none; border-color: rgba(0,240,255,0.45);">
+        <div class="card-hdr">
+          <div class="card-title">🤖 AI 财报风控尽调摘要</div>
+          <div class="card-sub">客观会计解读 · 严禁荐股</div>
+        </div>
+        <div id="fa-ai-text" style="font-size:13px; line-height:1.75; color:#e2e8f0; white-space:pre-wrap;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📑 近 5 报告期核心财务科目对比</div>
+          <div class="card-sub" id="fa-src">--</div>
+        </div>
+        <div class="table-wrap">
+          <table class="cyber-table">
+            <thead id="fa-fin-thead"></thead>
+            <tbody id="fa-fin-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ VIEW 5: PROFILE (DES) & STOCK NEWS (CN) ═══ -->
+    <section class="view-pane" id="view-profile">
+      <div class="split-even">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title" id="des-title">📋 巨潮官方公司档案 DES</div>
+            <div class="card-sub" id="des-src">--</div>
+          </div>
+          <div id="des-content" style="font-size:13px; line-height:1.75; color:#cbd5e1;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">📰 个股专属新闻 &amp; 分红公告 CN</div>
+            <div class="card-sub" id="cn-src">--</div>
+          </div>
+          <div class="news-list" id="cn-news-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ VIEW 6: CHINA MACRO (ECO) + LHB + CLS TELEGRAPH ═══ -->
+    <section class="view-pane" id="view-macro">
+      <div class="kpi-grid-5" id="eco-kpi-grid"></div>
+
+      <div class="card" style="margin-bottom: 14px;">
+        <div class="card-hdr">
+          <div class="card-title">🌍 中美 10 年期国债收益率双曲线 &amp; 实时利差（零 API Key 官方公开数据）</div>
+          <div class="card-sub" id="eco-src">--</div>
+        </div>
+        <div class="canvas-stage sm">
+          <canvas id="bond-canvas"></canvas>
+          <div class="chart-hud" id="bond-hud">悬停查看精确中美 10Y 收益率与基点利差</div>
+        </div>
+      </div>
+
+      <div class="split-2">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">🐉 近期公开龙虎榜净买 TOP（点击行秒切 K 线）</div>
+            <div class="card-sub" id="lhb-src">--</div>
+          </div>
+          <div class="table-wrap">
+            <table class="cyber-table">
+              <thead>
+                <tr><th>上榜日</th><th>代码</th><th>名称</th><th>涨跌幅</th><th>净买(万)</th><th>公开解读</th></tr>
+              </thead>
+              <tbody id="lhb-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">⚡ 财联社 7×24 实时电报快讯</div>
+            <div class="card-sub" id="cls-src">--</div>
+          </div>
+          <div class="news-list" id="cls-news-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-bar">
+    <span>⚡ ASHARE QUANT OS v0.3 · MIT 免费开源 · 零外部 CDN · 本地 60fps Retina 渲染</span>
+    <span>⚠️ 合规声明：本工具仅用于公开金融数据可视化、量化回测防偏教学与客观会计核验，不构成任何投资建议</span>
+  </footer>
+</div>
+
+<script>
+const state = {
+  view: "market",
+  symbol: "688981",
+  cnColors: true,
+  btStrategy: "MOM",
+  btParams: "10",
+  btYears: 5,
+  klineBars: [],
+  klineZoom: 110,
+  klineOffset: 0,
+  btData: null,
+  bondRows: [],
+  loadedViews: new Set(),
+};
+
+const $ = (id) => document.getElementById(id);
+const fmtPct = (v) => (v > 0 ? `+${Number(v).toFixed(2)}%` : `${Number(v).toFixed(2)}%`);
+const pctClass = (v) => (Number(v) >= 0 ? "up-txt" : "dn-txt");
+
+function showError(msg) {
+  const el = $("global-error");
+  if (!msg) { el.classList.remove("show"); return; }
+  el.textContent = "⚠️ " + msg;
+  el.classList.add("show");
+}
+
+function updateClock() {
+  const now = new Date();
+  const bj = new Date(now.getTime() + (now.getTimezoneOffset() + 480) * 60000);
+  const pad = (n) => String(n).padStart(2, "0");
+  $("clock-bj").textContent = `${pad(bj.getHours())}:${pad(bj.getMinutes())}:${pad(bj.getSeconds())}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ── View Switching ── */
+function switchView(view, force = false) {
+  state.view = view;
+  showError("");
+  document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  document.querySelectorAll(".view-pane").forEach((p) => p.classList.toggle("active", p.id === `view-${view}`));
+  if (view === "market") loadMarket(force);
+  else if (view === "chart") loadChart(state.symbol, force);
+  else if (view === "backtest") loadBacktest(state.symbol, state.btStrategy, state.btParams, state.btYears);
+  else if (view === "audit") loadAudit(state.symbol, false);
+  else if (view === "profile") loadProfile(state.symbol);
+  else if (view === "macro") loadMacroAndLhb(force);
+}
+
+function openSymbol(sym, targetView = "chart") {
+  state.symbol = sym;
+  switchView(targetView, false);
+}
+
+function runPresetBt(sym, strat, params, years) {
+  state.symbol = sym;
+  state.btStrategy = strat;
+  state.btParams = params;
+  state.btYears = years;
+  syncBtButtons();
+  switchView("backtest");
+}
+
+function syncBtButtons() {
+  document.querySelectorAll("[data-strat]").forEach((b) => b.classList.toggle("active", b.dataset.strat === state.btStrategy));
+  document.querySelectorAll("[data-years]").forEach((b) => b.classList.toggle("amber-active", Number(b.dataset.years) === state.btYears));
+}
+
+document.querySelectorAll(".nav-tab").forEach((btn) => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+document.querySelectorAll("[data-strat]").forEach((btn) => btn.addEventListener("click", () => {
+  state.btStrategy = btn.dataset.strat;
+  state.btParams = btn.dataset.params;
+  syncBtButtons();
+  loadBacktest(state.symbol, state.btStrategy, state.btParams, state.btYears);
+}));
+document.querySelectorAll("[data-years]").forEach((btn) => btn.addEventListener("click", () => {
+  state.btYears = Number(btn.dataset.years);
+  syncBtButtons();
+  loadBacktest(state.symbol, state.btStrategy, state.btParams, state.btYears);
+}));
+
+$("btn-color-toggle").addEventListener("click", () => {
+  state.cnColors = !state.cnColors;
+  document.body.classList.toggle("us-colors", !state.cnColors);
+  $("btn-color-toggle").textContent = state.cnColors ? "🔴 A股红涨" : "🟢 美股绿涨";
+  if (state.view === "chart" && state.klineBars.length) drawKlineCanvas();
+  if (state.view === "market") loadMarket(false);
+});
+$("btn-refresh").addEventListener("click", () => switchView(state.view, true));
+$("btn-export-csv").addEventListener("click", () => {
+  const u = `/api/backtest/csv?symbol=${encodeURIComponent(state.symbol)}&strategy=${state.btStrategy}&params=${encodeURIComponent(state.btParams)}&years=${state.btYears}`;
+  window.open(u, "_blank");
+});
+$("btn-run-ai").addEventListener("click", () => loadAudit(state.symbol, true));
+
+/* ── Omni Command Palette & Live Fuzzy Autocomplete ── */
+const omniInput = $("omni-input");
+const searchDrop = $("search-drop");
+let searchTimer = null;
+
+async function fetchSearchDrop(q) {
+  const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+  const data = await res.json();
+  if (!data.hits || !data.hits.length) {
+    searchDrop.innerHTML = `<div class="drop-item" style="color:var(--text-3)">按回车直接执行指令，或输入 6 位代码 / 中文简称</div>`;
+    searchDrop.classList.add("open");
+    return;
+  }
+  searchDrop.innerHTML = data.hits.map((h) => `
+    <div class="drop-item" data-code="${h.tx_code}">
+      <div><span class="drop-code">${h.code}</span><span>${h.name}</span></div>
+      <span class="drop-mkt">${h.market}</span>
+    </div>
+  `).join("");
+  searchDrop.querySelectorAll(".drop-item").forEach((el) => {
+    el.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      const code = el.dataset.code;
+      searchDrop.classList.remove("open");
+      omniInput.value = "";
+      if (code) openSymbol(code, state.view === "backtest" || state.view === "audit" || state.view === "profile" ? state.view : "chart");
+    });
+  });
+  searchDrop.classList.add("open");
+}
+
+omniInput.addEventListener("focus", () => fetchSearchDrop(omniInput.value));
+omniInput.addEventListener("blur", () => setTimeout(() => searchDrop.classList.remove("open"), 160));
+omniInput.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => fetchSearchDrop(omniInput.value), 160);
+});
+
+omniInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    const raw = omniInput.value.trim();
+    searchDrop.classList.remove("open");
+    omniInput.value = "";
+    if (!raw) return;
+    executeCommand(raw);
+  } else if (e.key === "Escape") {
+    searchDrop.classList.remove("open");
+    omniInput.blur();
+  }
+});
+
+function executeCommand(raw) {
+  const parts = raw.trim().split(/\s+/);
+  const u0 = parts[0].toUpperCase();
+  if (["WEI", "MARKET", "MKT", "F1"].includes(u0)) return switchView("market");
+  if (["ECO", "MACRO", "LHB", "NEWS", "F6"].includes(u0)) return switchView("macro");
+  if (u0 === "BT" && parts.length >= 2) {
+    state.symbol = parts[1];
+    state.btStrategy = (parts[2] || "SMA").toUpperCase();
+    state.btParams = parts.slice(3).filter((x) => !/^\d+Y$/i.test(x)).join(",");
+    const ym = parts.find((x) => /^\d+Y$/i.test(x));
+    if (ym) state.btYears = Math.min(10, Math.max(1, parseInt(ym)));
+    syncBtButtons();
+    return switchView("backtest");
+  }
+  const sym = parts[0];
+  const verb = (parts[1] || "GP").toUpperCase();
+  state.symbol = sym;
+  if (["FA", "AUDIT"].includes(verb)) return switchView("audit");
+  if (["DES", "CN", "PROFILE"].includes(verb)) return switchView("profile");
+  if (["BT", "BACKTEST"].includes(verb)) {
+    state.btStrategy = (parts[2] || "SMA").toUpperCase();
+    state.btParams = parts.slice(3).filter((x) => !/^\d+Y$/i.test(x)).join(",");
+    const ym = parts.find((x) => /^\d+Y$/i.test(x));
+    if (ym) state.btYears = Math.min(10, Math.max(1, parseInt(ym)));
+    syncBtButtons();
+    return switchView("backtest");
+  }
+  return switchView("chart");
+}
+
+window.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); omniInput.focus(); }
+  if (document.activeElement === omniInput) return;
+  if (e.key === "/") { e.preventDefault(); omniInput.focus(); }
+  if (e.key === "F1") { e.preventDefault(); switchView("market"); }
+  if (e.key === "F2") { e.preventDefault(); switchView("chart"); }
+  if (e.key === "F3") { e.preventDefault(); switchView("backtest"); }
+  if (e.key === "F4") { e.preventDefault(); switchView("audit"); }
+  if (e.key === "F5") { e.preventDefault(); switchView("profile"); }
+  if (e.key === "F6") { e.preventDefault(); switchView("macro"); }
+});
+
+/* ── 1. LOAD MARKET OVERVIEW ── */
+async function loadMarket(force = false) {
+  try {
+    const res = await fetch(`/api/market?force=${force ? 1 : 0}`);
+    const d = await res.json();
+    if (!d.ok) return showError(d.error || "行情加载失败");
+
+    $("session-badge").textContent = `A股:${d.session}`;
+    $("market-src-lbl").textContent = `${d.source} · 更新 ${d.updated_at.slice(-8)} · 60s自动同步`;
+
+    // Ticker tape (duplicated for seamless infinite marquee)
+    const ticks = [...d.indices, ...d.watchlist.slice(0, 8)].map((q) => `
+      <span class="tick-item" onclick="openSymbol('${q.tx_code}','chart')">
+        <span class="tick-name">${q.name}</span>
+        <span class="tick-px">${q.price < 20 ? q.price.toFixed(3) : q.price.toFixed(2)}</span>
+        <span class="${pctClass(q.pct)}">${fmtPct(q.pct)}</span>
+      </span>
+    `).join("");
+    $("ticker-track").innerHTML = ticks + ticks;
+
+    // Top 6 index cards
+    const top6 = [d.indices[0], d.indices[1], d.indices[2], d.indices[3], d.indices[7], d.indices[8]].filter(Boolean);
+    $("indices-grid").innerHTML = top6.map((q) => `
+      <div class="idx-card" onclick="openSymbol('${q.tx_code}','chart')">
+        <div class="idx-top"><span class="idx-name">${q.name}</span><span class="idx-code">${q.code}</span></div>
+        <div class="idx-px ${pctClass(q.pct)}">${q.price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        <span class="pct-pill ${q.pct >= 0 ? "up" : "dn"}">${fmtPct(q.pct)} (${q.change >= 0 ? "+" : ""}${q.change.toFixed(2)})</span>
+      </div>
+    `).join("");
+
+    // Breadth plasma bar
+    const tot = Math.max(1, d.up_total + d.down_total);
+    const upPct = Math.round((d.up_total / tot) * 100);
+    $("breadth-up-lbl").textContent = `▲ 上涨 ${d.up_total.toLocaleString()} (${upPct}%)`;
+    $("breadth-dn-lbl").textContent = `下跌 ${d.down_total.toLocaleString()} (${100 - upPct}%) ▼`;
+    $("breadth-up-bar").style.width = `${Math.max(5, Math.min(95, upPct))}%`;
+    $("breadth-dn-bar").style.width = `${Math.max(5, Math.min(95, 100 - upPct))}%`;
+
+    // Sector Neon Heatmap (Top 12 gainers + Top 12 losers)
+    const secs = d.sectors || [];
+    const pick = secs.length >= 20 ? [...secs.slice(0, 12), ...secs.slice(-12).reverse()] : secs;
+    const maxAbs = Math.max(1.5, ...pick.map((s) => Math.abs(s.pct)));
+    const upRgb = state.cnColors ? "255, 51, 102" : "0, 229, 160";
+    const dnRgb = state.cnColors ? "0, 229, 160" : "255, 51, 102";
+    $("sector-heatmap").innerHTML = pick.map((s) => {
+      const intensity = Math.min(1, Math.max(0.18, Math.abs(s.pct) / maxAbs));
+      const rgb = s.pct >= 0 ? upRgb : dnRgb;
+      return `
+        <div class="heat-tile" style="background: rgba(${rgb}, ${(0.12 + intensity * 0.34).toFixed(2)}); border-color: rgba(${rgb}, ${(0.25 + intensity * 0.45).toFixed(2)});">
+          <div class="heat-name">${s.name}</div>
+          <div class="heat-pct" style="color: rgb(${rgb})">${fmtPct(s.pct)}</div>
+          <div class="heat-flow">净流 ${s.net_inflow_yi >= 0 ? "+" : ""}${s.net_inflow_yi.toFixed(2)}亿</div>
+        </div>
+      `;
+    }).join("");
+
+    // Watchlist table
+    $("watchlist-tbody").innerHTML = d.watchlist.map((q) => `
+      <tr class="clickable" onclick="openSymbol('${q.tx_code}','chart')">
+        <td class="mono" style="color:var(--amber); font-weight:700">${q.code}</td>
+        <td style="font-weight:600">${q.name}</td>
+        <td class="mono ${pctClass(q.pct)}" style="font-weight:700">${q.price < 20 ? q.price.toFixed(3) : q.price.toFixed(2)}</td>
+        <td class="mono ${pctClass(q.pct)}" style="font-weight:700">${fmtPct(q.pct)}</td>
+        <td class="mono">${q.amount_wan > 0 ? (q.amount_wan / 10000).toFixed(2) : "--"}</td>
+        <td class="mono" style="color:var(--text-2)">${q.turnover > 0 ? q.turnover.toFixed(2) + "%" : "--"}</td>
+      </tr>
+    `).join("");
+  } catch (e) {
+    showError("网络请求异常: " + e.message);
+  }
+}
+setInterval(() => { if (state.view === "market") loadMarket(true); }, 60000);
+
+/* ── 2. LOAD & DRAW RETINA 2x INTERACTIVE K-LINE ── */
+async function loadChart(symbol, force = false) {
+  showError("");
+  try {
+    const res = await fetch(`/api/kline?symbol=${encodeURIComponent(symbol)}&years=3&adjust=qfq&force=${force ? 1 : 0}`);
+    const d = await res.json();
+    if (!d.ok) {
+      showError(d.error || "标的加载失败");
+      return;
+    }
+    const q = d.quote;
+    const m = d.meta;
+    state.symbol = m.tx_code;
+    state.klineBars = d.bars || [];
+    state.klineOffset = 0;
+    state.klineZoom = Math.min(120, Math.max(40, state.klineBars.length));
+
+    $("gp-name").textContent = (q && q.name) || m.display_name || m.pure_code;
+    $("gp-code").textContent = `${m.pure_code} · ${m.market}`;
+    $("gp-rule").textContent = m.limit_pct > 0
+      ? `±${Math.round(m.limit_pct * 100)}%${m.is_etf ? " · ETF免印花税" : " · T+1"}`
+      : "T+0 无涨跌停";
+
+    if (q) {
+      $("gp-px").textContent = q.price < 20 ? q.price.toFixed(3) : q.price.toFixed(2);
+      $("gp-px").className = `hero-px ${pctClass(q.pct)}`;
+      $("gp-chg").textContent = `${q.change >= 0 ? "+" : ""}${q.change.toFixed(q.price < 20 ? 3 : 2)} (${fmtPct(q.pct)})`;
+      $("gp-chg").className = `hero-chg ${pctClass(q.pct)}`;
+      $("gp-stats").innerHTML = [
+        ["成交额", q.amount_wan > 0 ? `${(q.amount_wan / 10000).toFixed(2)}亿` : "--"],
+        ["换手率", q.turnover > 0 ? `${q.turnover.toFixed(2)}%` : "--"],
+        ["PE(TTM)", q.pe_ttm ? q.pe_ttm.toFixed(1) : "--"],
+        ["PB", q.pb ? q.pb.toFixed(2) : "--"],
+        ["总市值", q.total_mv_yi ? `${q.total_mv_yi.toLocaleString("en-US", { maximumFractionDigits: 1 })}亿` : "--"],
+      ].map(([k, v]) => `<div class="stat-chip"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
+    }
+    $("gp-meta-sub").textContent = `${d.kline_source} · 共 ${d.total_bars} 交易日`;
+    drawKlineCanvas();
+  } catch (e) {
+    showError("K线请求失败: " + e.message);
+  }
+}
+
+let klineHoverIdx = -1;
+function setupCanvas(canvas) {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: rect.width, h: rect.height };
+}
+
+function drawKlineCanvas() {
+  const canvas = $("kline-canvas");
+  if (!canvas || !state.klineBars.length) return;
+  const { ctx, w, h } = setupCanvas(canvas);
+  const bars = state.klineBars;
+  const count = Math.min(bars.length, Math.max(25, Math.floor(state.klineZoom)));
+  const maxOff = Math.max(0, bars.length - count);
+  state.klineOffset = Math.max(0, Math.min(maxOff, state.klineOffset));
+  const end = bars.length - state.klineOffset;
+  const view = bars.slice(Math.max(0, end - count), end);
+
+  const padL = 16, padR = 72, padT = 40, padB = 26;
+  const volH = 62;
+  const plotW = w - padL - padR;
+  const priceH = h - padT - padB - volH - 12;
+
+  let pMin = Infinity, pMax = -Infinity, vMax = 1;
+  for (const b of view) {
+    pMin = Math.min(pMin, b.low, b.ma20 ?? b.low, b.ma60 ?? b.low);
+    pMax = Math.max(pMax, b.high, b.ma20 ?? b.high, b.ma60 ?? b.high);
+    vMax = Math.max(vMax, b.volume || 0);
+  }
+  const span = Math.max(0.01, pMax - pMin);
+  pMin -= span * 0.06; pMax += span * 0.06;
+
+  const yPx = (v) => padT + ((pMax - v) / (pMax - pMin)) * priceH;
+  const xStep = plotW / view.length;
+  const upCol = state.cnColors ? "#ff3366" : "#00e5a0";
+  const dnCol = state.cnColors ? "#00e5a0" : "#ff3366";
+
+  // Grid & Right Price Axis
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(0, 240, 255, 0.07)";
+  ctx.lineWidth = 1;
+  ctx.font = "11px JetBrains Mono, monospace";
+  ctx.fillStyle = "#64748b";
+  for (let i = 0; i <= 5; i++) {
+    const y = padT + (priceH * i) / 5;
+    const val = pMax - ((pMax - pMin) * i) / 5;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(val < 20 ? val.toFixed(3) : val.toFixed(2), w - padR + 8, y + 4);
+  }
+
+  // Volume bars
+  const volTop = padT + priceH + 12;
+  for (let i = 0; i < view.length; i++) {
+    const b = view[i];
+    const cx = padL + (i + 0.5) * xStep;
+    const bw = Math.max(2, xStep * 0.64);
+    const vh = Math.max(1, ((b.volume || 0) / vMax) * volH);
+    ctx.fillStyle = (b.close >= b.open ? upCol : dnCol) + "55";
+    ctx.fillRect(cx - bw / 2, volTop + volH - vh, bw, vh);
+  }
+
+  // Candlesticks
+  for (let i = 0; i < view.length; i++) {
+    const b = view[i];
+    const cx = padL + (i + 0.5) * xStep;
+    const bw = Math.max(2.5, xStep * 0.66);
+    const col = b.close >= b.open ? upCol : dnCol;
+    const yH = yPx(b.high), yL = yPx(b.low), yO = yPx(b.open), yC = yPx(b.close);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(cx, yH); ctx.lineTo(cx, yL); ctx.stroke();
+    ctx.fillStyle = col;
+    const top = Math.min(yO, yC), bh = Math.max(1.6, Math.abs(yC - yO));
+    ctx.fillRect(cx - bw / 2, top, bw, bh);
+  }
+
+  // Glowing MA60 & MA20 lines
+  const drawMa = (key, color) => {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 7;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < view.length; i++) {
+      const val = view[i][key];
+      if (val == null) continue;
+      const cx = padL + (i + 0.5) * xStep, cy = yPx(val);
+      if (!started) { ctx.moveTo(cx, cy); started = true; } else ctx.lineTo(cx, cy);
+    }
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawMa("ma60", "#00f0ff");
+  drawMa("ma20", "#ffb800");
+
+  // Date ticks
+  ctx.fillStyle = "#64748b";
+  for (const frac of [0, 0.25, 0.5, 0.75, 0.99]) {
+    const idx = Math.min(view.length - 1, Math.floor(frac * view.length));
+    const cx = padL + (idx + 0.5) * xStep;
+    ctx.fillText(view[idx].date, Math.max(padL, Math.min(w - padR - 72, cx - 34)), h - 8);
+  }
+
+  // Hover crosshair + HUD
+  const activeIdx = klineHoverIdx >= 0 && klineHoverIdx < view.length ? klineHoverIdx : view.length - 1;
+  const ab = view[activeIdx];
+  if (ab) {
+    const chgPct = ab.open > 0 ? ((ab.close - ab.open) / ab.open) * 100 : 0;
+    $("kline-hud").innerHTML = `
+      <span style="color:#fff;font-weight:700">${ab.date}</span>
+      <span>开:${ab.open}</span><span>高:${ab.high}</span><span>低:${ab.low}</span>
+      <span class="${pctClass(chgPct)}" style="font-weight:700">收:${ab.close}</span>
+      <span style="color:#ffb800">MA20:${ab.ma20 ?? "--"}</span>
+      <span style="color:#00f0ff">MA60:${ab.ma60 ?? "--"}</span>
+    `;
+    if (klineHoverIdx >= 0 && klineHoverIdx < view.length) {
+      const cx = padL + (klineHoverIdx + 0.5) * xStep;
+      const cy = yPx(ab.close);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.45)";
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, h - padB); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(padL, cy); ctx.lineTo(w - padR, cy); ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+const kCanvas = $("kline-canvas");
+kCanvas.addEventListener("mousemove", (e) => {
+  if (!state.klineBars.length) return;
+  const r = kCanvas.getBoundingClientRect();
+  const x = e.clientX - r.left - 16;
+  const plotW = r.width - 16 - 72;
+  const count = Math.min(state.klineBars.length, Math.max(25, Math.floor(state.klineZoom)));
+  klineHoverIdx = Math.max(0, Math.min(count - 1, Math.floor((x / plotW) * count)));
+  drawKlineCanvas();
+});
+kCanvas.addEventListener("mouseleave", () => { klineHoverIdx = -1; drawKlineCanvas(); });
+kCanvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  state.klineZoom = Math.max(25, Math.min(state.klineBars.length, state.klineZoom + (e.deltaY > 0 ? 12 : -12)));
+  drawKlineCanvas();
+}, { passive: false });
+
+/* ── 3. ANTI-HYPE BACKTEST ARENA ── */
+async function loadBacktest(symbol, strategy, params, years) {
+  showError("");
+  try {
+    const url = `/api/backtest?symbol=${encodeURIComponent(symbol)}&strategy=${strategy}&params=${encodeURIComponent(params)}&years=${years}`;
+    const res = await fetch(url);
+    const d = await res.json();
+    if (!d.ok) return showError(d.error || "回测失败");
+
+    const r = d.result;
+    state.btData = r;
+    const gapColor = r.illusion_gap_pct >= 5 ? "#ff3366" : "#00f0ff";
+    const oosColor = r.verdict_level === "PASS" ? "#00e5a0" : (r.verdict_level === "WARN" ? "#ffb800" : "#ff3366");
+
+    $("bt-kpi-grid").innerHTML = `
+      <div class="bt-kpi" style="border-color:rgba(192,132,252,0.4)">
+        <div class="lbl"><span>💧 水分蒸发差 (天真 → 实盘)</span><span class="mono" style="color:var(--purple)">${fmtPct(r.naive.total_return_pct)}</span></div>
+        <div class="val" style="color:${gapColor}">${r.illusion_gap_pct >= 0 ? "-" : "+"}${Math.abs(r.illusion_gap_pct).toFixed(2)}%</div>
+        <div class="sub">消灭未来函数 + 真实佣金/税/滑点</div>
+      </div>
+      <div class="bt-kpi" style="border-color:rgba(255,184,0,0.45)">
+        <div class="lbl"><span>🛡️ A 股铁闸实盘收益</span><span class="mono">夏普 ${r.realistic.sharpe.toFixed(2)}</span></div>
+        <div class="val" style="color:var(--amber)">${fmtPct(r.realistic.total_return_pct)}</div>
+        <div class="sub">交易 ${r.realistic.trades} 笔 · 真实费税 ¥${Math.round(r.realistic.total_fees_yuan).toLocaleString()}</div>
+      </div>
+      <div class="bt-kpi" style="border-color:${oosColor}88">
+        <div class="lbl"><span>🧪 30% 样本外闭卷考试</span><span class="mono" style="color:${oosColor}">[${r.verdict_level}]</span></div>
+        <div class="val" style="color:${oosColor}">${fmtPct(r.realistic.oos_return_pct)}</div>
+        <div class="sub">同期躺平持有 ${fmtPct(r.buy_hold.oos_return_pct)} · 基准全期 ${fmtPct(r.buy_hold.total_return_pct)}</div>
+      </div>
+      <div class="bt-kpi">
+        <div class="lbl"><span>🚧 涨跌停 &amp; T+1 拦截</span><span class="mono">±${Math.round(r.limit_pct * 100)}%</span></div>
+        <div class="val" style="color:var(--cyan)">买${r.realistic.blocked_buys} / 卖${r.realistic.blocked_sells}</div>
+        <div class="sub">${r.capital_note}</div>
+      </div>
+    `;
+
+    $("bt-chart-title").textContent = `🛡️ 净值擂台: ${r.name} (${r.symbol}) · ${r.strategy_desc}`;
+    $("bt-chart-sub").textContent = `${r.bars} 交易日 (${r.date_start} ~ ${r.date_end}) · ${r.kline_source}`;
+    $("bt-cap-note").textContent = r.capital_note;
+
+    const vb = $("bt-verdict");
+    vb.className = `verdict-banner ${r.verdict_level}`;
+    vb.innerHTML = `
+      <div class="verdict-hdr">🛡️ A 股防画饼打假结论 [${r.verdict_level}] · 样本外起始日 ${r.split_date}</div>
+      ${r.verdict_lines.map((l) => `<div class="verdict-line">${l}</div>`).join("")}
+    `;
+
+    const rows = [
+      [r.naive, "#c084fc"],
+      [r.realistic, "#ffb800"],
+      [r.buy_hold, "#94a3b8"],
+    ];
+    $("bt-metrics-tbody").innerHTML = rows.map(([m, col]) => `
+      <tr>
+        <td style="color:${col};font-weight:700">${m.label}</td>
+        <td class="mono ${pctClass(m.total_return_pct)}" style="font-weight:700">${fmtPct(m.total_return_pct)}</td>
+        <td class="mono ${pctClass(m.cagr_pct)}">${fmtPct(m.cagr_pct)}</td>
+        <td class="mono" style="color:var(--cyan)">-${m.max_drawdown_pct.toFixed(1)}%</td>
+        <td class="mono">${m.sharpe.toFixed(2)}</td>
+        <td class="mono">${m.trades}笔/${m.win_rate_pct.toFixed(0)}%</td>
+        <td class="mono">¥${Math.round(m.total_fees_yuan).toLocaleString()}</td>
+        <td class="mono ${pctClass(m.oos_return_pct)}" style="font-weight:700">${fmtPct(m.oos_return_pct)}</td>
+        <td class="mono">买${m.blocked_buys}/卖${m.blocked_sells}</td>
+      </tr>
+    `).join("");
+
+    const trades = (r.trade_log || []).slice(-20).reverse();
+    $("bt-trades-tbody").innerHTML = trades.length ? trades.map((t) => `
+      <tr>
+        <td class="mono">${t.entry_date}</td>
+        <td class="mono">${t.exit_date}</td>
+        <td class="mono">${t.shares.toLocaleString()}</td>
+        <td class="mono" style="color:var(--text-2)">¥${t.fees_yuan}</td>
+        <td class="mono ${pctClass(t.net_pnl_yuan)}" style="font-weight:700">${t.net_pnl_yuan >= 0 ? "+" : ""}¥${t.net_pnl_yuan.toLocaleString()}</td>
+        <td class="mono ${pctClass(t.return_pct)}">${fmtPct(t.return_pct)}</td>
+        <td class="mono" style="color:${t.phase.includes("OOS") ? "#ff3366" : "#64748b"}">${t.phase}</td>
+      </tr>
+    `).join("") : `<tr><td colspan="7" style="color:var(--text-3)">本区间暂无已平仓完整交易</td></tr>`;
+
+    drawBacktestCanvas();
+  } catch (e) {
+    showError("回测请求失败: " + e.message);
+  }
+}
+
+let btHoverIdx = -1;
+function drawBacktestCanvas() {
+  const canvas = $("bt-canvas");
+  const r = state.btData;
+  if (!canvas || !r) return;
+  const { ctx, w, h } = setupCanvas(canvas);
+  const dates = r.dates;
+  const cN = r.naive.equity_curve, cR = r.realistic.equity_curve, cB = r.buy_hold.equity_curve;
+  const n = dates.length;
+  if (n < 2) return;
+
+  const padL = 16, padR = 64, padT = 36, padB = 26;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  let yMin = Math.min(...cN, ...cR, ...cB) * 0.94;
+  let yMax = Math.max(...cN, ...cR, ...cB) * 1.06;
+  const ySpan = Math.max(0.1, yMax - yMin);
+  const xAt = (i) => padL + (i / (n - 1)) * plotW;
+  const yAt = (v) => padT + ((yMax - v) / ySpan) * plotH;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Shaded 30% Out-of-Sample Blind Test Zone
+  let splitIdx = dates.findIndex((dt) => dt >= r.split_date);
+  if (splitIdx < 0) splitIdx = Math.floor(n * 0.7);
+  const xSplit = xAt(splitIdx);
+  ctx.fillStyle = "rgba(255, 51, 102, 0.08)";
+  ctx.fillRect(xSplit, padT, w - padR - xSplit, plotH);
+
+  // Grid lines
+  ctx.strokeStyle = "rgba(0, 240, 255, 0.07)";
+  ctx.font = "11px JetBrains Mono, monospace";
+  ctx.fillStyle = "#64748b";
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH * i) / 4;
+    const val = yMax - (ySpan * i) / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(`${val.toFixed(2)}x`, w - padR + 8, y + 4);
+  }
+
+  // 1.0x baseline
+  if (yMin < 1.0 && yMax > 1.0) {
+    ctx.save();
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.beginPath(); ctx.moveTo(padL, yAt(1)); ctx.lineTo(w - padR, yAt(1)); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Laser OOS vertical split line
+  ctx.save();
+  ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = "#ff3366";
+  ctx.lineWidth = 1.6;
+  ctx.shadowColor = "#ff3366";
+  ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.moveTo(xSplit, padT); ctx.lineTo(xSplit, h - padB); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#ff3366";
+  ctx.fillText("🔒 30%样本外闭卷区", Math.min(w - padR - 122, xSplit + 8), padT + 14);
+
+  // Curve drawer
+  const drawCurve = (arr, color, width, dashed, fillAlpha) => {
+    ctx.save();
+    if (dashed) ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = fillAlpha ? 12 : 6;
+    ctx.beginPath();
+    arr.forEach((v, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(v)) : ctx.lineTo(xAt(i), yAt(v))));
+    ctx.stroke();
+    if (fillAlpha) {
+      ctx.shadowBlur = 0;
+      ctx.lineTo(xAt(n - 1), h - padB);
+      ctx.lineTo(xAt(0), h - padB);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
+      grad.addColorStop(0, fillAlpha);
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  drawCurve(cB, "#64748b", 1.6, false, null);
+  drawCurve(cN, "#c084fc", 2.0, true, null);
+  drawCurve(cR, "#ffb800", 2.8, false, "rgba(255, 184, 0, 0.22)");
+
+  // Date ticks
+  ctx.fillStyle = "#64748b";
+  ctx.fillText(dates[0], padL, h - 8);
+  ctx.fillStyle = "#ff3366";
+  ctx.fillText(r.split_date, Math.max(padL + 80, xSplit - 34), h - 8);
+  ctx.fillStyle = "#64748b";
+  ctx.fillText(dates[n - 1], w - padR - 72, h - 8);
+
+  const hi = btHoverIdx >= 0 && btHoverIdx < n ? btHoverIdx : n - 1;
+  $("bt-hud").innerHTML = `
+    <span style="color:#fff;font-weight:700">${dates[hi]}</span>
+    <span style="color:#c084fc">--- 天真:${cN[hi].toFixed(2)}x</span>
+    <span style="color:#ffb800;font-weight:700">━━ A股实盘:${cR[hi].toFixed(2)}x</span>
+    <span style="color:#94a3b8">━━ 躺平持有:${cB[hi].toFixed(2)}x</span>
+  `;
+  if (btHoverIdx >= 0 && btHoverIdx < n) {
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = "rgba(0, 240, 255, 0.5)";
+    ctx.beginPath(); ctx.moveTo(xAt(hi), padT); ctx.lineTo(xAt(hi), h - padB); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+const btCanvas = $("bt-canvas");
+btCanvas.addEventListener("mousemove", (e) => {
+  if (!state.btData) return;
+  const r = btCanvas.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (e.clientX - r.left - 16) / (r.width - 80)));
+  btHoverIdx = Math.round(frac * (state.btData.dates.length - 1));
+  drawBacktestCanvas();
+});
+btCanvas.addEventListener("mouseleave", () => { btHoverIdx = -1; drawBacktestCanvas(); });
+
+/* ── 4. 8-DIM FINANCIAL AUDIT RADAR ── */
+async function loadAudit(symbol, wantAi = false) {
+  showError("");
+  const target = ["510300", "sh510300", "510500", "sh510500", "159915", "sz159915"].includes(symbol) ? "600519" : symbol;
+  if (wantAi) {
+    $("fa-ai-card").style.display = "block";
+    $("fa-ai-text").textContent = "🤖 正在调用大模型生成客观财报风控摘要...";
+  } else {
+    $("fa-ai-card").style.display = "none";
+  }
+  try {
+    const res = await fetch(`/api/audit?symbol=${encodeURIComponent(target)}&ai=${wantAi ? 1 : 0}`);
+    const d = await res.json();
+    if (!d.ok) return showError(d.error || "财报加载失败");
+    const rep = d.report;
+    $("fa-radar-title").textContent = `🔍 ${rep.name} (${rep.code})`;
+    $("fa-period").textContent = `报告期 ${rep.latest_period}`;
+    $("fa-industry-sub").textContent = `行业: ${d.industry || "--"} · 公开财报客观指标`;
+    $("fa-src").textContent = rep.source;
+    $("fa-score-pills").innerHTML = `
+      <span class="rule-badge RED">🔴 预警 ${rep.red_count}</span>
+      <span class="rule-badge YELLOW">🟡 关注 ${rep.yellow_count}</span>
+      <span class="rule-badge GREEN">🟢 稳健 ${rep.green_count}</span>
+    `;
+
+    drawAuditRadar(rep.rules);
+
+    const lblMap = { RED: "🔴 高危预警", YELLOW: "🟡 重点核查", GREEN: "🟢 指标稳健", NA: "⚪ 行业豁免/暂缺" };
+    $("fa-rules-grid").innerHTML = rep.rules.map((r) => `
+      <div class="rule-card ${r.status}">
+        <div class="rule-top">
+          <span class="rule-dim">${r.dimension}</span>
+          <span class="rule-badge ${r.status}">${lblMap[r.status] || r.status}</span>
+        </div>
+        <div class="rule-metric">${r.metric_text}</div>
+        <div class="rule-desc">${r.detail}</div>
+      </div>
+    `).join("");
+
+    if (wantAi && rep.ai_memo) {
+      $("fa-ai-card").style.display = "block";
+      $("fa-ai-text").textContent = rep.ai_memo + "\n\n" + rep.disclaimer;
+    }
+
+    const cols = ["核心财务科目", ...(rep.periods || [])];
+    $("fa-fin-thead").innerHTML = `<tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr>`;
+    $("fa-fin-tbody").innerHTML = (rep.summary_rows || []).map(([lbl, vals]) => `
+      <tr><td style="font-weight:600">${lbl}</td>${vals.map((v) => `<td class="mono">${v}</td>`).join("")}</tr>
+    `).join("");
+  } catch (e) {
+    showError("财报加载失败: " + e.message);
+  }
+}
+
+function drawAuditRadar(rules) {
+  const svg = $("fa-radar-svg");
+  const cx = 160, cy = 145, R = 95;
+  const n = Math.max(3, rules.length);
+  const scoreMap = { GREEN: 0.92, YELLOW: 0.56, RED: 0.24, NA: 0.72 };
+  const colMap = { GREEN: "#00e5a0", YELLOW: "#ffb800", RED: "#ff3366", NA: "#38bdf8" };
+  let html = "";
+
+  // Concentric octagons
+  for (const frac of [0.33, 0.66, 1.0]) {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+      pts.push(`${(cx + R * frac * Math.cos(a)).toFixed(1)},${(cy + R * frac * Math.sin(a)).toFixed(1)}`);
+    }
+    html += `<polygon points="${pts.join(" ")}" fill="none" stroke="rgba(0,240,255,0.16)" stroke-width="1"/>`;
+  }
+  // Spokes + labels
+  const polyPts = [];
+  let nodesHtml = "";
+  rules.forEach((r, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    const xOut = cx + R * Math.cos(a), yOut = cy + R * Math.sin(a);
+    html += `<line x1="${cx}" y1="${cy}" x2="${xOut.toFixed(1)}" y2="${yOut.toFixed(1)}" stroke="rgba(0,240,255,0.14)" stroke-width="1"/>`;
+    const sc = scoreMap[r.status] ?? 0.5;
+    const px = cx + R * sc * Math.cos(a), py = cy + R * sc * Math.sin(a);
+    polyPts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+    nodesHtml += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" fill="${colMap[r.status]}" stroke="#04070e" stroke-width="1.5"/>`;
+    const lx = cx + (R + 24) * Math.cos(a), ly = cy + (R + 20) * Math.sin(a);
+    const labelMap = ["现金含金", "扣非真实", "商誉敞口", "杠杆负债", "短期偿债", "盈利护城", "营收利润", "应收回款"];
+    const shortDim = labelMap[i] || r.dimension.replace(/^[①-⑧]\s*/, "").slice(0, 4);
+    html += `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" fill="#94a3b8" font-size="10.5" text-anchor="middle">${shortDim}</text>`;
+  });
+  html += `<polygon points="${polyPts.join(" ")}" fill="rgba(0,240,255,0.22)" stroke="#00f0ff" stroke-width="2.2"/>`;
+  html += nodesHtml;
+  svg.innerHTML = html;
+}
+
+/* ── 5. COMPANY PROFILE (DES) & NEWS (CN) ── */
+async function loadProfile(symbol) {
+  showError("");
+  const target = ["510300", "sh510300"].includes(symbol) ? "600519" : symbol;
+  try {
+    const res = await fetch(`/api/profile?symbol=${encodeURIComponent(target)}`);
+    const d = await res.json();
+    if (!d.ok) return showError(d.error || "档案加载失败");
+    const p = d.profile;
+    $("des-title").textContent = `📋 ${p.name} (${p.code}) · 公司档案 DES`;
+    $("des-src").textContent = p.source;
+    $("des-content").innerHTML = `
+      <div class="stat-chips" style="margin-bottom:14px">
+        <div class="stat-chip"><span class="k">所属行业</span><span class="v" style="color:var(--cyan)">${p.industry}</span></div>
+        <div class="stat-chip"><span class="k">上市日期</span><span class="v">${p.list_date}</span></div>
+        <div class="stat-chip"><span class="k">所属市场</span><span class="v">${p.market}</span></div>
+        <div class="stat-chip"><span class="k">官网</span><span class="v">${p.website}</span></div>
+      </div>
+      <div style="margin-bottom:12px"><strong style="color:var(--amber)">【主营业务】</strong><br/>${p.main_business}</div>
+      <div style="margin-bottom:12px"><strong style="color:var(--amber)">【入选核心指数】</strong><br/><span class="mono" style="font-size:12px;color:#94a3b8">${p.indices}</span></div>
+      <div><strong style="color:var(--amber)">【机构简介】</strong><br/>${p.intro}</div>
+    `;
+    $("cn-src").textContent = d.news_source;
+    $("cn-news-list").innerHTML = (d.news || []).map((n) => `
+      <div class="news-item">
+        <div class="news-meta"><span>${n.time}</span><span>${n.source}</span></div>
+        ${n.title ? `<div class="news-title">${n.title}</div>` : ""}
+        <div class="news-body">${n.content}</div>
+      </div>
+    `).join("");
+  } catch (e) {
+    showError("档案请求失败: " + e.message);
+  }
+}
+
+/* ── 6. CHINA MACRO (ECO) + LHB + CLS ── */
+async function loadMacroAndLhb(force = false) {
+  showError("");
+  try {
+    const [mRes, lRes] = await Promise.all([
+      fetch(`/api/macro?force=${force ? 1 : 0}`),
+      fetch(`/api/lhb_news?force=${force ? 1 : 0}`),
+    ]);
+    const md = await mRes.json();
+    const ld = await lRes.json();
+
+    if (md.ok) {
+      const m = md.macro;
+      const cpi = m.cpi_rows[0], pmi = m.pmi_rows[0], gdp = m.gdp_rows[0], lpr = m.lpr_rows[0], bond = m.bond_rows[m.bond_rows.length - 1];
+      $("eco-src").textContent = `${m.source} · 更新 ${m.updated_at}`;
+      $("eco-kpi-grid").innerHTML = [
+        ["中国 CPI 同比", cpi ? `${cpi.yoy >= 0 ? "+" : ""}${cpi.yoy.toFixed(1)}%` : "--", cpi ? cpi.period : "--", "#ffb800"],
+        ["官方制造业 PMI", pmi ? pmi.mfg.toFixed(1) : "--", pmi ? `非制造业 ${pmi.non_mfg.toFixed(1)}` : "--", pmi && pmi.mfg >= 50 ? "#ff3366" : "#00e5a0"],
+        ["中国 GDP 同比", gdp ? `+${gdp.yoy.toFixed(1)}%` : "--", gdp ? `${(gdp.gdp_yi / 10000).toFixed(2)}万亿 (${gdp.period})` : "--", "#00f0ff"],
+        ["央行 LPR 利率", lpr ? `${lpr.lpr1y.toFixed(2)}% / ${lpr.lpr5y.toFixed(2)}%` : "--", lpr ? `1Y / 5Y (${lpr.date})` : "--", "#e2e8f0"],
+        ["中美 10Y 利差", bond ? `${bond.spread_bp >= 0 ? "+" : ""}${bond.spread_bp.toFixed(0)}bp` : "--", bond ? `中 ${bond.cn10.toFixed(2)}% vs 美 ${bond.us10.toFixed(2)}%` : "--", "#ff3366"],
+      ].map(([k, v, sub, col]) => `
+        <div class="bt-kpi">
+          <div class="lbl"><span>${k}</span></div>
+          <div class="val" style="color:${col}; font-size:22px">${v}</div>
+          <div class="sub">${sub}</div>
+        </div>
+      `).join("");
+
+      state.bondRows = m.bond_rows || [];
+      drawBondCanvas();
+    }
+
+    if (ld.ok) {
+      $("lhb-src").textContent = ld.lhb_source;
+      $("cls-src").textContent = ld.news_source;
+      $("lhb-tbody").innerHTML = (ld.lhb || []).map((r) => `
+        <tr class="clickable" onclick="openSymbol('${r.code}','chart')">
+          <td class="mono" style="color:var(--text-2)">${r.date.slice(5)}</td>
+          <td class="mono" style="color:var(--amber);font-weight:700">${r.code}</td>
+          <td style="font-weight:600">${r.name}</td>
+          <td class="mono ${pctClass(r.pct)}" style="font-weight:700">${fmtPct(r.pct)}</td>
+          <td class="mono ${pctClass(r.net_buy_wan)}" style="font-weight:700">${r.net_buy_wan >= 0 ? "+" : ""}${Math.round(r.net_buy_wan).toLocaleString()}</td>
+          <td style="color:var(--text-2);font-size:11.5px">${r.reason}</td>
+        </tr>
+      `).join("");
+
+      $("cls-news-list").innerHTML = (ld.news || []).map((n) => `
+        <div class="news-item">
+          <div class="news-meta"><span>${n.date} ${n.time}</span><span>财联社</span></div>
+          <div class="news-body">${n.content}</div>
+        </div>
+      `).join("");
+    }
+  } catch (e) {
+    showError("宏观/龙虎加载失败: " + e.message);
+  }
+}
+
+let bondHoverIdx = -1;
+function drawBondCanvas() {
+  const canvas = $("bond-canvas");
+  const rows = state.bondRows;
+  if (!canvas || rows.length < 2) return;
+  const { ctx, w, h } = setupCanvas(canvas);
+  const padL = 16, padR = 64, padT = 36, padB = 26;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const cn = rows.map((r) => r.cn10), us = rows.map((r) => r.us10);
+  const yMin = Math.min(...cn, ...us) - 0.3, yMax = Math.max(...cn, ...us) + 0.3;
+  const xAt = (i) => padL + (i / (rows.length - 1)) * plotW;
+  const yAt = (v) => padT + ((yMax - v) / (yMax - yMin)) * plotH;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(0, 240, 255, 0.07)";
+  ctx.font = "11px JetBrains Mono, monospace";
+  ctx.fillStyle = "#64748b";
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH * i) / 4;
+    const val = yMax - ((yMax - yMin) * i) / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(`${val.toFixed(2)}%`, w - padR + 8, y + 4);
+  }
+
+  // Spread band fill between US 10Y and CN 10Y
+  ctx.save();
+  ctx.beginPath();
+  us.forEach((v, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(v)) : ctx.lineTo(xAt(i), yAt(v))));
+  for (let i = rows.length - 1; i >= 0; i--) ctx.lineTo(xAt(i), yAt(cn[i]));
+  ctx.closePath();
+  ctx.fillStyle = "rgba(0, 240, 255, 0.08)";
+  ctx.fill();
+  ctx.restore();
+
+  const line = (arr, col) => {
+    ctx.save();
+    ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.shadowColor = col; ctx.shadowBlur = 10;
+    ctx.beginPath();
+    arr.forEach((v, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(v)) : ctx.lineTo(xAt(i), yAt(v))));
+    ctx.stroke();
+    ctx.restore();
+  };
+  line(us, "#00f0ff");
+  line(cn, "#ff3366");
+
+  ctx.fillStyle = "#64748b";
+  ctx.fillText(rows[0].date, padL, h - 8);
+  ctx.fillText(rows[rows.length - 1].date, w - padR - 72, h - 8);
+
+  const hi = bondHoverIdx >= 0 && bondHoverIdx < rows.length ? bondHoverIdx : rows.length - 1;
+  const r = rows[hi];
+  $("bond-hud").innerHTML = `
+    <span style="color:#fff;font-weight:700">${r.date}</span>
+    <span style="color:#ff3366;font-weight:700">● 中国10Y: ${r.cn10.toFixed(2)}%</span>
+    <span style="color:#00f0ff;font-weight:700">● 美国10Y: ${r.us10.toFixed(2)}%</span>
+    <span style="color:#ffb800;font-weight:700">利差: ${r.spread_bp >= 0 ? "+" : ""}${r.spread_bp.toFixed(0)}bp</span>
+  `;
+}
+
+const bondCanvas = $("bond-canvas");
+bondCanvas.addEventListener("mousemove", (e) => {
+  if (!state.bondRows.length) return;
+  const r = bondCanvas.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (e.clientX - r.left - 16) / (r.width - 80)));
+  bondHoverIdx = Math.round(frac * (state.bondRows.length - 1));
+  drawBondCanvas();
+});
+bondCanvas.addEventListener("mouseleave", () => { bondHoverIdx = -1; drawBondCanvas(); });
+
+window.addEventListener("resize", () => {
+  if (state.view === "chart") drawKlineCanvas();
+  if (state.view === "backtest") drawBacktestCanvas();
+  if (state.view === "macro") drawBondCanvas();
+});
+
+// Boot initial view (supports ?view=backtest&symbol=688981 URL params for direct deep-linking!)
+(function boot() {
+  const sp = new URLSearchParams(window.location.search);
+  if (sp.get("symbol")) state.symbol = sp.get("symbol");
+  if (sp.get("strategy")) state.btStrategy = sp.get("strategy").toUpperCase();
+  if (sp.get("params")) state.btParams = sp.get("params");
+  if (sp.get("years")) state.btYears = Number(sp.get("years")) || 5;
+  syncBtButtons();
+  const initView = sp.get("view") || "market";
+  loadMarket(false); // Always populate live ticker tape
+  if (initView !== "market") switchView(initView, false);
+})();
+</script>
+</body>
+</html>
