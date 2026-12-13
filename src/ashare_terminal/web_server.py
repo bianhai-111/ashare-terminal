@@ -114,6 +114,8 @@ def create_web_app(engine: MarketDataEngine | None = None) -> web.Application:
                 "down_total": snap.down_total,
                 "indices": [asdict(q) for q in snap.indices],
                 "watchlist": [asdict(q) for q in snap.watchlist],
+                "megacaps": [asdict(q) for q in snap.megacaps],
+                "megacap_groups": snap.megacap_groups,
                 "sectors": [asdict(s) for s in snap.sectors],
             }
         )

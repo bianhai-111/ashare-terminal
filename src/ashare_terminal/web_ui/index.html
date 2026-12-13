@@ -1387,34 +1387,30 @@ html, body {
               </div>
             </div>
 
-            <!-- Market Breadth Stepped Chart (Exact Relay "Run success rate") -->
+            <!-- Real 90-Sector Distribution Histogram (Zero Simulated Data!) -->
             <div class="glass-card breadth-card">
               <div class="card-kicker">
-                <span>全A 市场广度 (上涨占比)</span>
+                <span>全A 90行业涨跌分布 (真实现盘)</span>
                 <span class="card-arrow" onclick="switchView('macro')">↗</span>
               </div>
-              <div class="hero-metric"><span id="breadth-pct">--</span><span class="unit">%</span></div>
+              <div class="hero-metric"><span id="breadth-pct">--</span><span class="unit">% 上涨</span></div>
               <div class="mini-canvas-wrap">
                 <canvas id="breadth-canvas"></canvas>
               </div>
             </div>
 
-            <!-- Twin Mini Widgets (Exact Relay "Support Agent" + "Budget used") -->
+            <!-- Twin Mini Widgets: Real Index Divergence + Real Breadth Gauge -->
             <div class="twin-widget-row">
               <div class="glass-card mini-widget">
                 <div class="card-kicker">
-                  <span>核心脉冲</span>
+                  <span>核心指数实盘</span>
                   <span class="card-arrow" onclick="openSymbol(state.symbol,'chart')">↗</span>
                 </div>
-                <div style="flex:1; margin-top:6px"><canvas id="pulse-spark-canvas" style="width:100%;height:78px;display:block"></canvas></div>
-                <div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:4px">
-                  <span style="color:#c7d2fe">● LIVE</span>
-                  <span id="pulse-focus-lbl">沪深300</span>
-                </div>
+                <div style="flex:1; margin-top:6px"><canvas id="pulse-spark-canvas" style="width:100%;height:96px;display:block"></canvas></div>
               </div>
               <div class="glass-card mini-widget">
                 <div class="card-kicker">
-                  <span>多头热度</span>
+                  <span>全A 涨跌占比</span>
                   <span class="card-arrow" onclick="switchView('backtest')">↗</span>
                 </div>
                 <div class="gauge-wrap">
@@ -1441,12 +1437,12 @@ html, body {
               <canvas id="city-canvas"></canvas>
 
               <div class="city-top-controls">
-                <div class="city-pill active" data-filter="all" onclick="setCityFilter('all', this)">
-                  <span class="live-dot"></span>资金城 · LIVE
-                </div>
-                <button class="city-pill" data-filter="hot" onclick="setCityFilter('hot', this)">领涨主线</button>
-                <button class="city-pill" data-filter="bluechip" onclick="setCityFilter('bluechip', this)">核心蓝筹</button>
-                <button class="city-pill" data-filter="active" onclick="setCityFilter('active', this)">成交异动</button>
+                <button class="city-pill active" data-mode="inflow" onclick="setCityMode('inflow', this)">
+                  <span class="live-dot"></span>板块 · 资金流向
+                </button>
+                <button class="city-pill" data-mode="turnover" onclick="setCityMode('turnover', this)">板块 · 成交额</button>
+                <button class="city-pill" data-mode="mv" onclick="setCityMode('mv', this)">巨头 · 总市值</button>
+                <button class="city-pill" data-mode="stock_amt" onclick="setCityMode('stock_amt', this)">巨头 · 成交额</button>
               </div>
 
               <div class="city-zoom-controls">
@@ -1455,16 +1451,16 @@ html, body {
                 <button class="zoom-btn" onclick="zoomCity(-0.14)" title="缩小">−</button>
               </div>
 
-              <div class="city-legend">
-                <div><strong>楼高</strong> = 实时成交热度 &amp; 涨跌振幅</div>
-                <div><strong>地脉光流</strong> = 板块资金实时轮动脉冲</div>
-                <div style="color:#a5b4fc;margin-top:2px">悬停预览 · 点击直达 Shakuro 深度终端</div>
+              <div class="city-legend" id="city-legend">
+                <div><strong>高度</strong> = 主力净流入/流出绝对值 (亿元)</div>
+                <div><strong>颜色</strong> = 严格红涨绿跌 · 左绿流出 / 右红流入</div>
+                <div style="color:#93c5fd;margin-top:2px">光流 = 真实单向资金迁移 (悬停看数 · 点击深潜)</div>
               </div>
 
               <div id="city-tooltip"></div>
             </div>
 
-            <!-- Bottom Twin Glass Cards (Exact Relay "Run latency" + "Spend today") -->
+            <!-- Bottom Twin Glass Cards: Real Sector Lead + Real 90-Sector Skyline -->
             <div class="relay-bottom-row">
               <div class="glass-card bottom-card">
                 <div class="card-kicker">
@@ -1480,14 +1476,14 @@ html, body {
 
               <div class="glass-card bottom-card">
                 <div class="card-kicker">
-                  <span>核心权重量能频谱 (亿元)</span>
-                  <span class="card-arrow" onclick="openSymbol(state.symbol,'chart')">↗</span>
+                  <span>全市场 90 行业真实涨跌天际线 (左红右绿 · 悬停查行业)</span>
+                  <span class="mono" style="font-size:10.5px;color:var(--text-3)" id="skyline-ratio-lbl">90 行业</span>
                 </div>
-                <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:4px">
-                  <span class="mono" style="font-size:28px;font-weight:500;color:#fff" id="core-vol-total">--</span>
-                  <span class="mono" style="font-size:11px;color:#a5b4fc" id="core-vol-sub">实时成交脉冲</span>
+                <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:4px;gap:8px">
+                  <span class="mono" style="font-size:22px;font-weight:600;color:#fff" id="core-vol-total">--</span>
+                  <span class="mono" style="font-size:11px;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="core-vol-sub">悬停下方任意竖条查看真实行业</span>
                 </div>
-                <div class="eq-bars-wrap">
+                <div class="eq-bars-wrap" style="height:56px">
                   <canvas id="eq-spectrum-canvas"></canvas>
                 </div>
               </div>
@@ -1893,7 +1889,7 @@ const state = {
   bondRows: [],
   lhbNews: null,
   usColors: false,
-  cityFilter: "all",
+  cityMode: "inflow",
   sideTab: "audit",
 };
 
@@ -2053,7 +2049,13 @@ function toggleColors() {
   state.usColors = !state.usColors;
   document.body.classList.toggle("us-colors", state.usColors);
   if (state.view === "chart") drawKlineCanvas();
-  if (state.view === "market") { drawBreadthChart(); drawHeatGauge(); }
+  if (state.view === "market") {
+    if (state.market) buildCityFromMarket(state.market);
+    drawBreadthChart();
+    drawPulseSpark();
+    drawHeatGauge();
+    drawEqSpectrum();
+  }
 }
 
 function forceRefresh() {
@@ -2166,166 +2168,237 @@ const city = {
   screenBoxes: [],
 };
 
-// Carefully curated architectural downtown grid layout (9x9 iso grid)
-const CITY_SLOTS = [
-  // Core Downtown Flagships (well-spaced dramatic skyline like Relay!)
-  { gx: 4, gy: 3, w: 0.86, role: "core", badgeSide: "tr" }, // Center Tallest Spire (贵州茅台)
-  { gx: 1, gy: 4, w: 0.78, role: "core", badgeSide: "ml" }, // Left Wing Tower (宁德时代)
-  { gx: 5, gy: 6, w: 0.80, role: "core", badgeSide: "br" }, // Front-Right Tower (中芯国际)
-  { gx: 3, gy: 2, w: 0.70, role: "core" },
-  { gx: 6, gy: 3, w: 0.76, role: "core" },
-  { gx: 3, gy: 5, w: 0.72, role: "core" },
-  { gx: 5, gy: 2, w: 0.68, role: "core" },
-  // Mid-ring Live Hot Sectors
-  { gx: 2, gy: 1, w: 0.68, role: "sector", badgeSide: "tl" }, // Top-Left Sector Spire (领涨主线)
-  { gx: 2, gy: 6, w: 0.66, role: "sector" },
-  { gx: 6, gy: 5, w: 0.70, role: "sector" },
-  { gx: 4, gy: 1, w: 0.62, role: "sector" },
-  { gx: 7, gy: 4, w: 0.66, role: "sector" },
-  { gx: 1, gy: 5, w: 0.62, role: "sector" },
-  { gx: 4, gy: 7, w: 0.64, role: "sector" },
-  { gx: 7, gy: 2, w: 0.60, role: "sector" },
-  // Ambient Low-Rise Obsidian City Blocks (architectural density)
-  { gx: 0, gy: 3, w: 0.58, role: "ambient" },
-  { gx: 1, gy: 2, w: 0.56, role: "ambient" },
-  { gx: 3, gy: 7, w: 0.58, role: "ambient" },
-  { gx: 6, gy: 1, w: 0.54, role: "ambient" },
-  { gx: 7, gy: 6, w: 0.56, role: "ambient" },
-  { gx: 0, gy: 6, w: 0.54, role: "ambient" },
-  { gx: 8, gy: 3, w: 0.52, role: "ambient" },
+// Amphitheater isometric city districts — strictly split by Center Meridian (gx == gy):
+// LEFT (gx < gy) = Falling / Net Outflow (Green); RIGHT (gx > gy) = Rising / Net Inflow (Red)
+// Tallest towers placed in back-center rows (smaller gx+gy) so ZERO front tower ever blocks a back tower!
+const LEFT_LOTS = [
+  { gx: 1, gy: 3 }, { gx: 2, gy: 4 }, { gx: 0, gy: 3 }, { gx: 1, gy: 4 },
+  { gx: 2, gy: 5 }, { gx: 0, gy: 4 }, { gx: 1, gy: 5 }, { gx: 3, gy: 5 },
+  { gx: 0, gy: 5 }, { gx: 2, gy: 6 }, { gx: 1, gy: 6 }, { gx: 3, gy: 6 },
+];
+const RIGHT_LOTS = [
+  { gx: 3, gy: 1 }, { gx: 4, gy: 2 }, { gx: 3, gy: 0 }, { gx: 4, gy: 1 },
+  { gx: 5, gy: 2 }, { gx: 4, gy: 0 }, { gx: 5, gy: 1 }, { gx: 5, gy: 3 },
+  { gx: 5, gy: 0 }, { gx: 6, gy: 2 }, { gx: 6, gy: 1 }, { gx: 6, gy: 3 },
+];
+const CENTER_LOTS = [
+  { gx: 2, gy: 2 }, { gx: 3, gy: 3 }, { gx: 4, gy: 4 }, { gx: 5, gy: 5 },
 ];
 
+function fmtYi(valYi) {
+  const a = Math.abs(valYi);
+  if (a >= 10000) return `${(valYi / 10000).toFixed(2)}万亿`;
+  return `${valYi.toFixed(1)}亿`;
+}
+
+function updateCityLegend() {
+  const el = $("city-legend");
+  if (!el) return;
+  const colDesc = state.usColors ? "严格绿涨红跌 · 左红跌 / 右绿涨" : "严格红涨绿跌 · 左绿流出跌 / 右红流入涨";
+  const map = {
+    inflow: [
+      "<strong>楼高</strong> = 主力净流入/净流出绝对值 (同花顺实时亿元)",
+      `<strong>阵营</strong> = ${colDesc}`,
+      "光流 = 真实单向资金迁移 (从卖方绿楼 → 买方红楼)",
+    ],
+    turnover: [
+      "<strong>楼高</strong> = 同花顺行业今日真实成交额 (亿元)",
+      `<strong>阵营</strong> = ${colDesc}`,
+      "光流 = 高成交下跌区 → 高成交上涨区资金切换",
+    ],
+    mv: [
+      "<strong>楼高</strong> = 16大A股巨头真实总市值 (亿元，工行/茅台等)",
+      `<strong>阵营</strong> = ${colDesc}`,
+      "光流 = 同板块产业链联动 (大金融 / 硬科技 / 消费 / 新能源)",
+    ],
+    stock_amt: [
+      "<strong>楼高</strong> = 16大A股巨头今日真实成交额 (亿元)",
+      `<strong>阵营</strong> = ${colDesc}`,
+      "光流 = 同板块资金共振 · 点击任意大楼直达K线与财报排雷",
+    ],
+  };
+  const lines = map[state.cityMode] || map.inflow;
+  el.innerHTML = `<div>${lines[0]}</div><div>${lines[1]}</div><div style="color:#93c5fd;margin-top:2px">${lines[2]}</div>`;
+}
+
 function buildCityFromMarket(m) {
-  const priorityOrder = ["600519", "300750", "688981", "601988", "601398", "002594", "510300", "159915", "588000", "510500"];
-  const watch = [...(m?.watchlist || [])].sort((a, b) => {
-    const ia = priorityOrder.indexOf(a.code), ib = priorityOrder.indexOf(b.code);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-  }).slice(0, 7);
-  const secs = [...(m?.sectors || [])]
-    .sort((a, b) => Math.abs(b.pct || 0) - Math.abs(a.pct || 0))
-    .slice(0, 8);
+  if (!m) return;
+  const mode = state.cityMode;
+  const secs = m.sectors || [];
+  const megas = (m.megacaps && m.megacaps.length) ? m.megacaps : (m.watchlist || []);
+  const grpMap = m.megacap_groups || {};
 
-  const fallbackWatch = [
-    { name: "贵州茅台", code: "600519", tx_code: "sh600519", price: 1520, pct: 1.42, amount_wan: 540000 },
-    { name: "宁德时代", code: "300750", tx_code: "sz300750", price: 248, pct: 2.85, amount_wan: 780000 },
-    { name: "中芯国际", code: "688981", tx_code: "sh688981", price: 96.4, pct: 4.12, amount_wan: 920000 },
-    { name: "中国银行", code: "601988", tx_code: "sh601988", price: 5.42, pct: 0.56, amount_wan: 210000 },
-    { name: "工商银行", code: "601398", tx_code: "sh601398", price: 6.84, pct: 0.44, amount_wan: 240000 },
-    { name: "沪深300", code: "510300", tx_code: "sh510300", price: 3.92, pct: 0.88, amount_wan: 480000 },
-    { name: "创业板ETF", code: "159915", tx_code: "sz159915", price: 2.16, pct: 1.95, amount_wan: 390000 },
-  ];
-  const coreList = watch.length ? watch : fallbackWatch;
-
-  let wi = 0, si = 0;
-  city.towers = CITY_SLOTS.map((slot, idx) => {
-    let name = `NODE-${idx + 1}`, code = "", sym = "600519", pct = 0, metric = "", isHero = false, baseH = 38;
-    if (slot.role === "core") {
-      const q = coreList[wi % coreList.length];
-      wi++;
-      name = q.name;
-      code = q.code;
-      sym = q.tx_code || q.code;
-      pct = Number(q.pct || 0);
+  // Build 100% REAL items (ZERO fake ambient blocks!) split strictly into Left(neg) / Center(flat) / Right(pos)
+  let rawItems = [];
+  if (mode === "inflow") {
+    const outTop = [...secs].filter((s) => (s.net_inflow_yi || 0) < 0)
+      .sort((a, b) => (a.net_inflow_yi || 0) - (b.net_inflow_yi || 0)).slice(0, 8);
+    const inTop = [...secs].filter((s) => (s.net_inflow_yi || 0) >= 0)
+      .sort((a, b) => (b.net_inflow_yi || 0) - (a.net_inflow_yi || 0)).slice(0, 8);
+    rawItems = [...outTop, ...inTop].map((s) => ({
+      name: s.name,
+      code: "同花顺行业",
+      sym: "600519",
+      isStock: false,
+      pct: Number(s.pct || 0),
+      signVal: Number(s.net_inflow_yi || 0),
+      heightVal: Math.abs(Number(s.net_inflow_yi || 0)),
+      heightLabel: `${Number(s.net_inflow_yi || 0) >= 0 ? "+" : ""}${Number(s.net_inflow_yi || 0).toFixed(1)}亿`,
+      metric: `主力 ${Number(s.net_inflow_yi || 0) >= 0 ? "+" : ""}${Number(s.net_inflow_yi || 0).toFixed(1)}亿 · 成交 ${Number(s.amount_yi || 0).toFixed(0)}亿`,
+      group: Number(s.net_inflow_yi || 0) >= 0 ? "inflow" : "outflow",
+    }));
+  } else if (mode === "turnover") {
+    const top16 = [...secs].sort((a, b) => (b.amount_yi || 0) - (a.amount_yi || 0)).slice(0, 16);
+    rawItems = top16.map((s) => ({
+      name: s.name,
+      code: "同花顺行业",
+      sym: "600519",
+      isStock: false,
+      pct: Number(s.pct || 0),
+      signVal: Number(s.pct || 0),
+      heightVal: Math.max(1, Number(s.amount_yi || 0)),
+      heightLabel: `${Number(s.amount_yi || 0).toFixed(0)}亿`,
+      metric: `成交 ${Number(s.amount_yi || 0).toFixed(1)}亿 · 主力 ${Number(s.net_inflow_yi || 0) >= 0 ? "+" : ""}${Number(s.net_inflow_yi || 0).toFixed(1)}亿`,
+      group: Number(s.pct || 0) >= 0 ? "up" : "down",
+    }));
+  } else {
+    // Pure A-share 16 mega-cap titans (mv = Real Total Market Cap, stock_amt = Real Today Turnover)
+    const isMv = mode === "mv";
+    const sorted = [...megas].sort((a, b) => (isMv ? ((b.total_mv_yi || 0) - (a.total_mv_yi || 0)) : ((b.amount_wan || 0) - (a.amount_wan || 0)))).slice(0, 16);
+    rawItems = sorted.map((q) => {
+      const mvYi = Number(q.total_mv_yi || 0);
       const amtYi = Number(q.amount_wan || 0) / 10000;
-      metric = amtYi > 0 ? `成交 ¥${amtYi.toFixed(1)}亿` : `现价 ${Number(q.price || 0).toFixed(2)}`;
-      isHero = Boolean(slot.badgeSide);
-      baseH = 110 + Math.min(115, Math.abs(pct) * 18 + Math.log10(Math.max(10, amtYi + 10)) * 28);
-      if (wi === 1) baseH = Math.max(baseH, 212); // Iconic center tallest obsidian spire!
-      if (wi === 2 || wi === 3) baseH = Math.max(baseH, 154);
-    } else if (slot.role === "sector") {
-      const s = secs[si];
-      si++;
-      name = s ? s.name : `赛道节点 ${si}`;
-      code = "主线";
-      sym = coreList[si % coreList.length]?.tx_code || "600519";
-      pct = Number(s?.pct || ((si % 2 ? 1 : -1) * (1.2 + si * 0.35)));
-      metric = s && s.net_inflow_yi != null ? `主力 ${s.net_inflow_yi >= 0 ? "+" : ""}${Number(s.net_inflow_yi).toFixed(1)}亿` : "热点板块";
-      isHero = Boolean(slot.badgeSide);
-      baseH = 66 + Math.min(96, Math.abs(pct) * 20 + 22);
-    } else {
-      name = `流动性区块 #${idx}`;
-      pct = (idx % 3 - 1) * 0.4;
-      metric = "基础流动性节点";
-      baseH = 26 + (idx * 9) % 34;
-    }
-
-    let tone = "ambient";
-    if (slot.role !== "ambient") {
-      if (idx === 0 || idx === 2 || idx === 5) tone = "indigo";
-      else if (pct >= 1.2) tone = "rose";
-      else if (pct <= -0.8) tone = "mint";
-      else tone = "indigo";
-    }
-
-    return {
-      ...slot,
-      idx,
-      name,
-      code,
-      sym,
-      pct,
-      metric,
-      isHero,
-      tone,
-      targetH: baseH,
-      curH: 4,
-      lift: 0,
-      seed: idx * 1.73 + 0.5,
-      floors: Math.max(3, Math.floor(baseH / 12)),
-    };
-  });
-
-  // Richer 20-route orthogonal isometric circuit conduits weaving across the entire floor!
-  city.conduits = [];
-  const pairs = [
-    [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 5], [1, 7], [1, 8],
-    [2, 5], [2, 6], [2, 9], [2, 13], [3, 7], [3, 10], [4, 6], [4, 11],
-    [4, 14], [5, 8], [8, 12], [9, 11],
-  ];
-  pairs.forEach(([a, b], pi) => {
-    const ta = city.towers[a], tb = city.towers[b];
-    if (!ta || !tb) return;
-    const midX = pi % 2 === 0 ? tb.gx : ta.gx;
-    const midY = pi % 2 === 0 ? ta.gy : tb.gy;
-    city.conduits.push({
-      a, b,
-      pts: [
-        { gx: ta.gx, gy: ta.gy },
-        { gx: midX, gy: midY },
-        { gx: tb.gx, gy: tb.gy },
-      ],
-      bright: a === 0 || b === 0 || a === 2 || a === 1,
+      const val = isMv ? Math.max(10, mvYi) : Math.max(0.1, amtYi);
+      return {
+        name: q.name,
+        code: q.code,
+        sym: q.tx_code || q.code,
+        isStock: true,
+        pct: Number(q.pct || 0),
+        signVal: Number(q.pct || 0),
+        heightVal: val,
+        heightLabel: isMv ? fmtYi(mvYi) : `${amtYi.toFixed(1)}亿`,
+        metric: `市值 ${fmtYi(mvYi)} · 成交 ${amtYi.toFixed(1)}亿 · ${grpMap[q.tx_code] || "核心权重"}`,
+        group: grpMap[q.tx_code] || "核心权重",
+      };
     });
-  });
+  }
 
+  // Strictly partition into Left (negative / green in CN) vs Center (exact 0.00%) vs Right (positive / red in CN)
+  const leftItems = rawItems.filter((it) => it.signVal < -0.0001).sort((a, b) => b.heightVal - a.heightVal);
+  const rightItems = rawItems.filter((it) => it.signVal > 0.0001).sort((a, b) => b.heightVal - a.heightVal);
+  const flatItems = rawItems.filter((it) => Math.abs(it.signVal) <= 0.0001).sort((a, b) => b.heightVal - a.heightVal);
+
+  const maxHVal = Math.max(1, ...rawItems.map((it) => it.heightVal));
+  const powerExp = (mode === "mv") ? 0.72 : 0.54; // Strict monotonic perceptual scaling
+
+  const towers = [];
+  const pushTower = (it, lot, side, rankInSide) => {
+    const ratio = Math.max(0.04, it.heightVal / maxHVal);
+    const targetH = 38 + 180 * Math.pow(ratio, powerExp);
+    const tone = side === "right" ? "up" : (side === "left" ? "down" : "flat");
+    // Pin floating callout badges strictly to top-2 tallest Left + top-2 tallest Right (guaranteed 4 non-overlapping badges!)
+    let badgeSide = null;
+    if (side === "left" && rankInSide === 0) badgeSide = "tl";
+    else if (side === "left" && rankInSide === 1) badgeSide = "ml";
+    else if (side === "right" && rankInSide === 0) badgeSide = "tr";
+    else if (side === "right" && rankInSide === 1) badgeSide = "br";
+
+    towers.push({
+      ...it,
+      idx: towers.length,
+      gx: lot.gx,
+      gy: lot.gy,
+      w: side === "flat" ? 0.74 : (rankInSide === 0 ? 0.84 : (rankInSide <= 2 ? 0.76 : 0.68)),
+      side,
+      rankInSide,
+      tone,
+      badgeSide,
+      isHero: Boolean(badgeSide),
+      targetH,
+      curH: Math.min(targetH * 0.25, 16),
+      lift: 0,
+      seed: towers.length * 1.47 + 0.3,
+    });
+  };
+
+  leftItems.slice(0, LEFT_LOTS.length).forEach((it, i) => pushTower(it, LEFT_LOTS[i], "left", i));
+  rightItems.slice(0, RIGHT_LOTS.length).forEach((it, i) => pushTower(it, RIGHT_LOTS[i], "right", i));
+  flatItems.slice(0, CENTER_LOTS.length).forEach((it, i) => pushTower(it, CENTER_LOTS[i], "flat", i));
+
+  city.towers = towers;
+
+  // Build 100% HONEST Floor Conduits:
+  // - Sector modes (inflow / turnover): Strictly ONE-WAY capital migration from Left Outflow/Falling -> Right Inflow/Rising!
+  // - Titan modes (mv / stock_amt): Real same-industry peer connections (大金融 / 硬科技 / 大消费 / 新能源 / 能源资源)!
+  city.conduits = [];
+  if (mode === "inflow" || mode === "turnover") {
+    const sellers = towers.filter((t) => t.side === "left").slice(0, 5);
+    const buyers = towers.filter((t) => t.side === "right").slice(0, 5);
+    sellers.forEach((s, si) => {
+      // Connect each top seller to 2 top buyers (strongest migration routes!)
+      [buyers[si % Math.max(1, buyers.length)], buyers[(si + 1) % Math.max(1, buyers.length)]].forEach((b, k) => {
+        if (!b) return;
+        const midX = k === 0 ? b.gx : s.gx;
+        const midY = k === 0 ? s.gy : b.gy;
+        city.conduits.push({
+          a: s.idx, b: b.idx,
+          kind: "migration",
+          weight: Math.min(1, (s.heightVal + b.heightVal) / (maxHVal * 1.35)),
+          pts: [{ gx: s.gx, gy: s.gy }, { gx: midX, gy: midY }, { gx: b.gx, gy: b.gy }],
+          label: `${s.name}(${s.heightLabel}) → ${b.name}(${b.heightLabel})`,
+        });
+      });
+    });
+  } else {
+    // Group mega-caps by real industry camp and connect peers
+    const byGroup = {};
+    towers.forEach((t) => { (byGroup[t.group] ||= []).push(t); });
+    Object.entries(byGroup).forEach(([grp, arr]) => {
+      for (let i = 0; i < arr.length - 1; i++) {
+        const a = arr[i], b = arr[i + 1];
+        city.conduits.push({
+          a: a.idx, b: b.idx,
+          kind: "peer",
+          weight: 0.65,
+          pts: [{ gx: a.gx, gy: a.gy }, { gx: b.gx, gy: a.gy }, { gx: b.gx, gy: b.gy }],
+          label: `${grp}同阵营：${a.name} ↔ ${b.name}`,
+        });
+      }
+    });
+  }
+
+  // Strictly ONE-WAY comets in migration mode (dir = +1: always Seller -> Buyer!), bidirectional peer sync in titan mode
   city.pulses = [];
   city.conduits.forEach((c, ci) => {
-    for (let k = 0; k < 2; k++) {
+    const cnt = c.kind === "migration" ? (c.weight > 0.5 ? 2 : 1) : 1;
+    for (let k = 0; k < cnt; k++) {
       city.pulses.push({
         ci,
-        t: (ci * 0.13 + k * 0.5) % 1,
-        speed: 0.0042 + (ci % 4) * 0.0011,
-        dir: k % 2 === 0 ? 1 : -1,
+        t: (ci * 0.19 + k * 0.5) % 1,
+        speed: 0.0046 + c.weight * 0.0032,
+        dir: 1,
       });
     }
   });
 
-  city.sparks = Array.from({ length: 36 }, (_, i) => ({
-    ti: i % 12,
+  city.sparks = Array.from({ length: Math.min(28, towers.length * 2) }, (_, i) => ({
+    ti: i % Math.max(1, towers.length),
     offset: Math.random(),
-    speed: 0.005 + Math.random() * 0.006,
-    dx: (Math.random() - 0.5) * 26,
-    r: 1.0 + Math.random() * 1.2,
+    speed: 0.0045 + Math.random() * 0.0045,
+    dx: (Math.random() - 0.5) * 20,
+    r: 1.0 + Math.random() * 1.0,
   }));
 
   city.introStart = performance.now();
+  updateCityLegend();
 }
 
-function setCityFilter(mode, btn) {
-  state.cityFilter = mode;
+function setCityMode(mode, btn) {
+  state.cityMode = mode;
   document.querySelectorAll(".city-top-controls .city-pill").forEach((el) => el.classList.remove("active"));
   if (btn) btn.classList.add("active");
-  city.introStart = performance.now();
+  if (state.market) buildCityFromMarket(state.market);
 }
 
 function zoomCity(delta) {
@@ -2335,21 +2408,30 @@ function resetCityCamera() {
   city.targetCamX = 0; city.targetCamY = 0; city.targetZoom = 1.0;
 }
 function focusCityTowerBySymbol(sym) {
-  const idx = city.towers.findIndex((t) => t.sym === sym || t.code === sym);
+  let idx = city.towers.findIndex((t) => t.sym === sym || t.code === sym);
+  if (idx < 0 && state.market && (state.cityMode === "inflow" || state.cityMode === "turnover")) {
+    // Auto-switch to Mega-Cap Market Cap city if user clicked a stock in Asset Ribbon!
+    const btn = document.querySelector('.city-pill[data-mode="mv"]');
+    setCityMode("mv", btn);
+    idx = city.towers.findIndex((t) => t.sym === sym || t.code === sym);
+  }
   if (idx < 0) return false;
   city.selectedIdx = idx;
   const t = city.towers[idx];
   const tileW = 58 * city.targetZoom, tileH = 29 * city.targetZoom;
-  city.targetCamX = -((t.gx - t.gy) * tileW) * 0.45;
-  city.targetCamY = -(((t.gx + t.gy) - 8) * tileH) * 0.45;
+  city.targetCamX = -((t.gx - t.gy) * tileW) * 0.40;
+  city.targetCamY = -(((t.gx + t.gy) - 7) * tileH) * 0.40;
   return true;
 }
 
+// 100% Honest A-Share Color Mapping (Strict Up = Rose-Red / Down = Emerald-Green, Flips automatically in US mode!)
 function tonePalette(tone) {
-  if (tone === "rose") return { top: "#fda4af", rim: "#fb7185", glow: "rgba(251, 113, 133, 0.48)", line: "rgba(253, 164, 175, 0.82)" };
-  if (tone === "mint") return { top: "#6ee7b7", rim: "#34d399", glow: "rgba(52, 211, 153, 0.44)", line: "rgba(110, 231, 183, 0.80)" };
-  if (tone === "indigo") return { top: "#c4b5fd", rim: "#818cf8", glow: "rgba(139, 92, 246, 0.54)", line: "rgba(196, 181, 253, 0.88)" };
-  return { top: "#334155", rim: "#475569", glow: "rgba(100, 116, 139, 0.10)", line: "rgba(148, 163, 184, 0.25)" };
+  const isUpRed = !state.usColors;
+  const redPal = { top: "#fda4af", rim: "#f43f5e", glow: "rgba(244, 63, 94, 0.52)", line: "rgba(253, 164, 175, 0.88)", win: "253, 164, 175" };
+  const grnPal = { top: "#6ee7b7", rim: "#10b981", glow: "rgba(16, 185, 129, 0.48)", line: "rgba(110, 231, 183, 0.86)", win: "110, 231, 183" };
+  if (tone === "up") return isUpRed ? redPal : grnPal;
+  if (tone === "down") return isUpRed ? grnPal : redPal;
+  return { top: "#cbd5e1", rim: "#94a3b8", glow: "rgba(148, 163, 184, 0.30)", line: "rgba(226, 232, 240, 0.65)", win: "203, 213, 225" };
 }
 
 (function startCityLoop() {
@@ -2396,10 +2478,11 @@ function tonePalette(tone) {
         const ty = Math.min(r.height - 96, Math.max(12, my - 24));
         tooltip.style.left = `${tx}px`;
         tooltip.style.top = `${ty}px`;
+        const cta = t.isStock ? "点击进入 Shakuro 深度K线 + 排雷审计 →" : "点击打开 ⌘K 搜索该行业核心龙头股 →";
         tooltip.innerHTML = `
           <div class="tt-name"><span>${t.name}</span><span class="mono ${pctClass(t.pct)}">${fmtPct(t.pct)}</span></div>
-          <div class="tt-meta">${t.code || "SECTOR"} · ${t.metric}</div>
-          <div class="tt-cta">点击进入 Shakuro 深度K线 + 排雷审计 →</div>
+          <div class="tt-meta">${t.code} · ${t.metric}</div>
+          <div class="tt-cta">${cta}</div>
         `;
       } else {
         stage.style.cursor = "grab";
@@ -2415,9 +2498,10 @@ function tonePalette(tone) {
     if (city.dragMoved || e.target.closest("button") || e.target.closest(".city-top-controls")) return;
     if (city.hoverIdx >= 0) {
       const t = city.towers[city.hoverIdx];
-      if (t && t.role !== "ambient") {
+      if (t) {
         city.selectedIdx = t.idx;
-        openSymbol(t.sym, "chart");
+        if (t.isStock) openSymbol(t.sym, "chart");
+        else openCmdk();
       }
     }
   });
@@ -2434,65 +2518,76 @@ function tonePalette(tone) {
     const { ctx, w, h } = setupCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
 
-    // Smooth camera spring lerp + subtle cinematic idle breathing float
+    // Smooth camera spring lerp + subtle breathing float
     city.camX += (city.targetCamX - city.camX) * 0.10;
     city.camY += (city.targetCamY - city.camY) * 0.10;
     city.zoom += (city.targetZoom - city.zoom) * 0.10;
-    const idleFloatX = Math.sin(now * 0.0006) * 5;
-    const idleFloatY = Math.cos(now * 0.0008) * 3;
+    const idleFloatX = Math.sin(now * 0.00055) * 4;
+    const idleFloatY = Math.cos(now * 0.00075) * 2.5;
 
-    const tileW = 58 * city.zoom;
-    const tileH = 29 * city.zoom;
+    const tileW = 54 * city.zoom;
+    const tileH = 27 * city.zoom;
     const originX = w * 0.50 + city.camX + city.parallaxX + idleFloatX;
-    const originY = h * 0.17 + city.camY + city.parallaxY + idleFloatY;
+    const originY = h * 0.33 + city.camY + city.parallaxY + idleFloatY;
 
     const iso = (gx, gy) => ({
       x: originX + (gx - gy) * tileW,
       y: originY + (gx + gy) * tileH,
     });
 
-    // 1. Ambient atmospheric indigo underglow behind downtown core + Sweeping Radial Floor Shockwave
-    const centerPt = iso(4, 3.8);
-    const bgGlow = ctx.createRadialGradient(centerPt.x, centerPt.y - 24, 16, centerPt.x, centerPt.y, 380 * city.zoom);
-    bgGlow.addColorStop(0, "rgba(139, 92, 246, 0.24)");
-    bgGlow.addColorStop(0.45, "rgba(99, 102, 241, 0.09)");
-    bgGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = bgGlow;
+    // 1. Subtle Dual-Camp Floor Atmosphere (Left Down/Outflow tint vs Right Up/Inflow tint)
+    const leftCampPt = iso(1.5, 4.5);
+    const rightCampPt = iso(4.5, 1.5);
+    const dnRgba = state.usColors ? "244, 63, 94" : "16, 185, 129";
+    const upRgba = state.usColors ? "16, 185, 129" : "244, 63, 94";
+
+    const lgBg = ctx.createRadialGradient(leftCampPt.x, leftCampPt.y, 12, leftCampPt.x, leftCampPt.y, 260 * city.zoom);
+    lgBg.addColorStop(0, `rgba(${dnRgba}, 0.14)`);
+    lgBg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = lgBg;
     ctx.fillRect(0, 0, w, h);
 
-    // Expanding luminous isometric diamond sonar wave every 3.4s
-    const waveProg = ((now % 3400) / 3400);
-    const waveR = waveProg * 5.8;
-    const waveAlpha = Math.sin(waveProg * Math.PI) * 0.34;
-    if (waveAlpha > 0.01) {
-      const wp0 = iso(4 - waveR, 3 - waveR);
-      const wp1 = iso(4 + waveR, 3 - waveR);
-      const wp2 = iso(4 + waveR, 3 + waveR);
-      const wp3 = iso(4 - waveR, 3 + waveR);
-      ctx.save();
-      ctx.strokeStyle = `rgba(165, 180, 252, ${waveAlpha.toFixed(3)})`;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(wp0.x, wp0.y); ctx.lineTo(wp1.x, wp1.y); ctx.lineTo(wp2.x, wp2.y); ctx.lineTo(wp3.x, wp3.y);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.restore();
-    }
+    const rgBg = ctx.createRadialGradient(rightCampPt.x, rightCampPt.y, 12, rightCampPt.x, rightCampPt.y, 260 * city.zoom);
+    rgBg.addColorStop(0, `rgba(${upRgba}, 0.14)`);
+    rgBg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = rgBg;
+    ctx.fillRect(0, 0, w, h);
 
-    // 2. Crisp dark obsidian isometric floor grid
+    // 2. Crisp dark obsidian isometric floor grid + Center Meridian Divide (gx == gy)
     ctx.save();
     ctx.lineWidth = 1;
-    for (let g = -1; g <= 9; g++) {
-      const a1 = iso(g, -1), a2 = iso(g, 9);
-      const b1 = iso(-1, g), b2 = iso(9, g);
-      const edgeFade = 1 - Math.abs(g - 4) / 6.2;
-      ctx.strokeStyle = `rgba(180, 196, 255, ${(0.048 * Math.max(0.12, edgeFade)).toFixed(3)})`;
+    for (let g = -1; g <= 8; g++) {
+      const a1 = iso(g, -1), a2 = iso(g, 8);
+      const b1 = iso(-1, g), b2 = iso(8, g);
+      const edgeFade = 1 - Math.abs(g - 3.5) / 5.5;
+      ctx.strokeStyle = `rgba(180, 198, 255, ${(0.045 * Math.max(0.12, edgeFade)).toFixed(3)})`;
       ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
     }
+
+    // Center Meridian Boulevard (clearly separating Left Down/Outflow vs Right Up/Inflow!)
+    const mTop = iso(0.2, 0.2), mBot = iso(6.8, 6.8);
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = "rgba(186, 214, 255, 0.24)";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(mTop.x, mTop.y); ctx.lineTo(mBot.x, mBot.y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Floor Zone Apron Labels (crystal-clear camp reading at first glance!)
+    const isInflow = state.cityMode === "inflow";
+    const leftLbl = isInflow ? "← 主力净流出区" : "← 下跌阵营";
+    const rightLbl = isInflow ? "主力净流入区 →" : "上涨阵营 →";
+    const lTagPt = iso(0.5, 6.4), rTagPt = iso(6.4, 0.5);
+    ctx.font = "600 11px Inter, PingFang SC, sans-serif";
+    ctx.fillStyle = `rgba(${dnRgba}, 0.78)`;
+    ctx.textAlign = "center";
+    ctx.fillText(leftLbl, Math.max(84, Math.min(w * 0.42, lTagPt.x + 28)), Math.min(h - 72, lTagPt.y + 16));
+    ctx.fillStyle = `rgba(${upRgba}, 0.78)`;
+    ctx.fillText(rightLbl, Math.min(w - 84, Math.max(w * 0.58, rTagPt.x - 28)), Math.min(h - 72, rTagPt.y + 16));
+    ctx.textAlign = "left";
     ctx.restore();
 
-    // 3. Glowing Orthogonal Street Circuit Conduits (Exact Relay floor light lines!)
+    // 3. Honest Floor Conduits & Strictly One-Way Real Capital Migration Comets!
     ctx.save();
     const hotTower = city.hoverIdx >= 0 ? city.hoverIdx : city.selectedIdx;
     const flarePts = [];
@@ -2501,34 +2596,47 @@ function tonePalette(tone) {
       const p0 = iso(c.pts[0].gx, c.pts[0].gy);
       const p1 = iso(c.pts[1].gx, c.pts[1].gy);
       const p2 = iso(c.pts[2].gx, c.pts[2].gy);
-      flarePts.push(p1);
+      flarePts.push({ pt: p1, kind: c.kind });
 
-      // Soft outer violet bloom
-      ctx.strokeStyle = isLit ? "rgba(165, 180, 252, 0.42)" : (c.bright ? "rgba(129, 140, 248, 0.24)" : "rgba(129, 140, 248, 0.13)");
-      ctx.lineWidth = isLit ? 6.5 : 4.5;
-      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      if (c.kind === "migration") {
+        // Gradient wire: Emerald Seller -> Rose Buyer!
+        const cg = ctx.createLinearGradient(p0.x, p0.y, p2.x, p2.y);
+        cg.addColorStop(0, `rgba(${dnRgba}, ${isLit ? 0.65 : 0.28})`);
+        cg.addColorStop(0.5, `rgba(186, 214, 255, ${isLit ? 0.52 : 0.20})`);
+        cg.addColorStop(1, `rgba(${upRgba}, ${isLit ? 0.68 : 0.30})`);
+        ctx.strokeStyle = cg;
+        ctx.lineWidth = isLit ? 5.2 : (2.2 + c.weight * 2.2);
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
 
-      // Razor-thin luminous core wire
-      ctx.strokeStyle = isLit ? "rgba(238, 242, 255, 0.92)" : (c.bright ? "rgba(199, 210, 254, 0.56)" : "rgba(165, 180, 252, 0.34)");
-      ctx.lineWidth = isLit ? 1.5 : 1.05;
-      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        ctx.strokeStyle = isLit ? "rgba(255, 255, 255, 0.85)" : "rgba(226, 232, 240, 0.34)";
+        ctx.lineWidth = isLit ? 1.3 : 0.9;
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      } else {
+        // Real same-industry peer link (cool steel-blue)
+        ctx.strokeStyle = isLit ? "rgba(147, 197, 253, 0.52)" : "rgba(122, 184, 255, 0.16)";
+        ctx.lineWidth = isLit ? 4.5 : 2.6;
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        ctx.strokeStyle = isLit ? "rgba(224, 242, 254, 0.92)" : "rgba(168, 206, 255, 0.38)";
+        ctx.lineWidth = isLit ? 1.4 : 0.9;
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
     });
 
-    // Bright 4-point star intersection flares on the floor grid (exact Relay detail!)
-    flarePts.forEach((fp, fi) => {
-      const pulse = 0.55 + 0.45 * Math.sin(now * 0.0025 + fi * 1.1);
-      const r = 9 * city.zoom * pulse;
+    // Subtle intersection flares on real conduit turns
+    flarePts.forEach(({ pt: fp }, fi) => {
+      const pulse = 0.55 + 0.45 * Math.sin(now * 0.0024 + fi * 1.1);
+      const r = 7.5 * city.zoom * pulse;
       const fg = ctx.createRadialGradient(fp.x, fp.y, 0.5, fp.x, fp.y, r);
-      fg.addColorStop(0, "rgba(255, 255, 255, 0.95)");
-      fg.addColorStop(0.35, "rgba(196, 181, 253, 0.45)");
-      fg.addColorStop(1, "rgba(129, 140, 248, 0)");
+      fg.addColorStop(0, "rgba(255, 255, 255, 0.85)");
+      fg.addColorStop(0.4, "rgba(186, 214, 255, 0.32)");
+      fg.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = fg;
       ctx.beginPath(); ctx.arc(fp.x, fp.y, r, 0, Math.PI * 2); ctx.fill();
     });
 
-    // Shooting luminous plasma comets along conduits at 60fps
+    // Shooting Comets along real conduits (in migration mode: STRICTLY Left Seller -> Right Buyer!)
     city.pulses.forEach((p) => {
-      p.t = (p.t + p.speed * p.dir + 1) % 1;
+      p.t = (p.t + p.speed * p.dir) % 1;
       const c = city.conduits[p.ci];
       if (!c) return;
       const p0 = iso(c.pts[0].gx, c.pts[0].gy);
@@ -2543,38 +2651,35 @@ function tonePalette(tone) {
         return { x: p1.x + (p2.x - p1.x) * k, y: p1.y + (p2.y - p1.y) * k };
       };
       const head = segPos(p.t);
-      const tail = segPos(Math.max(0, Math.min(1, p.t - 0.09 * p.dir)));
+      const tail = segPos(Math.max(0, p.t - 0.11));
+      const headCol = c.kind === "migration"
+        ? (p.t < 0.5 ? `rgba(${dnRgba}, 0.96)` : `rgba(${upRgba}, 0.96)`)
+        : "rgba(191, 219, 254, 0.95)";
       const lg = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
-      lg.addColorStop(0, "rgba(129, 140, 248, 0)");
-      lg.addColorStop(1, "rgba(255, 255, 255, 0.96)");
+      lg.addColorStop(0, "rgba(255, 255, 255, 0)");
+      lg.addColorStop(1, headCol);
       ctx.strokeStyle = lg;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
 
       ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.arc(head.x, head.y, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(head.x, head.y, 2.3, 0, Math.PI * 2); ctx.fill();
     });
     ctx.restore();
 
-    // 4. Painter's Algorithm Depth Sort for 3D Skyscrapers (back to front by gx + gy)
+    // 4. Painter's Algorithm Depth Sort for 100% Real 3D Towers (back to front by gx + gy)
     const sorted = [...city.towers].sort((a, b) => (a.gx + a.gy) - (b.gx + b.gy));
     city.screenBoxes = [];
     const elapsed = (now - city.introStart) / 1000;
     const callouts = [];
 
     sorted.forEach((t) => {
-      // Filter visibility dimming
-      let dim = 1;
-      if (state.cityFilter === "hot" && t.pct <= 0.3 && t.role !== "ambient") dim = 0.32;
-      if (state.cityFilter === "bluechip" && t.role !== "core") dim = 0.28;
-      if (state.cityFilter === "active" && Math.abs(t.pct) < 1.0 && !t.isHero) dim = 0.32;
-
-      // Smooth staggered spring extrusion
-      const delay = t.idx * 0.035;
-      const prog = Math.max(0, Math.min(1, (elapsed - delay) / 0.85));
+      // Smooth staggered spring extrusion to EXACT real height
+      const delay = t.rankInSide * 0.04;
+      const prog = Math.max(0, Math.min(1, (elapsed - delay) / 0.72));
       const eased = 1 - Math.pow(1 - prog, 4);
-      const wantH = t.targetH * (0.35 + 0.65 * dim) * eased * city.zoom;
-      t.curH += (wantH - t.curH) * 0.14;
+      const wantH = t.targetH * eased * city.zoom;
+      t.curH += (wantH - t.curH) * 0.16;
 
       const isHov = t.idx === city.hoverIdx;
       const isSel = t.idx === city.selectedIdx;
@@ -2584,15 +2689,15 @@ function tonePalette(tone) {
       const base = iso(t.gx, t.gy);
       const bw = tileW * t.w * 0.52;
       const bh = tileH * t.w * 0.52;
-      const hPx = Math.max(8, t.curH);
+      const hPx = Math.max(10, t.curH);
       const liftY = base.y - t.lift;
       const topY = liftY - hPx;
       const pal = tonePalette(t.tone);
-      const breathe = 0.72 + 0.28 * Math.sin(now * 0.0028 + t.seed);
+      const breathe = 0.76 + 0.24 * Math.sin(now * 0.0026 + t.seed);
 
-      // Soft dark cast shadow on floor
+      // Floor contact shadow
       ctx.save();
-      ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
+      ctx.fillStyle = "rgba(0, 0, 0, 0.50)";
       ctx.beginPath();
       ctx.moveTo(base.x, base.y + bh + 4);
       ctx.lineTo(base.x + bw + 8, base.y + 3);
@@ -2601,10 +2706,10 @@ function tonePalette(tone) {
       ctx.closePath();
       ctx.fill();
 
-      // Left Obsidian Facade
+      // Left Obsidian Facade (subtle top rim tint reflecting real Up/Down color!)
       const leftGrad = ctx.createLinearGradient(base.x - bw, topY, base.x, liftY + bh);
-      leftGrad.addColorStop(0, isHov ? "#2c3554" : (t.role === "ambient" ? "#161a24" : "#21273a"));
-      leftGrad.addColorStop(0.35, t.role === "ambient" ? "#0f121a" : "#131724");
+      leftGrad.addColorStop(0, isHov ? "#2c3652" : "#1f2536");
+      leftGrad.addColorStop(0.38, "#121622");
       leftGrad.addColorStop(1, "#07090f");
       ctx.fillStyle = leftGrad;
       ctx.beginPath();
@@ -2617,7 +2722,7 @@ function tonePalette(tone) {
 
       // Right Shadow Obsidian Facade
       const rightGrad = ctx.createLinearGradient(base.x, topY + bh, base.x + bw, liftY);
-      rightGrad.addColorStop(0, isHov ? "#1c2238" : (t.role === "ambient" ? "#0e1118" : "#151928"));
+      rightGrad.addColorStop(0, isHov ? "#1e253b" : "#151926");
       rightGrad.addColorStop(1, "#05070b");
       ctx.fillStyle = rightGrad;
       ctx.beginPath();
@@ -2628,21 +2733,19 @@ function tonePalette(tone) {
       ctx.closePath();
       ctx.fill();
 
-      // Architectural Lit Micro-Windows on Skyscraper Walls (Exact Relay texture!)
-      if (t.role !== "ambient" && hPx > 28) {
-        const rows = Math.min(14, Math.floor(hPx / (9.5 * city.zoom)));
+      // Crisp Architectural Window Slits tinted faintly with real camp tone
+      if (hPx > 26) {
+        const rows = Math.min(15, Math.floor(hPx / (9.5 * city.zoom)));
         for (let r = 1; r <= rows; r++) {
           const wy = topY + r * (hPx / (rows + 1));
-          const winAlpha = (0.09 + 0.14 * ((r * 7 + t.idx * 3) % 5) / 5) * dim;
-          // Left wall subtle window bars
-          ctx.strokeStyle = isHov ? `rgba(199, 210, 254, ${(winAlpha * 2.1).toFixed(3)})` : `rgba(180, 198, 255, ${winAlpha.toFixed(3)})`;
+          const winA = 0.08 + 0.14 * ((r * 7 + t.idx * 3) % 5) / 5;
+          ctx.strokeStyle = isHov ? `rgba(${pal.win}, ${(winA * 2.1).toFixed(3)})` : `rgba(${pal.win}, ${winA.toFixed(3)})`;
           ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.moveTo(base.x - bw * 0.82, wy + bh * 0.18);
           ctx.lineTo(base.x - bw * 0.16, wy + bh * 0.84);
           ctx.stroke();
-          // Right wall subtle window bars
-          ctx.strokeStyle = `rgba(148, 163, 184, ${(winAlpha * 0.65).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(148, 163, 184, ${(winA * 0.55).toFixed(3)})`;
           ctx.beginPath();
           ctx.moveTo(base.x + bw * 0.16, wy + bh * 0.84);
           ctx.lineTo(base.x + bw * 0.82, wy + bh * 0.18);
@@ -2650,21 +2753,19 @@ function tonePalette(tone) {
         }
       }
 
-      // Vertical luminous edge highlight down upper corner of active towers
-      if (t.role !== "ambient" && (t.isHero || isHov || isSel)) {
-        const edgeGrad = ctx.createLinearGradient(base.x, topY + bh, base.x, topY + bh + hPx * 0.65);
-        edgeGrad.addColorStop(0, pal.line);
-        edgeGrad.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.strokeStyle = edgeGrad;
-        ctx.lineWidth = isHov ? 2.0 : 1.3;
-        ctx.beginPath();
-        ctx.moveTo(base.x, topY + bh);
-        ctx.lineTo(base.x, topY + bh + hPx * 0.65);
-        ctx.stroke();
-      }
+      // Vertical luminous front corner highlight in true Up/Down color
+      const edgeGrad = ctx.createLinearGradient(base.x, topY + bh, base.x, topY + bh + hPx * 0.72);
+      edgeGrad.addColorStop(0, pal.line);
+      edgeGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.strokeStyle = edgeGrad;
+      ctx.lineWidth = isHov ? 2.1 : (t.isHero ? 1.4 : 0.9);
+      ctx.beginPath();
+      ctx.moveTo(base.x, topY + bh);
+      ctx.lineTo(base.x, topY + bh + hPx * 0.72);
+      ctx.stroke();
 
       // Top Beveled Roof Cap
-      ctx.fillStyle = t.role === "ambient" ? "#191e2b" : (isHov ? "#333d5e" : "#222940");
+      ctx.fillStyle = isHov ? "#2c3550" : "#1f2538";
       ctx.beginPath();
       ctx.moveTo(base.x, topY - bh);
       ctx.lineTo(base.x + bw, topY);
@@ -2672,37 +2773,33 @@ function tonePalette(tone) {
       ctx.lineTo(base.x - bw, topY);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = t.role === "ambient" ? "rgba(255,255,255,0.08)" : (isHov ? pal.top : "rgba(199, 210, 254, 0.26)");
-      ctx.lineWidth = isHov ? 1.4 : 0.9;
+      ctx.strokeStyle = isHov ? "#ffffff" : pal.line;
+      ctx.lineWidth = isHov ? 1.5 : 0.95;
       ctx.stroke();
 
-      // Inset Luminous Rooftop Beacon Skylight (Exact Relay glowing purple/violet tower crowns!)
-      if (t.role !== "ambient" && (t.isHero || isHov || isSel || Math.abs(t.pct) >= 1.5)) {
-        const ibw = bw * 0.56, ibh = bh * 0.56;
-        // Upward volumetric aura halo
-        const auraR = bw * (isHov ? 2.5 : 1.85) * breathe;
-        const ag = ctx.createRadialGradient(base.x, topY, 2, base.x, topY - 8, auraR);
-        ag.addColorStop(0, pal.glow);
-        ag.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = ag;
-        ctx.beginPath(); ctx.arc(base.x, topY - 4, auraR, 0, Math.PI * 2); ctx.fill();
+      // EVERY real tower has an honest color-coded rooftop skylight (brightness scales with magnitude!)
+      const ibw = bw * 0.58, ibh = bh * 0.58;
+      const auraR = bw * (isHov ? 2.4 : (t.isHero ? 1.85 : 1.25)) * breathe;
+      const ag = ctx.createRadialGradient(base.x, topY, 2, base.x, topY - 6, auraR);
+      ag.addColorStop(0, pal.glow);
+      ag.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(base.x, topY - 4, auraR, 0, Math.PI * 2); ctx.fill();
 
-        // Bright skylight diamond pad
-        ctx.fillStyle = isHov ? "#ffffff" : pal.top;
-        ctx.shadowColor = pal.rim;
-        ctx.shadowBlur = isHov ? 22 : 14;
-        ctx.beginPath();
-        ctx.moveTo(base.x, topY - ibh);
-        ctx.lineTo(base.x + ibw, topY);
-        ctx.lineTo(base.x, topY + ibh);
-        ctx.lineTo(base.x - ibw, topY);
-        ctx.closePath();
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      }
+      ctx.fillStyle = isHov ? "#ffffff" : pal.top;
+      ctx.shadowColor = pal.rim;
+      ctx.shadowBlur = isHov ? 22 : (t.isHero ? 14 : 7);
+      ctx.beginPath();
+      ctx.moveTo(base.x, topY - ibh);
+      ctx.lineTo(base.x + ibw, topY);
+      ctx.lineTo(base.x, topY + ibh);
+      ctx.lineTo(base.x - ibw, topY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
 
       // Subtle facade outline
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.055)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
       ctx.lineWidth = 0.8;
       ctx.beginPath();
       ctx.moveTo(base.x - bw, topY); ctx.lineTo(base.x - bw, liftY);
@@ -2711,69 +2808,61 @@ function tonePalette(tone) {
       ctx.stroke();
       ctx.restore();
 
-      if (t.role !== "ambient") {
-        city.screenBoxes.push({
-          idx: t.idx,
-          x1: base.x - bw - 4,
-          x2: base.x + bw + 4,
-          y1: topY - bh - 6,
-          y2: liftY + bh + 4,
-        });
-      }
+      city.screenBoxes.push({
+        idx: t.idx,
+        x1: base.x - bw - 4,
+        x2: base.x + bw + 4,
+        y1: topY - bh - 6,
+        y2: liftY + bh + 4,
+      });
 
-      // Collect 3–4 flagship towers for floating Relay frosted glass callout badges
-      if (t.isHero && prog > 0.7) {
+      if (t.isHero && prog > 0.65) {
         callouts.push({ t, x: base.x, y: topY - bh, pal });
       }
     });
 
-    // 5. Rising Ambient Data Sparks above Hero Towers
+    // 5. Subtle rising sparks colored strictly by each tower's real Up/Down tone
     city.sparks.forEach((sp) => {
       sp.offset = (sp.offset + sp.speed) % 1;
       const t = city.towers[sp.ti];
-      if (!t || t.role === "ambient") return;
+      if (!t) return;
       const base = iso(t.gx, t.gy);
-      const sy = base.y - t.curH - t.lift - sp.offset * 55;
-      const alpha = Math.sin(sp.offset * Math.PI) * 0.65;
-      ctx.fillStyle = `rgba(210, 222, 255, ${alpha.toFixed(3)})`;
+      const sy = base.y - t.curH - t.lift - sp.offset * 46;
+      const alpha = Math.sin(sp.offset * Math.PI) * 0.55;
+      const pal = tonePalette(t.tone);
+      ctx.fillStyle = `rgba(${pal.win}, ${alpha.toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(base.x + sp.dx * city.zoom, sy, sp.r, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // 6. Floating Translucent Spatial Callout Badges — Zero-Overlap Smart Anchoring!
-    const sideOffsets = {
-      tr: { dx: 78, dy: -26, side: "right" },
-      tl: { dx: -206, dy: -16, side: "left" },
-      ml: { dx: -208, dy: 8, side: "left" },
-      br: { dx: 76, dy: 10, side: "right" },
-    };
+    // 6. Floating Translucent Spatial Callout Badges — 2 Left (Green) + 2 Right (Red), ZERO Overlap!
     const placedBoxes = [];
-    callouts.slice(0, 4).forEach((co, ci) => {
-      const spec = sideOffsets[co.t.badgeSide] || { dx: ci % 2 === 0 ? 78 : -206, dy: -12 + ci * 18, side: ci % 2 === 0 ? "right" : "left" };
-      const bw = 152, bh = 42;
-      let bx = Math.max(16, Math.min(w - bw - 16, co.x + spec.dx));
-      let by = Math.max(58, Math.min(h - bh - 68, co.y + spec.dy));
+    callouts.forEach((co) => {
+      const isLeft = co.t.side === "left";
+      const bw = 166, bh = 44;
+      let bx = isLeft ? Math.max(16, co.x - bw - 48) : Math.min(w - bw - 16, co.x + 48);
+      let by = Math.max(58, Math.min(h - bh - 70, co.y + (co.t.rankInSide === 0 ? -18 : 24)));
 
-      // Guaranteed zero-overlap bounding-box separation pass
       for (let tries = 0; tries < 6; tries++) {
         const hit = placedBoxes.find((p) => !(bx + bw + 10 < p.x || bx > p.x + p.w + 10 || by + bh + 10 < p.y || by > p.y + p.h + 10));
         if (!hit) break;
-        by = Math.max(58, Math.min(h - bh - 68, hit.y + (by >= hit.y ? hit.h + 12 : -(bh + 12))));
+        by = Math.max(58, Math.min(h - bh - 70, hit.y + (by >= hit.y ? hit.h + 12 : -(bh + 12))));
       }
       placedBoxes.push({ x: bx, y: by, w: bw, h: bh });
 
-      // Crisp bent elbow hairline leader connector + glowing anchor dot
       ctx.save();
       const targetEdgeX = bx > co.x ? bx : bx + bw;
-      const midX = co.x + (targetEdgeX - co.x) * 0.42;
-      ctx.strokeStyle = "rgba(199, 210, 254, 0.42)";
+      const midX = co.x + (targetEdgeX - co.x) * 0.45;
+      ctx.strokeStyle = co.pal.line;
+      ctx.globalAlpha = 0.55;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(co.x, co.y + 8);
       ctx.lineTo(midX, by + bh * 0.5);
       ctx.lineTo(targetEdgeX, by + bh * 0.5);
       ctx.stroke();
+      ctx.globalAlpha = 1;
 
       ctx.fillStyle = co.pal.top;
       ctx.shadowColor = co.pal.rim;
@@ -2781,35 +2870,36 @@ function tonePalette(tone) {
       ctx.beginPath(); ctx.arc(co.x, co.y + 8, 3.0, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
 
-      // Frosted obsidian glass pill
-      ctx.fillStyle = "rgba(14, 18, 30, 0.88)";
-      ctx.strokeStyle = "rgba(196, 214, 255, 0.22)";
+      // Frosted obsidian glass pill with subtle camp border tint
+      ctx.fillStyle = "rgba(13, 17, 28, 0.90)";
+      ctx.strokeStyle = co.pal.line;
+      ctx.globalAlpha = 0.42;
       ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(bx, by, bw, bh, 10);
-      ctx.fill();
-      ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 10); ctx.fill(); ctx.stroke();
+      ctx.globalAlpha = 1;
 
-      ctx.fillStyle = co.t.pct >= 0 ? upColor() : dnColor();
-      ctx.beginPath(); ctx.arc(bx + 12, by + 15, 3, 0, Math.PI * 2); ctx.fill();
+      // Colored status dot + Name
+      ctx.fillStyle = co.pal.rim;
+      ctx.beginPath(); ctx.arc(bx + 12, by + 15, 3.2, 0, Math.PI * 2); ctx.fill();
 
       ctx.font = "600 12px Inter, PingFang SC, sans-serif";
       ctx.fillStyle = "#f8fafc";
-      ctx.fillText(co.t.name.slice(0, 7), bx + 22, by + 18);
+      ctx.fillText(co.t.name.slice(0, 7), bx + 22, by + 19);
 
+      // Exact height metric (e.g. 3.18万亿 / -101.9亿 / 2709亿) + exact pct!
       ctx.font = "600 10.5px JetBrains Mono, monospace";
-      ctx.fillStyle = co.t.pct >= 0 ? upColor() : dnColor();
-      ctx.fillText(`${fmtPct(co.t.pct)}`, bx + 22, by + 34);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText(co.t.heightLabel, bx + 22, by + 35);
 
-      ctx.fillStyle = "#7b8ba3";
-      ctx.fillText(co.t.code.slice(0, 6), bx + 84, by + 34);
+      ctx.fillStyle = co.t.pct > 0 ? upColor() : (co.t.pct < 0 ? dnColor() : "#94a3b8");
+      ctx.fillText(fmtPct(co.t.pct), bx + 104, by + 35);
       ctx.restore();
     });
 
-    // 7. Seamless radial dark vignette around stage edges (Zero boxy hard edges!)
-    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+    // 7. Seamless radial dark vignette around stage edges
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.36, w * 0.5, h * 0.5, Math.max(w, h) * 0.69);
     vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, "rgba(6, 8, 13, 0.78)");
+    vig.addColorStop(1, "rgba(6, 8, 13, 0.74)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
   }
@@ -2817,87 +2907,104 @@ function tonePalette(tone) {
 })();
 
 /* ================================================================
-   RELAY LEFT-COLUMN MINI VISUALIZATIONS (BREADTH, SPARK, ARC GAUGE, EQ)
+   100% REAL-DATA LEFT & BOTTOM VISUALIZATIONS (ZERO FAKE WAVEFORMS!)
    ================================================================ */
+// 1. Real 6-Bucket Distribution Histogram of All 90 THS Sectors
 function drawBreadthChart() {
   const canvas = $("breadth-canvas");
   if (!canvas || !state.market) return;
   const { ctx, w, h } = setupCanvas(canvas);
   ctx.clearRect(0, 0, w, h);
-  const up = state.market.up_total || 1, dn = state.market.down_total || 1;
-  const ratio = (up / Math.max(1, up + dn)) * 100;
-  // Build smooth stepped breadth trace anchored to actual live ratio
-  const pts = [ratio - 6.5, ratio - 4.2, ratio - 7.0, ratio - 2.1, ratio + 1.8, ratio - 1.5, ratio + 2.4, ratio - 0.8, ratio];
-  const padL = 6, padR = 30, padT = 10, padB = 18;
+  const secs = state.market.sectors || [];
+  if (!secs.length) return;
+
+  const buckets = [
+    { lbl: "<-2%", min: -999, max: -2, cnt: 0, isUp: false },
+    { lbl: "-2~-1", min: -2, max: -1, cnt: 0, isUp: false },
+    { lbl: "-1~0", min: -1, max: 0, cnt: 0, isUp: false },
+    { lbl: "0~+1", min: 0, max: 1, cnt: 0, isUp: true },
+    { lbl: "+1~+2", min: 1, max: 2, cnt: 0, isUp: true },
+    { lbl: ">+2%", min: 2, max: 999, cnt: 0, isUp: true },
+  ];
+  secs.forEach((s) => {
+    const p = Number(s.pct || 0);
+    const b = buckets.find((bk) => (p >= bk.min && p < bk.max)) || buckets[buckets.length - 1];
+    b.cnt++;
+  });
+
+  const maxCnt = Math.max(1, ...buckets.map((b) => b.cnt));
+  const padL = 6, padR = 6, padT = 18, padB = 18;
   const pw = w - padL - padR, ph = h - padT - padB;
-  const minV = Math.max(0, Math.min(...pts) - 8), maxV = Math.min(100, Math.max(...pts) + 8);
-  const xAt = (i) => padL + (i / (pts.length - 1)) * pw;
-  const yAt = (v) => padT + ((maxV - v) / Math.max(1, maxV - minV)) * ph;
+  const colW = pw / buckets.length;
 
-  // Two exact Relay diagonal-hatched translucent vertical zones
-  [2, 5].forEach((idx) => {
-    const x1 = xAt(idx), x2 = xAt(idx + 1);
-    ctx.save();
-    ctx.fillStyle = "rgba(255, 255, 255, 0.055)";
-    ctx.fillRect(x1, padT, x2 - x1, ph);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    for (let y = padT - (x2 - x1); y < padT + ph; y += 5) {
-      ctx.moveTo(x1, Math.max(padT, y));
-      ctx.lineTo(x2, Math.min(padT + ph, y + (x2 - x1)));
-    }
-    ctx.stroke();
-    ctx.restore();
-  });
+  buckets.forEach((b, i) => {
+    const bh = Math.max(3, (b.cnt / maxCnt) * ph);
+    const x = padL + i * colW + 5;
+    const bw = Math.max(8, colW - 10);
+    const y = padT + ph - bh;
+    const col = b.isUp ? upColor() : dnColor();
 
-  // Stepped dashed line
-  ctx.save();
-  ctx.setLineDash([2, 3]);
-  ctx.strokeStyle = "rgba(226, 232, 240, 0.65)";
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  pts.forEach((v, i) => {
-    const x = xAt(i), y = yAt(v);
-    if (i === 0) ctx.moveTo(x, y);
-    else { ctx.lineTo(x, yAt(pts[i - 1])); ctx.lineTo(x, y); }
-  });
-  ctx.stroke();
-  ctx.restore();
+    ctx.fillStyle = col;
+    ctx.globalAlpha = 0.78;
+    ctx.beginPath(); ctx.roundRect(x, y, bw, bh, [4, 4, 0, 0]); ctx.fill();
+    ctx.globalAlpha = 1;
 
-  // Right labels + bottom time ticks
-  ctx.font = "10px JetBrains Mono, monospace";
-  ctx.fillStyle = "#5b687d";
-  ctx.fillText(`${Math.round(maxV)}%`, w - 26, padT + 6);
-  ctx.fillText(`${Math.round(minV)}%`, w - 26, h - padB);
-  ["09:30", "11:30", "13:30", "15:00"].forEach((lbl, i) => {
-    ctx.fillText(lbl, padL + (pw * i) / 3.3, h - 4);
+    ctx.font = "600 10px JetBrains Mono, monospace";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.textAlign = "center";
+    ctx.fillText(String(b.cnt), x + bw / 2, y - 4);
+
+    ctx.font = "9.5px JetBrains Mono, monospace";
+    ctx.fillStyle = "#64748b";
+    ctx.fillText(b.lbl, x + bw / 2, h - 4);
   });
+  ctx.textAlign = "left";
 }
 
+// 2. Real Core Indices Live Diverging Bars (上证 / 深证 / 创业 / 科创50 / 沪深300)
 function drawPulseSpark() {
   const canvas = $("pulse-spark-canvas");
   if (!canvas || !state.market) return;
   const { ctx, w, h } = setupCanvas(canvas);
   ctx.clearRect(0, 0, w, h);
-  const watch = state.market.watchlist || [];
-  const vals = watch.length ? watch.slice(0, 7).map((q) => q.pct) : [0.4, 1.2, -0.3, 2.1, 0.9, 1.5];
-  const minV = Math.min(...vals) - 0.8, maxV = Math.max(...vals) + 0.8;
-  const xAt = (i) => 8 + (i / Math.max(1, vals.length - 1)) * (w - 16);
-  const yAt = (v) => 12 + ((maxV - v) / Math.max(0.5, maxV - minV)) * (h - 24);
+  const idxs = (state.market.indices || []).slice(0, 5);
+  if (!idxs.length) return;
+  const maxAbs = Math.max(1.2, ...idxs.map((q) => Math.abs(Number(q.pct || 0))));
+  const rowH = h / idxs.length;
+  const barLeft = 46, barRight = w - 44;
+  const midX = (barLeft + barRight) * 0.5;
+  const maxBar = Math.max(8, (barRight - barLeft) * 0.46);
 
-  ctx.strokeStyle = "rgba(226, 232, 240, 0.78)";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  vals.forEach((v, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(v)) : ctx.lineTo(xAt(i), yAt(v))));
-  ctx.stroke();
+  // Center zero axis
+  ctx.strokeStyle = "rgba(255,255,255,0.12)";
+  ctx.beginPath(); ctx.moveTo(midX, 2); ctx.lineTo(midX, h - 2); ctx.stroke();
 
-  vals.forEach((v, i) => {
-    ctx.fillStyle = i === vals.length - 1 ? "#a5b4fc" : "#e2e8f0";
-    ctx.beginPath(); ctx.arc(xAt(i), yAt(v), i === vals.length - 1 ? 3.2 : 2, 0, Math.PI * 2); ctx.fill();
+  idxs.forEach((q, i) => {
+    const pct = Number(q.pct || 0);
+    const cy = i * rowH + rowH * 0.5;
+    const bw = Math.max(2, (Math.abs(pct) / maxAbs) * maxBar);
+    const col = pct >= 0 ? upColor() : dnColor();
+
+    ctx.font = "500 10px Inter, PingFang SC, sans-serif";
+    ctx.fillStyle = "#94a3b8";
+    ctx.textAlign = "left";
+    ctx.fillText((q.name || "").replace("指数", "").slice(0, 4), 2, cy + 3.5);
+
+    ctx.fillStyle = col;
+    ctx.globalAlpha = 0.85;
+    if (pct >= 0) ctx.fillRect(midX + 1, cy - 3.5, bw, 7);
+    else ctx.fillRect(midX - 1 - bw, cy - 3.5, bw, 7);
+    ctx.globalAlpha = 1;
+
+    ctx.font = "600 9.5px JetBrains Mono, monospace";
+    ctx.fillStyle = col;
+    ctx.textAlign = "right";
+    ctx.fillText(fmtPct(pct), w - 1, cy + 3.5);
   });
+  ctx.textAlign = "left";
 }
 
+// 3. Real Breadth Radial Gauge (Honest Up/Down Color Coding)
 function drawHeatGauge() {
   const canvas = $("heat-gauge-canvas");
   if (!canvas || !state.market) return;
@@ -2908,12 +3015,13 @@ function drawHeatGauge() {
   const cx = w * 0.5, cy = h * 0.76, r = Math.min(w * 0.39, h * 0.62);
   const startA = Math.PI * 0.85, endA = Math.PI * 2.15;
   const ticks = 26;
+  const activeCol = frac >= 0.5 ? upColor() : dnColor();
 
   for (let i = 0; i <= ticks; i++) {
     const u = i / ticks;
     const a = startA + u * (endA - startA);
     const active = u <= frac;
-    ctx.strokeStyle = active ? (frac >= 0.5 ? "#a3e635" : "#818cf8") : "rgba(255,255,255,0.11)";
+    ctx.strokeStyle = active ? activeCol : "rgba(255,255,255,0.11)";
     ctx.lineWidth = active ? 2.4 : 1.5;
     ctx.beginPath();
     ctx.moveTo(cx + Math.cos(a) * (r - 8), cy + Math.sin(a) * (r - 8));
@@ -2925,30 +3033,69 @@ function drawHeatGauge() {
   ctx.textAlign = "center";
   ctx.fillText(`${Math.round(frac * 100)}%`, cx, cy - 2);
   ctx.font = "10px Inter, PingFang SC, sans-serif";
-  ctx.fillStyle = "#64748b";
-  ctx.fillText(frac >= 0.5 ? "多头占优" : "偏防守整理", cx, cy + 15);
+  ctx.fillStyle = activeCol;
+  ctx.fillText(frac >= 0.5 ? "上涨家数占优" : "下跌家数占优", cx, cy + 15);
+  ctx.textAlign = "left";
 }
 
-let eqPhase = 0;
+// 4. Real 90-Sector Sorted Diverging Skyline (ZERO fake sin() animation — 100% real hoverable bars!)
+let skylineSorted = [];
+let skylineHoverIdx = -1;
+
 function drawEqSpectrum() {
   const canvas = $("eq-spectrum-canvas");
-  if (!canvas || state.view !== "market") return;
+  if (!canvas || !state.market) return;
+  const secs = state.market.sectors || [];
+  if (!secs.length) return;
+  skylineSorted = [...secs].sort((a, b) => Number(b.pct || 0) - Number(a.pct || 0));
+
   const { ctx, w, h } = setupCanvas(canvas);
   ctx.clearRect(0, 0, w, h);
-  const bars = 52;
-  const step = w / bars;
-  const watch = state.market?.watchlist || [];
-  eqPhase += 0.04;
-  for (let i = 0; i < bars; i++) {
-    const q = watch[i % Math.max(1, watch.length)];
-    const baseSeed = q ? Math.min(1, Math.log10(Math.max(10, (q.amount_wan || 10000) / 1000)) / 3.5) : 0.4;
-    const wave = 0.32 + 0.68 * Math.abs(Math.sin(i * 0.42 + eqPhase * 0.65) * Math.cos(i * 0.17 - eqPhase * 0.3));
-    const bh = Math.max(4, h * (0.22 + 0.72 * baseSeed * wave));
-    ctx.fillStyle = i % 7 === 0 ? "rgba(165, 180, 252, 0.72)" : "rgba(226, 232, 240, 0.24)";
-    ctx.fillRect(i * step + 1, h - bh, Math.max(1.5, step - 2.5), bh);
+  const n = skylineSorted.length;
+  const step = w / n;
+  const midY = h * 0.54;
+  const maxAbs = Math.max(1.5, ...skylineSorted.map((s) => Math.abs(Number(s.pct || 0))));
+
+  // Crisp 0% baseline
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+
+  skylineSorted.forEach((s, i) => {
+    const pct = Number(s.pct || 0);
+    const bh = Math.max(2, (Math.abs(pct) / maxAbs) * (h * 0.44));
+    const isHov = i === skylineHoverIdx;
+    const col = isHov ? "#ffffff" : (pct >= 0 ? upColor() : dnColor());
+    ctx.fillStyle = col;
+    ctx.globalAlpha = isHov ? 1 : 0.78;
+    const x = i * step + 0.6;
+    const bw = Math.max(1.8, step - 1.3);
+    if (pct >= 0) ctx.fillRect(x, midY - bh, bw, bh);
+    else ctx.fillRect(x, midY, bw, bh);
+  });
+  ctx.globalAlpha = 1;
+
+  const upSec = skylineSorted.filter((s) => Number(s.pct || 0) > 0).length;
+  const dnSec = skylineSorted.filter((s) => Number(s.pct || 0) < 0).length;
+  $("skyline-ratio-lbl").textContent = `${upSec} 红 / ${dnSec} 绿`;
+
+  const hi = (skylineHoverIdx >= 0 && skylineHoverIdx < n) ? skylineSorted[skylineHoverIdx] : skylineSorted[0];
+  if (hi) {
+    $("core-vol-total").innerHTML = `${hi.name} <span class="${pctClass(hi.pct)}" style="font-size:18px">${fmtPct(hi.pct)}</span>`;
+    $("core-vol-sub").textContent = `主力 ${hi.net_inflow_yi >= 0 ? "+" : ""}${Number(hi.net_inflow_yi || 0).toFixed(1)}亿 · 成交 ${Number(hi.amount_yi || 0).toFixed(0)}亿`;
   }
 }
-setInterval(() => { if (state.view === "market") drawEqSpectrum(); }, 90);
+
+$("eq-spectrum-canvas").addEventListener("mousemove", (e) => {
+  if (!skylineSorted.length) return;
+  const r = $("eq-spectrum-canvas").getBoundingClientRect();
+  skylineHoverIdx = Math.max(0, Math.min(skylineSorted.length - 1, Math.floor(((e.clientX - r.left) / r.width) * skylineSorted.length)));
+  drawEqSpectrum();
+});
+$("eq-spectrum-canvas").addEventListener("mouseleave", () => { skylineHoverIdx = -1; drawEqSpectrum(); });
+$("eq-spectrum-canvas").addEventListener("click", () => {
+  if (skylineHoverIdx >= 0 && skylineSorted[skylineHoverIdx]) focusSectorByName(skylineSorted[skylineHoverIdx].name);
+});
 
 /* ================================================================
    1. LOAD LIVE MARKET OVERVIEW
@@ -3001,11 +3148,6 @@ async function loadMarket(force = false) {
         </div>
       `).join("");
     }
-
-    // Core watchlist volume sum
-    const volYi = (d.watchlist || []).reduce((acc, q) => acc + Number(q.amount_wan || 0) / 10000, 0);
-    animateValue($("core-vol-total"), volYi, { decimals: 1, prefix: "¥", suffix: "亿" });
-    $("core-vol-sub").textContent = `${(d.watchlist || []).length} 只核心权重合计`;
 
     drawBreadthChart();
     drawPulseSpark();
@@ -3937,6 +4079,15 @@ window.addEventListener("resize", () => {
   if (sp.get("symbol")) state.symbol = sp.get("symbol");
   if (sp.get("strategy")) state.btStrategy = sp.get("strategy").toUpperCase();
   if (sp.get("years")) state.btYears = Number(sp.get("years")) || 5;
+  if (sp.get("city")) {
+    const cm = sp.get("city");
+    if (["inflow", "turnover", "mv", "stock_amt"].includes(cm)) {
+      state.cityMode = cm;
+      document.querySelectorAll(".city-top-controls .city-pill").forEach((el) => {
+        el.classList.toggle("active", el.dataset.mode === cm);
+      });
+    }
+  }
   requestAnimationFrame(updatePillSlider);
   loadMarket(false);
   const initView = sp.get("view") || "market";

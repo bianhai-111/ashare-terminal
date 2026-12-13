@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ashare-terminal"
-version = "0.4.0"
+version = "0.4.1"
 description = "开源免费的 A 股机构级投研终端（Textual + AKShare + 腾讯极速行情 + A 股防画饼回测 + 财报排雷 + 中国宏观 ECO + 公司档案 DES/CN）"
 readme = "README.md"
 license = { text = "MIT" }

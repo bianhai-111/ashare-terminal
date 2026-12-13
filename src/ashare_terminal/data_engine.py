@@ -173,6 +173,26 @@ FLAGSHIP_WATCHLIST: list[str] = [
     "usNVDA.OQ",    # 英伟达
 ]
 
+# 16 iconic A-share mega-caps & liquidity titans for authentic market-cap / volume 3D Capital City mode
+MEGA_CAP_LEADERS: list[tuple[str, str]] = [
+    ("sh601398", "大金融"),   # 工商银行
+    ("sh601288", "大金融"),   # 农业银行
+    ("sh601988", "大金融"),   # 中国银行
+    ("sh600036", "大金融"),   # 招商银行
+    ("sh601318", "大金融"),   # 中国平安
+    ("sz300059", "大金融"),   # 东方财富
+    ("sh600519", "大消费"),   # 贵州茅台
+    ("sz000858", "大消费"),   # 五粮液
+    ("sz000333", "大消费"),   # 美的集团
+    ("sz300750", "新能源"),   # 宁德时代
+    ("sz002594", "新能源"),   # 比亚迪
+    ("sh688981", "硬科技"),   # 中芯国际
+    ("sh688256", "硬科技"),   # 寒武纪
+    ("sh601138", "硬科技"),   # 工业富联
+    ("sh601857", "能源资源"), # 中国石油
+    ("sh601899", "能源资源"), # 紫金矿业
+]
+
 SECTOR_ETFS: list[tuple[str, str]] = [
     ("sh512480", "半导体"),
     ("sh515980", "人工智能"),
@@ -247,6 +267,8 @@ class MarketSnapshot:
     updated_at: str
     source: str
     notes: list[str] = field(default_factory=list)
+    megacaps: list[Quote] = field(default_factory=list)
+    megacap_groups: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -910,7 +932,8 @@ class MarketDataEngine:
 
     # ── 4. Market Overview Bundle ─────────────────────────────────────────────
     def get_market_snapshot(self, force: bool = False) -> MarketSnapshot:
-        all_codes = [c for c, _ in CORE_INDICES] + FLAGSHIP_WATCHLIST
+        mega_codes = [c for c, _ in MEGA_CAP_LEADERS]
+        all_codes = list(dict.fromkeys([c for c, _ in CORE_INDICES] + FLAGSHIP_WATCHLIST + mega_codes))
         quotes = self.get_quotes(all_codes, force=force)
         q_map = {q.tx_code: q for q in quotes}
 
@@ -923,6 +946,8 @@ class MarketDataEngine:
                 indices.append(q)
 
         watchlist = [q_map[c] for c in FLAGSHIP_WATCHLIST if c in q_map]
+        megacaps = [q_map[c] for c in mega_codes if c in q_map]
+        megacap_groups = {c: grp for c, grp in MEGA_CAP_LEADERS}
         sectors, up_total, down_total, sec_src = self.get_sectors(force=force)
         tz_bj = dt.timezone(dt.timedelta(hours=8))
         now_s = dt.datetime.now(tz_bj).strftime("%Y-%m-%d %H:%M:%S")
@@ -934,6 +959,8 @@ class MarketDataEngine:
             down_total=down_total,
             updated_at=now_s,
             source=f"{indices[0].source if indices else '离线'} + {sec_src}",
+            megacaps=megacaps,
+            megacap_groups=megacap_groups,
         )
 
     # ── 5. Company Profile (DES · CNInfo Official 26 Fields) ──────────────────
