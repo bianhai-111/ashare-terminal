@@ -1,10 +1,10 @@
-"""Multi-source zero-key A-Share / BSE / HK / US market data engine (v0.2.0).
+"""Multi-source zero-key A-Share / BSE / HK / US market data engine (v0.4.1).
 
 Key reliability & authenticity guarantees:
 - Universal fuzzy search across 5,300+ A-shares, ETFs, BSE, HK, and US stocks via Tencent Smartbox.
 - Exchange-calibrated daily limit rules (±5% ST, ±10% mainboard, ±20% ChiNext/STAR/double-innovation ETF, ±30% BSE 920xxx).
 - Zero fabricated fallback K-lines: invalid codes fail honestly with a clear error message.
-- Automatic multi-source K-line routing (Tencent fqkline -> Sina AKShare fallback for BSE/edge A-shares).
+- Genuine multiplicative dividend/split-reinvested adjustment (`hfq_ratio`) derived from raw + hfq corporate-action deltas (preserves exact daily returns and real limit-up/limit-down triggers with zero negative prices).
 - Zero-key China Macro (CPI / PMI / GDP / LPR / CN vs US 10Y Treasury yields), CNInfo DES profiles, and stock-specific CN news.
 """
 
@@ -14,10 +14,27 @@ import datetime as dt
 import math
 import os
 import re
+import threading
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
+
+# Guard py_mini_racer (V8) inside AKShare THS calls against concurrent thread init SIGTRAP
+_THS_V8_LOCK = threading.Lock()
+_INFLIGHT_GUARD = threading.Lock()
+_INFLIGHT_LOCKS: dict[str, threading.Lock] = {}
+
+
+def _key_lock(key: str) -> threading.Lock:
+    with _INFLIGHT_GUARD:
+        if len(_INFLIGHT_LOCKS) > 512:
+            _INFLIGHT_LOCKS.clear()
+        lk = _INFLIGHT_LOCKS.get(key)
+        if lk is None:
+            lk = threading.Lock()
+            _INFLIGHT_LOCKS[key] = lk
+        return lk
 
 # Silence tqdm progress bars inside Textual TUI
 os.environ.setdefault("TQDM_DISABLE", "1")
@@ -352,8 +369,12 @@ def normalize_symbol(raw: str) -> InstrumentMeta:
     # Pure 6-digit A-share / ETF / BSE / Index
     if re.fullmatch(r"\d{6}", cleaned):
         code = cleaned
+        # Known Shanghai / CSI 000xxx flagship indices (keep 000001 -> SZ Ping An Bank; SSE index is sh000001 / 上证)
+        sh_indices = {"000300", "000905", "000688", "000852", "000016", "000906", "000985", "000010", "000009"}
         # BSE (北交所): 920xxx (2025+ unified code), 8xxxxx, 4xxxxx
-        if code.startswith(("920", "8", "4")):
+        if code in sh_indices:
+            market = "SH"
+        elif code.startswith(("920", "8", "4")):
             market = "BJ"
         elif code.startswith(("6", "5", "900")):
             market = "SH"
@@ -398,14 +419,16 @@ def normalize_symbol(raw: str) -> InstrumentMeta:
 
 def _build_ashare_meta(raw: str, market: str, code: str) -> InstrumentMeta:
     is_etf = (
-        (market == "SH" and code.startswith(("51", "56", "58", "589")))
+        (market == "SH" and code.startswith(("51", "520", "56", "58", "589", "501", "502", "505", "506")))
         or (market == "SZ" and code.startswith(("15", "16")))
     )
     is_index = (
         (market == "SH" and code.startswith("000"))
         or (market == "SZ" and code.startswith("399"))
     )
-    if market == "BJ":
+    if is_index:
+        limit_pct = 0.0
+    elif market == "BJ":
         limit_pct = 0.30
     elif (
         code.startswith(("300", "301", "688", "689"))
@@ -417,10 +440,10 @@ def _build_ashare_meta(raw: str, market: str, code: str) -> InstrumentMeta:
         limit_pct = 0.10
 
     stamp_tax = 0.0 if (is_etf or is_index) else 0.0005
-    # Cross-border (513xxx/159941/159605) & Gold/Commodity (518xxx/159934) ETFs trade T+0 in A-shares!
+    # Cross-border (513xxx/520xxx/159941/159605/159920) & Gold/Commodity (518xxx/159934/159937) ETFs trade T+0 in A-shares!
     is_t0_etf = is_etf and (
-        code.startswith(("513", "518"))
-        or code in {"159941", "159605", "159920", "159934", "159937", "159812"}
+        code.startswith(("513", "518", "520"))
+        or code in {"159941", "159605", "159920", "159934", "159937", "159812", "159632", "159659", "159509"}
     )
     return InstrumentMeta(
         raw_input=raw,
@@ -475,13 +498,16 @@ def _opt_float(val: Any) -> float | None:
 
 
 def market_trading_status(now: dt.datetime | None = None) -> tuple[str, bool]:
-    """Return Beijing time A-share trading session status."""
+    """Return Beijing time A-share trading session status (weekends + fixed statutory holidays)."""
     tz_bj = dt.timezone(dt.timedelta(hours=8))
     now_bj = (now or dt.datetime.now(tz_bj)).astimezone(tz_bj)
     wd = now_bj.weekday()
-    hhmm = now_bj.hour * 100 + now_bj.minute
+    mmdd = (now_bj.month, now_bj.day)
     if wd >= 5:
         return "休市(周末)", False
+    if mmdd == (1, 1) or (now_bj.month == 5 and 1 <= now_bj.day <= 3) or (now_bj.month == 10 and 1 <= now_bj.day <= 7):
+        return "休市(节假日)", False
+    hhmm = now_bj.hour * 100 + now_bj.minute
     if 915 <= hhmm < 930:
         return "集合竞价", True
     if 930 <= hhmm <= 1130:
@@ -625,12 +651,22 @@ class MarketDataEngine:
 
     def _parse_tencent_quotes(self, raw_text: str, requested: list[str]) -> list[Quote]:
         quotes: list[Quote] = []
+        # Map returned Tencent key (e.g. usNVDA / sh600519) back to caller's canonical tx_code cleanly — NEVER positional!
+        req_lookup: dict[str, str] = {}
+        for rc in requested:
+            req_lookup[rc] = rc
+            req_lookup[rc.lower()] = rc
+            if rc.startswith("us") and "." in rc:
+                base = rc.split(".")[0]
+                req_lookup[base] = rc
+                req_lookup[base.lower()] = rc
+
         lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
-        for idx, line in enumerate(lines):
+        for line in lines:
             match = re.match(r'^v_([^=]+)="([^"]*)";?$', line)
             if not match:
                 continue
-            tx_code = match.group(1)
+            raw_key = match.group(1)
             body = match.group(2)
             parts = body.split("~")
             if len(parts) < 35:
@@ -648,8 +684,7 @@ class MarketDataEngine:
             low = _safe_float(parts[34], price)
             vol = _safe_float(parts[36] if len(parts) > 36 else 0.0)
             raw_amt = _safe_float(parts[37] if len(parts) > 37 else 0.0)
-            if idx < len(requested):
-                tx_code = requested[idx]
+            tx_code = req_lookup.get(raw_key) or req_lookup.get(raw_key.lower()) or raw_key
             if tx_code.startswith(("r_hk", "hk", "us")):
                 amt_wan = raw_amt / 10000.0
                 pe_ttm = _opt_float(parts[39] if len(parts) > 39 else None)
@@ -690,6 +725,74 @@ class MarketDataEngine:
             )
         return quotes
 
+    @staticmethod
+    def _build_multiplicative_adjusted(raw_df: pd.DataFrame, hfq_df: pd.DataFrame) -> pd.DataFrame:
+        """Reconstruct 100% genuine multiplicative total-return OHLC from unadjusted `day` + Tencent `hfqday`.
+
+        Tencent's `hfq` adds cumulative cash dividends linearly, which compresses daily returns and masks real
+        ±10%/±20% limit-ups on high-dividend A-shares (e.g. Banks/Moutai). Here we extract each corporate-action
+        ex-right reference price directly from the piecewise-linear (raw, hfq) delta and chain exact daily
+        total-return multipliers `cumprod(raw_close[t] / prev_ref[t])` scaled to the latest unadjusted close:
+        - Preserves 100.00% exact daily returns & real limit-up/limit-down gaps on non-event days;
+        - Reinvests cash dividends & bonus splits multiplicatively with zero negative historical prices!
+        """
+        import numpy as np
+
+        m = raw_df.merge(hfq_df, on="date", suffixes=("_r", "_h")).sort_values("date").reset_index(drop=True)
+        if len(m) < 2:
+            return raw_df.copy()
+
+        hl_r = (m["high_r"] - m["low_r"]).to_numpy(dtype=float)
+        hl_h = (m["high_h"] - m["low_h"]).to_numpy(dtype=float)
+        co_r = np.abs((m["close_r"] - m["open_r"]).to_numpy(dtype=float))
+        co_h = np.abs((m["close_h"] - m["open_h"]).to_numpy(dtype=float))
+
+        # Exact same-day split multiplier S_i whenever intraday price spread > 0.02 (never smears across split boundary!)
+        s_day = np.where(hl_r > 0.02, hl_h / np.where(hl_r > 0.02, hl_r, 1.0), np.nan)
+        s_day = np.where(np.isnan(s_day) & (co_r > 0.02), co_h / np.where(co_r > 0.02, co_r, 1.0), s_day)
+        s_series = pd.Series(s_day)
+        s_filled = s_series.bfill().ffill().fillna(1.0).to_numpy(dtype=float)
+
+        n = len(m)
+        c_r = m["close_r"].to_numpy(dtype=float)
+        o_r = m["open_r"].to_numpy(dtype=float)
+        h_r = m["high_r"].to_numpy(dtype=float)
+        l_r = m["low_r"].to_numpy(dtype=float)
+        c_h = m["close_h"].to_numpy(dtype=float)
+
+        mult = np.ones(n, dtype=float)
+        for i in range(1, n):
+            # Prefer exact same-day split slope s_day[i] to avoid smearing pre/post split regimes
+            si = float(s_day[i]) if not math.isnan(s_day[i]) and s_day[i] > 0 else float(s_filled[i])
+            if si <= 0:
+                si = 1.0
+            implied_ref = c_r[i] - (c_h[i] - c_h[i - 1]) / si
+            diff_rel = abs(implied_ref - c_r[i - 1]) / max(c_r[i - 1], 1e-6)
+            if diff_rel > 0.006 and 0.1 * c_r[i - 1] < implied_ref < 1.5 * c_r[i - 1]:
+                prev_ref = implied_ref
+            else:
+                prev_ref = c_r[i - 1]
+            mult[i] = c_r[i] / prev_ref if prev_ref > 0 else 1.0
+
+        cum = np.cumprod(mult)
+        scale = c_r[-1] / cum[-1] if cum[-1] > 0 else 1.0
+        adj_c = cum * scale
+        safe_cr = np.where(c_r > 0, c_r, 1.0)
+        adj_o = adj_c * (o_r / safe_cr)
+        adj_h = adj_c * (h_r / safe_cr)
+        adj_l = adj_c * (l_r / safe_cr)
+
+        return pd.DataFrame(
+            {
+                "date": m["date"].astype(str),
+                "open": np.round(adj_o, 4),
+                "close": np.round(adj_c, 4),
+                "high": np.round(adj_h, 4),
+                "low": np.round(adj_l, 4),
+                "volume": m["volume_r"].astype(float),
+            }
+        )
+
     # ── 2. Multi-Year Daily K-Lines (Up to 10 Years · Multi-Source · Zero Fake) ─
     def get_kline(
         self,
@@ -698,19 +801,20 @@ class MarketDataEngine:
         force: bool = False,
         adjust: str = "qfq",
     ) -> tuple[pd.DataFrame, str]:
-        """Fetch genuine daily OHLCV DataFrame. Never fabricates fake bars.
+        """Fetch genuine daily OHLCV DataFrame trimmed strictly to `years`. Never fabricates fake bars.
 
         adjust:
           - "qfq": standard forward-adjusted (best for short-term GP chart viewing)
-          - "hfq_ratio": multiplicative forward-adjusted derived from hfq (后复权等比缩放至现价).
-                         Eliminates negative historical prices on high-dividend A-shares (e.g. Moutai/Banks)
-                         over 5-10Y backtests while keeping today's price equal to real RMB price!
+          - "hfq_ratio": genuine multiplicative dividend/split-reinvested forward-adjusted series
+                         (preserves exact daily returns & exchange limit-up/down gaps with zero negative prices!).
         """
+        years = max(1, min(10, int(years)))
         meta = self.resolve_symbol(symbol)
         tx = meta.tx_code
         kline_code = tx[2:] if tx.startswith("r_hk") else tx
-        req_adj = "hfq" if (adjust == "hfq_ratio" and meta.market in {"SH", "SZ", "BJ"} and not meta.is_index) else "qfq"
-        cache_key = f"kline:v3:{kline_code}:{years}y:{adjust}"
+        cutoff = (dt.date.today() - dt.timedelta(days=int(years * 366))).isoformat()
+        use_true_mult = adjust == "hfq_ratio" and meta.market in {"SH", "SZ", "BJ"} and not meta.is_index
+        cache_key = f"kline:v5:{kline_code}:{years}y:{adjust}"
 
         if not force:
             cached, _ = self.cache.get(cache_key)
@@ -719,6 +823,25 @@ class MarketDataEngine:
                 if not df.empty:
                     return df, "本地缓存"
 
+        with _key_lock(cache_key):
+            if not force:
+                cached, _ = self.cache.get(cache_key)
+                if cached:
+                    df = pd.DataFrame(cached)
+                    if not df.empty:
+                        return df, "本地缓存"
+            return self._fetch_kline_uncached(meta, kline_code, years, adjust, cutoff, use_true_mult, cache_key)
+
+    def _fetch_kline_uncached(
+        self,
+        meta: InstrumentMeta,
+        kline_code: str,
+        years: int,
+        adjust: str,
+        cutoff: str,
+        use_true_mult: bool,
+        cache_key: str,
+    ) -> tuple[pd.DataFrame, str]:
         candidates = [kline_code]
         if meta.market == "US" and "." not in kline_code and not meta.is_index:
             candidates = [f"{kline_code}.OQ", f"{kline_code}.N", kline_code]
@@ -734,30 +857,59 @@ class MarketDataEngine:
                 df = sina_us
                 src = "新浪美股复权"
 
+        if df.empty and use_true_mult:
+            for cand in candidates:
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    fut_raw = pool.submit(self._fetch_tencent_kline, cand, years, "", True)
+                    fut_hfq = pool.submit(self._fetch_tencent_kline, cand, years, "hfq", True)
+                    raw_df = fut_raw.result()
+                    hfq_df = fut_hfq.result()
+                if len(raw_df) >= 20 and len(hfq_df) >= 20:
+                    df = self._build_multiplicative_adjusted(raw_df, hfq_df)
+                    src = "腾讯真等比复权"
+                    break
+                if len(raw_df) >= 20:
+                    # ETFs / newly listed stocks without corporate actions: unadjusted == multiplicative adjusted
+                    qfq_df = self._fetch_tencent_kline(cand, years, "qfq", False)
+                    if len(qfq_df) >= 20 and float(qfq_df["low"].min()) > 0:
+                        df = qfq_df
+                        src = "腾讯前复权"
+                    else:
+                        df = raw_df
+                        src = "腾讯不复权"
+                    break
+
         if df.empty:
             for cand in candidates:
-                df = self._fetch_tencent_kline(cand, years=years, adjust=req_adj)
+                df = self._fetch_tencent_kline(cand, years=years, adjust="qfq", strict_adjust=False)
                 if len(df) >= 20:
-                    src = "腾讯等比复权" if adjust == "hfq_ratio" and req_adj == "hfq" else "腾讯前复权"
+                    src = "腾讯前复权"
                     break
 
         if len(df) < 20 and not meta.is_index:
-            sina_df = self._fetch_sina_kline(meta, years=years, adjust=req_adj)
+            sina_adj = "hfq" if use_true_mult else "qfq"
+            sina_df = self._fetch_sina_kline(meta, years=years, adjust=sina_adj)
             if len(sina_df) >= 10:
                 df = sina_df
-                src = "新浪等比复权" if adjust == "hfq_ratio" and req_adj == "hfq" else "新浪前复权"
+                if use_true_mult:
+                    quotes = self.get_quotes([meta.tx_code], force=False)
+                    if quotes and quotes[0].price > 0 and float(df.iloc[-1]["close"]) > 0:
+                        scale = quotes[0].price / float(df.iloc[-1]["close"])
+                        for col in ("open", "close", "high", "low"):
+                            df[col] = (df[col].astype(float) * scale).round(4)
+                    src = "新浪等比复权"
+                else:
+                    src = "新浪前复权"
 
         if not df.empty:
-            # Strict positive-OHLC hygiene (blocks subtractive qfq <= 0 artifacts!)
-            df = df[(df["open"] > 0) & (df["close"] > 0) & (df["high"] > 0) & (df["low"] > 0)].reset_index(drop=True)
-
-            # Multiplicative rescale: map hfq curve to latest unadjusted market price so 100-share lots are real RMB!
-            if adjust == "hfq_ratio" and req_adj == "hfq" and not df.empty:
-                quotes = self.get_quotes([meta.tx_code], force=False)
-                if quotes and quotes[0].price > 0 and float(df.iloc[-1]["close"]) > 0:
-                    scale = quotes[0].price / float(df.iloc[-1]["close"])
-                    for col in ("open", "close", "high", "low"):
-                        df[col] = (df[col].astype(float) * scale).round(4)
+            # Strict positive-OHLC hygiene & exact timeframe cutoff!
+            df = df[
+                (df["open"] > 0)
+                & (df["close"] > 0)
+                & (df["high"] > 0)
+                & (df["low"] > 0)
+                & (df["date"].astype(str) >= cutoff)
+            ].sort_values("date").reset_index(drop=True)
 
             if not df.empty:
                 self.cache.set(cache_key, df.to_dict(orient="records"), ttl=6 * 3600.0)
@@ -769,13 +921,20 @@ class MarketDataEngine:
 
         return pd.DataFrame(columns=["date", "open", "close", "high", "low", "volume"]), "未找到历史K线"
 
-    def _fetch_tencent_kline(self, kline_code: str, years: int, adjust: str = "qfq") -> pd.DataFrame:
+    def _fetch_tencent_kline(
+        self,
+        kline_code: str,
+        years: int,
+        adjust: str = "qfq",
+        strict_adjust: bool = False,
+    ) -> pd.DataFrame:
         all_rows: dict[str, list[Any]] = {}
         endpoints = (
             "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get",
             "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get",
         )
         today = dt.date.today()
+        cutoff = (today - dt.timedelta(days=int(years * 366))).isoformat()
         windows: list[tuple[str, str]] = []
         cursor_end = today
         chunks = max(1, min(5, math.ceil(years / 2.4)))
@@ -787,12 +946,17 @@ class MarketDataEngine:
                 windows.append((cursor_start.isoformat(), cursor_end.isoformat()))
             cursor_end = cursor_start - dt.timedelta(days=1)
 
-        day_key = f"{adjust}day"
+        day_key = f"{adjust}day" if adjust else "day"
         for base_url in endpoints:
             all_rows.clear()
             waf_hit = False
             for start_s, end_s in reversed(windows):
-                param = f"{kline_code},day,{start_s},{end_s},800,{adjust}" if (start_s and end_s) else f"{kline_code},day,,,800,{adjust}"
+                adj_tok = adjust if adjust else ""
+                # Tencent newfqkline strictly requires the 6th field (trailing comma for raw `day`)!
+                if start_s and end_s:
+                    param = f"{kline_code},day,{start_s},{end_s},800,{adj_tok}"
+                else:
+                    param = f"{kline_code},day,,,800,{adj_tok}"
                 try:
                     resp = httpx.get(
                         f"{base_url}?param={param}",
@@ -806,10 +970,15 @@ class MarketDataEngine:
                     node = data.get(kline_code) or (next(iter(data.values())) if isinstance(data, dict) and data else {})
                     if not isinstance(node, dict):
                         continue
-                    rows = node.get(day_key) or node.get("qfqday") or node.get("day") or []
+                    if strict_adjust:
+                        rows = node.get(day_key) or []
+                    else:
+                        rows = node.get(day_key) or node.get("qfqday") or node.get("day") or []
                     for row in rows:
                         if len(row) >= 6:
                             date_str = str(row[0])
+                            if date_str < cutoff:
+                                continue
                             all_rows[date_str] = [
                                 date_str,
                                 _safe_float(row[1]),
@@ -877,8 +1046,14 @@ class MarketDataEngine:
                 return items, cached["up"], cached["down"], cached["source"]
 
         try:
-            ak = _import_akshare()
-            df = ak.stock_board_industry_summary_ths()
+            with _THS_V8_LOCK:
+                if not force:
+                    cached, _ = self.cache.get(cache_key)
+                    if cached:
+                        items = [SectorItem(**x) for x in cached["items"]]
+                        return items, cached["up"], cached["down"], cached["source"]
+                ak = _import_akshare()
+                df = ak.stock_board_industry_summary_ths()
             if df is not None and not df.empty:
                 items: list[SectorItem] = []
                 up_sum = 0
@@ -919,7 +1094,7 @@ class MarketDataEngine:
             SectorItem(
                 name=label_map.get(q.tx_code, q.name),
                 pct=q.pct,
-                net_inflow_yi=round(q.amount_wan / 10000.0, 2),
+                net_inflow_yi=0.0,  # Honest N/A: never substitute total turnover for net inflow!
                 amount_yi=round(q.amount_wan / 10000.0, 2),
                 code=q.code,
             )
@@ -928,7 +1103,7 @@ class MarketDataEngine:
         items.sort(key=lambda x: x.pct, reverse=True)
         up_etf = sum(1 for x in items if x.pct > 0)
         dn_etf = sum(1 for x in items if x.pct < 0)
-        return items, up_etf, dn_etf, "行业ETF快览"
+        return items, up_etf, dn_etf, "行业ETF快览(无主力净流入)"
 
     # ── 4. Market Overview Bundle ─────────────────────────────────────────────
     def get_market_snapshot(self, force: bool = False) -> MarketSnapshot:
@@ -1225,7 +1400,7 @@ class MarketDataEngine:
 
     # ── 9. Dragon-Tiger Board (LHB) ───────────────────────────────────────────
     def get_lhb(self, limit: int = 25, force: bool = False) -> tuple[list[dict[str, Any]], str]:
-        cache_key = "lhb:em:v1"
+        cache_key = "lhb:em:v2"
         if not force:
             cached, _ = self.cache.get(cache_key)
             if cached:
@@ -1248,6 +1423,11 @@ class MarketDataEngine:
                     if key in seen:
                         continue
                     seen.add(key)
+                    raw_reason = str(r.get("上榜原因", "") or "").strip()
+                    if not raw_reason:
+                        # Strip any predictive win-rate phrases from Eastmoney 解读 to stay strictly compliant
+                        fallback_desc = str(r.get("解读", "") or "").strip()
+                        raw_reason = re.sub(r"[，,\s]*成功率[0-9.]+%?", "", fallback_desc).strip() or "交易所龙虎榜异动"
                     rows.append(
                         {
                             "date": str(r.get("上榜日", "")),
@@ -1256,7 +1436,7 @@ class MarketDataEngine:
                             "close": _safe_float(r.get("收盘价", 0.0)),
                             "pct": _safe_float(r.get("涨跌幅", 0.0)),
                             "net_buy_wan": round(_safe_float(r.get("龙虎榜净买额", 0.0)) / 1e4, 1),
-                            "reason": str(r.get("解读", "") or r.get("上榜原因", "")),
+                            "reason": raw_reason,
                         }
                     )
                     if len(rows) >= 40:

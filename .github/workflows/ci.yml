@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-hygiene:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up Node.js (for inline JS syntax verification)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run pytest suite
+        run: pytest -v
+
+      - name: Verify zero innerHTML & inline JS syntax
+        run: |
+          python - << 'PY'
+          import re, subprocess, tempfile
+          from pathlib import Path
+
+          html = Path("src/ashare_terminal/web_ui/index.html").read_text(encoding="utf-8")
+          # Ensure no code assignment to .innerHTML exists
+          assert not re.search(r"\.\s*innerHTML\s*[\+=]", html), "Found forbidden .innerHTML assignment!"
+          scripts = re.findall(r"<script>\s*([\s\S]*?)</script>", html)
+          assert scripts, "No inline <script> found"
+          with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
+              f.write(scripts[-1])
+              tmp_js = f.name
+          subprocess.run(["node", "--check", tmp_js], check=True)
+          print("Inline JS syntax & zero-innerHTML check PASSED")
+          PY

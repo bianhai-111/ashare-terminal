@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import tempfile
 import time
 from collections import Counter
 from pathlib import Path
@@ -143,7 +144,8 @@ assert len(UNIVERSE_100) == 100, f"Expected 100 securities, got {len(UNIVERSE_10
 
 def main() -> None:
     t_start = time.time()
-    cache = LocalCache(db_path=Path("/tmp/ashare_stress_100.db"))
+    tmp_dir = Path(tempfile.gettempdir())
+    cache = LocalCache(db_path=tmp_dir / "ashare_stress_100.db")
     cache.clear()
     eng = MarketDataEngine(cache=cache, timeout=8.0)
 
@@ -248,8 +250,9 @@ def main() -> None:
         "issues": issues,
         "results": results,
     }
-    out_path = Path("/tmp/ashare_stress_100_report.json")
+    out_path = tmp_dir / "ashare_stress_100_report.json"
     out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    cache.close()
 
     print("\n================ 100-STOCK STRESS TEST SUMMARY ================")
     print(f"Elapsed: {elapsed:.1f}s | Stats: {dict(stats)}")

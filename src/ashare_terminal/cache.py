@@ -11,7 +11,7 @@ from typing import Any
 
 
 class LocalCache:
-    """Thread-safe SQLite key-value cache with per-entry TTL."""
+    """Thread-safe SQLite key-value cache with reusable WAL connection and TTL pruning."""
 
     def __init__(self, db_path: Path | None = None) -> None:
         if db_path is None:
@@ -22,16 +22,16 @@ class LocalCache:
             db_path.parent.mkdir(parents=True, exist_ok=True)
         self.db_path = db_path
         self._lock = threading.Lock()
+        self._writes = 0
+        self._conn = sqlite3.connect(str(self.db_path), timeout=5.0, check_same_thread=False)
         self._init_db()
 
-    def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self.db_path), timeout=5.0)
-        conn.execute("PRAGMA journal_mode=WAL;")
-        return conn
-
     def _init_db(self) -> None:
-        with self._lock, self._connect() as conn:
-            conn.execute(
+        with self._lock:
+            self._conn.execute("PRAGMA journal_mode=WAL;")
+            self._conn.execute("PRAGMA synchronous=NORMAL;")
+            self._conn.execute("PRAGMA busy_timeout=5000;")
+            self._conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS kv_cache (
                     key TEXT PRIMARY KEY,
@@ -41,13 +41,13 @@ class LocalCache:
                 )
                 """
             )
-            conn.commit()
+            self._conn.commit()
 
     def get(self, key: str, allow_stale: bool = False) -> tuple[Any | None, bool]:
         """Return (value, is_stale). Returns (None, False) on cache miss."""
         now = time.time()
-        with self._lock, self._connect() as conn:
-            row = conn.execute(
+        with self._lock:
+            row = self._conn.execute(
                 "SELECT payload, updated_at, ttl FROM kv_cache WHERE key = ?",
                 (key,),
             ).fetchone()
@@ -66,8 +66,8 @@ class LocalCache:
         """Persist JSON-serializable payload with TTL in seconds."""
         now = time.time()
         payload = json.dumps(value, ensure_ascii=False)
-        with self._lock, self._connect() as conn:
-            conn.execute(
+        with self._lock:
+            self._conn.execute(
                 """
                 INSERT INTO kv_cache (key, payload, updated_at, ttl)
                 VALUES (?, ?, ?, ?)
@@ -78,9 +78,29 @@ class LocalCache:
                 """,
                 (key, payload, now, ttl),
             )
-            conn.commit()
+            self._writes += 1
+            # Prune entries stale for >7 days periodically to prevent unbounded DB growth
+            if self._writes % 200 == 0:
+                self._conn.execute(
+                    "DELETE FROM kv_cache WHERE (updated_at + ttl) < ?",
+                    (now - 7 * 86400.0,),
+                )
+            self._conn.commit()
 
     def clear(self) -> None:
-        with self._lock, self._connect() as conn:
-            conn.execute("DELETE FROM kv_cache")
-            conn.commit()
+        with self._lock:
+            self._conn.execute("DELETE FROM kv_cache")
+            self._conn.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            try:
+                self._conn.close()
+            except Exception:
+                pass
+
+    def __del__(self) -> None:
+        try:
+            self._conn.close()
+        except Exception:
+            pass

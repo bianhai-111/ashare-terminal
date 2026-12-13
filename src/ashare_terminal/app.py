@@ -1,4 +1,4 @@
-"""AShare Terminal v0.2.0 — Textual Institutional A-Share Research, Anti-Hype Backtest & Macro TUI."""
+"""AShare Terminal v0.4.1 — Textual Institutional A-Share Research, Anti-Hype Backtest & Macro TUI."""
 
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ from .data_engine import (
     Quote,
     SymbolNotFoundError,
     market_trading_status,
+    normalize_symbol,
 )
 from .fin_audit import FinancialAuditReport, audit_financials, run_ai_financial_brief
 
@@ -121,10 +122,11 @@ def _parse_bt_args(args: list[str], default_symbol: str) -> tuple[str, dict[str,
 
 
 class AShareTerminalApp(App[None]):
-    """Open-source A-Share institutional terminal built with Textual + AKShare (v0.2.0)."""
+    """Open-source A-Share institutional terminal built with Textual + AKShare (v0.4.1)."""
 
     CSS_PATH = "styles.tcss"
     TITLE = "ASHARE TERMINAL"
+    AUTO_FOCUS = None
 
     BINDINGS = [
         Binding("f1", "switch_view('market')", "全景", show=False),
@@ -135,6 +137,7 @@ class AShareTerminalApp(App[None]):
         Binding("f6", "switch_view('eco')", "中国宏观", show=False),
         Binding("f7", "switch_view('lhb')", "龙虎电报", show=False),
         Binding("slash", "focus_cmd", "命令", show=False),
+        Binding("escape", "blur_cmd", "退出输入", show=False),
         Binding("r", "refresh_current", "刷新", show=False),
         Binding("t", "toggle_colors", "切换红涨/绿涨", show=False),
         Binding("q", "quit", "退出", show=False),
@@ -293,6 +296,8 @@ class AShareTerminalApp(App[None]):
         self.set_interval(60.0, self._auto_refresh_tick)
         self._update_clock_bar()
         self.action_switch_view(self.initial_view, auto_load=True)
+        # Keep initial focus off #cmd-input so single-key shortcuts (q/t/r/slash) work immediately!
+        self.set_focus(None)
 
     def _init_tables(self) -> None:
         self.query_one("#indices-table", DataTable).add_columns("代码", "指数名称", "最新点位", "涨跌幅", "涨跌额")
@@ -336,6 +341,9 @@ class AShareTerminalApp(App[None]):
     def action_focus_cmd(self) -> None:
         self.query_one("#cmd-input", Input).focus()
 
+    def action_blur_cmd(self) -> None:
+        self.set_focus(None)
+
     def action_toggle_colors(self) -> None:
         self.cn_color_mode = not self.cn_color_mode
         self.query_one("#btn-theme", Button).label = "🎨 红涨(T)" if self.cn_color_mode else "🎨 绿涨(T)"
@@ -368,9 +376,13 @@ class AShareTerminalApp(App[None]):
                 self._load_lhb_news()
 
     def _prefer_stock_symbol(self, sym: str) -> str:
-        # If user is currently viewing an ETF (e.g. default 510300) and clicks F4/F5, default to 600519 cleanly
-        if sym in {"510300", "sh510300", "510500", "sh510500", "159915", "sz159915"}:
-            return "600519"
+        # If user is currently viewing an ETF or Index and clicks F4/F5, default cleanly to 600519
+        try:
+            meta = normalize_symbol(sym)
+            if meta.is_etf or meta.is_index or meta.market not in {"SH", "SZ", "BJ"}:
+                return "600519"
+        except Exception:
+            pass
         return sym
 
     def action_refresh_current(self, force: bool = True) -> None:
@@ -671,7 +683,7 @@ class AShareTerminalApp(App[None]):
                 Text(f"-{m.max_drawdown_pct:.1f}%", style="#38BDF8"),
                 f"{m.sharpe:.2f}",
                 f"{m.trades}笔/{m.win_rate_pct:.0f}%",
-                f"¥{m.total_fees_yuan:,.0f}",
+                f"{res.currency_symbol}{m.total_fees_yuan:,.0f}",
                 format_pct(m.oos_return_pct, self.cn_color_mode),
                 f"买{m.blocked_buys}/卖{m.blocked_sells}",
             )

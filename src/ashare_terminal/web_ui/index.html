@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ASHARE OS — 3D 资金城 × 高奢 AI 量化审计终端</title>
+<link rel="icon" href="/favicon.ico" type="image/svg+xml" />
 <style>
 :root {
   --void: #04060a;
@@ -50,8 +51,8 @@ html, body {
   font-family: var(--sans);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
-  selection-background-color: rgba(122, 184, 255, 0.28);
 }
+::selection { background: rgba(122, 184, 255, 0.28); color: #fff; }
 
 /* ── Shakuro Volumetric Spotlight Backdrop ── */
 #ambient-beam-canvas {
@@ -488,6 +489,10 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+}
+.city-layout > *, .shakuro-split > *, .audit-top-grid > *, .macro-split > *, .relay-bottom-row > *, .shakuro-mid-row > * {
+  min-width: 0;
 }
 .meta-pills-row {
   display: flex;
@@ -667,13 +672,15 @@ html, body {
   border-color: rgba(165, 180, 252, 0.45);
   background: rgba(30, 34, 58, 0.85);
 }
-.city-pill .live-dot {
+.city-pill.active::before {
+  content: "";
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #a5b4fc;
   box-shadow: 0 0 10px #818cf8;
   animation: pulseDot 2s infinite;
+  flex-shrink: 0;
 }
 /* Floating Bottom-Left Zoom Controls (exact Relay!) */
 .city-zoom-controls {
@@ -1273,10 +1280,60 @@ html, body {
   color: var(--text-3);
 }
 
+@media (max-width: 1220px) {
+  .top-header {
+    height: auto;
+    min-height: 54px;
+    padding: 8px 16px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .cmd-trigger { min-width: 170px; }
+}
 @media (max-width: 1160px) {
-  .city-layout, .shakuro-split, .audit-top-grid, .macro-split { grid-template-columns: 1fr; }
-  .shakuro-kpi-bar { grid-template-columns: repeat(2, 1fr); }
-  .kpi-4, .kpi-5 { grid-template-columns: repeat(2, 1fr); }
+  .stage { padding: 10px; }
+  .city-layout, .shakuro-split, .audit-top-grid, .macro-split { grid-template-columns: minmax(0, 1fr); }
+  .shakuro-main { border-right: none; border-bottom: 1px solid var(--hairline); }
+  .shakuro-mid-row, .relay-bottom-row { grid-template-columns: minmax(0, 1fr); }
+  .shakuro-kpi-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-4, .kpi-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .city-stage { min-height: 410px; }
+}
+@media (max-width: 720px) {
+  .stage { padding: 0; }
+  .app-frame { border-radius: 0; border: none; flex-direction: column; min-height: 100vh; }
+  .icon-rail {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 6px 8px;
+    border-right: none;
+    border-bottom: 1px solid var(--hairline);
+    gap: 4px;
+  }
+  .rail-logo { margin-bottom: 0; }
+  .rail-spacer, .rail-dot, .rail-btn.active::before, .rail-btn[data-tip]:hover::after { display: none; }
+  .top-header { padding: 8px 12px; gap: 8px; }
+  .pill-nav { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .pill-nav::-webkit-scrollbar { display: none; }
+  .pill-tab { padding: 6px 11px; font-size: 12px; }
+  .header-right { width: 100%; justify-content: space-between; }
+  .cmd-trigger { min-width: 0; flex: 1; }
+  .asset-ribbon { padding: 8px 12px; }
+  .city-layout, .shakuro-main, .full-pad { padding: 12px; gap: 10px; }
+  .twin-widget-row, .rules-grid-2, .preview-cols { grid-template-columns: minmax(0, 1fr); }
+  .sector-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sk-cell { padding: 10px 11px; }
+  .sk-val, .kpi-box .v { font-size: 16px; }
+  .city-stage { min-height: 340px; }
+  .city-top-controls { width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; gap: 5px; top: 10px; }
+  .city-pill { padding: 4px 8px; font-size: 10.5px; }
+  .city-legend { display: none; }
+  .canvas-hud { font-size: 9.5px; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 16px); }
+  .frame-footer { flex-direction: column; gap: 4px; text-align: center; padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-overlay, .app-frame::before, .rail-dot, .city-pill.active::before { animation: none !important; }
 }
 </style>
 </head>
@@ -1289,34 +1346,34 @@ html, body {
   <div class="app-frame">
 
     <!-- ── Left Slim Shakuro Icon Rail ── -->
-    <aside class="icon-rail">
-      <div class="rail-logo" onclick="switchView('market')" title="ASHARE OS · 3D 资金城">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dbeafe" stroke-width="2">
+    <aside class="icon-rail" aria-label="主导航侧边栏">
+      <button class="rail-logo" type="button" onclick="switchView('market')" title="ASHARE OS · 3D 资金城" aria-label="返回 3D 资金城全景">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dbeafe" stroke-width="2" aria-hidden="true">
           <polygon points="12 2 22 8.5 12 15 2 8.5 12 2"></polygon>
           <polyline points="2 15.5 12 22 22 15.5"></polyline>
         </svg>
-      </div>
-      <button class="rail-btn active" data-view="market" data-tip="3D 资金城全景" onclick="switchView('market')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2L3 7l9 5 9-5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
       </button>
-      <button class="rail-btn" data-view="chart" data-tip="Shakuro 深度复盘 & K线" onclick="switchView('chart')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+      <button class="rail-btn active" type="button" data-view="market" data-tip="3D 资金城全景" aria-label="3D 资金城全景" onclick="switchView('market')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 2L3 7l9 5 9-5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
       </button>
-      <button class="rail-btn" data-view="backtest" data-tip="防坑三曲线回测" onclick="switchView('backtest')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <button class="rail-btn" type="button" data-view="chart" data-tip="Shakuro 深度复盘 & K线" aria-label="Shakuro 深度复盘与K线" onclick="switchView('chart')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
       </button>
-      <button class="rail-btn" data-view="audit" data-tip="8维财报排雷审计" onclick="switchView('audit')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      <button class="rail-btn" type="button" data-view="backtest" data-tip="防坑三曲线回测" aria-label="防坑三曲线回测" onclick="switchView('backtest')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       </button>
-      <button class="rail-btn" data-view="macro" data-tip="宏观利率 & 龙虎榜" onclick="switchView('macro')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <button class="rail-btn" type="button" data-view="audit" data-tip="8维财报排雷审计" aria-label="8维财报排雷审计" onclick="switchView('audit')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      </button>
+      <button class="rail-btn" type="button" data-view="macro" data-tip="宏观利率 & 龙虎榜" aria-label="宏观利率与龙虎榜" onclick="switchView('macro')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
       </button>
       <div class="rail-spacer"></div>
-      <button class="rail-btn" data-tip="⌘K 搜索全A/港/美股" onclick="openCmdk()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <button class="rail-btn" type="button" data-tip="⌘K 搜索全A/港/美股" aria-label="打开全局标的代码搜索" onclick="openCmdk()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       </button>
-      <button class="rail-btn" id="color-toggle-btn" data-tip="切换 红涨绿跌 / 绿涨红跌" onclick="toggleColors()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 8l5 4-5 4"/></svg>
+      <button class="rail-btn" type="button" id="color-toggle-btn" data-tip="当前：A股红涨绿跌（点击切美股绿涨红跌）" aria-label="切换红涨绿跌与绿涨红跌配色" onclick="toggleColors()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 8l5 4-5 4"/></svg>
       </button>
       <div class="rail-dot" title="实时数据源在线"></div>
     </aside>
@@ -1328,31 +1385,31 @@ html, body {
       <header class="top-header">
         <div class="brand-group">
           <span class="brand-name">ASHARE // OS</span>
-          <span class="brand-ver" id="ver-badge">v0.4.0</span>
+          <span class="brand-ver" id="ver-badge">v0.4.1</span>
         </div>
 
-        <nav class="pill-nav" id="pill-nav">
+        <nav class="pill-nav" id="pill-nav" aria-label="功能模块切换">
           <div class="pill-slider" id="pill-slider"></div>
-          <button class="pill-tab active" data-view="market" onclick="switchView('market')">资金城全景</button>
-          <button class="pill-tab" data-view="chart" onclick="switchView('chart')">K线 · 复盘</button>
-          <button class="pill-tab" data-view="backtest" onclick="switchView('backtest')">防坑回测</button>
-          <button class="pill-tab" data-view="audit" onclick="switchView('audit')">财报排雷</button>
-          <button class="pill-tab" data-view="macro" onclick="switchView('macro')">宏观 · 龙虎</button>
+          <button class="pill-tab active" type="button" data-view="market" onclick="switchView('market')">资金城全景</button>
+          <button class="pill-tab" type="button" data-view="chart" onclick="switchView('chart')">K线 · 复盘</button>
+          <button class="pill-tab" type="button" data-view="backtest" onclick="switchView('backtest')">防坑回测</button>
+          <button class="pill-tab" type="button" data-view="audit" onclick="switchView('audit')">财报排雷</button>
+          <button class="pill-tab" type="button" data-view="macro" onclick="switchView('macro')">宏观 · 龙虎</button>
         </nav>
 
         <div class="header-right">
-          <button class="cmd-trigger" onclick="openCmdk()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <button class="cmd-trigger" type="button" onclick="openCmdk()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <span>搜 5300+ A股/港股/美股...</span>
             <span class="kbd">⌘K</span>
           </button>
           <div class="status-chip"><span class="status-dot" id="sess-dot" style="background:var(--pass)"></span><span id="sess-text">同步中</span></div>
-          <button class="icon-circle-btn" title="强制刷新行情" onclick="forceRefresh()">↻</button>
+          <button class="icon-circle-btn" type="button" title="强制刷新行情" aria-label="强制刷新当前面板行情" onclick="forceRefresh()">↻</button>
         </div>
       </header>
 
       <!-- Shakuro Horizontal Asset Ribbon -->
-      <div class="asset-ribbon" id="asset-ribbon">
+      <div class="asset-ribbon" id="asset-ribbon" tabindex="0" role="region" aria-label="核心指数与热门标的快捷条">
         <div class="ribbon-label">
           <div class="m" id="ribbon-date">实时全市场</div>
           <div class="s" id="ribbon-src">ZERO-KEY LIVE</div>
@@ -1391,9 +1448,9 @@ html, body {
             <div class="glass-card breadth-card">
               <div class="card-kicker">
                 <span>全A 90行业涨跌分布 (真实现盘)</span>
-                <span class="card-arrow" onclick="switchView('macro')">↗</span>
+                <span class="card-arrow" onclick="switchView('macro')" title="前往宏观与龙虎榜">↗</span>
               </div>
-              <div class="hero-metric"><span id="breadth-pct">--</span><span class="unit">% 上涨</span></div>
+              <div class="hero-metric"><span id="breadth-pct">--</span><span class="unit">% 行业上涨</span></div>
               <div class="mini-canvas-wrap">
                 <canvas id="breadth-canvas"></canvas>
               </div>
@@ -1437,18 +1494,16 @@ html, body {
               <canvas id="city-canvas"></canvas>
 
               <div class="city-top-controls">
-                <button class="city-pill active" data-mode="inflow" onclick="setCityMode('inflow', this)">
-                  <span class="live-dot"></span>板块 · 资金流向
-                </button>
-                <button class="city-pill" data-mode="turnover" onclick="setCityMode('turnover', this)">板块 · 成交额</button>
-                <button class="city-pill" data-mode="mv" onclick="setCityMode('mv', this)">巨头 · 总市值</button>
-                <button class="city-pill" data-mode="stock_amt" onclick="setCityMode('stock_amt', this)">巨头 · 成交额</button>
+                <button class="city-pill active" type="button" data-mode="inflow" onclick="setCityMode('inflow', this)">板块 · 资金流向</button>
+                <button class="city-pill" type="button" data-mode="turnover" onclick="setCityMode('turnover', this)">板块 · 成交额</button>
+                <button class="city-pill" type="button" data-mode="mv" onclick="setCityMode('mv', this)">巨头 · 总市值</button>
+                <button class="city-pill" type="button" data-mode="stock_amt" onclick="setCityMode('stock_amt', this)">巨头 · 成交额</button>
               </div>
 
               <div class="city-zoom-controls">
-                <button class="zoom-btn" onclick="zoomCity(0.14)" title="放大">+</button>
-                <button class="zoom-btn" onclick="resetCityCamera()" title="重置视角">⟲</button>
-                <button class="zoom-btn" onclick="zoomCity(-0.14)" title="缩小">−</button>
+                <button class="zoom-btn" type="button" onclick="zoomCity(0.14)" title="放大" aria-label="放大3D视角">+</button>
+                <button class="zoom-btn" type="button" onclick="resetCityCamera()" title="重置视角" aria-label="重置3D视角">⟲</button>
+                <button class="zoom-btn" type="button" onclick="zoomCity(-0.14)" title="缩小" aria-label="缩小3D视角">−</button>
               </div>
 
               <div class="city-legend" id="city-legend">
@@ -1476,7 +1531,7 @@ html, body {
 
               <div class="glass-card bottom-card">
                 <div class="card-kicker">
-                  <span>全市场 90 行业真实涨跌天际线 (左红右绿 · 悬停查行业)</span>
+                  <span id="skyline-hdr-title">全市场 90 行业涨跌天际线 (左红右绿)</span>
                   <span class="mono" style="font-size:10.5px;color:var(--text-3)" id="skyline-ratio-lbl">90 行业</span>
                 </div>
                 <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:4px;gap:8px">
@@ -1616,7 +1671,7 @@ html, body {
                       <th>费税</th>
                       <th>净盈亏</th>
                       <th>收益率</th>
-                      <th>评分</th>
+                      <th title="单笔表现参考分 = clamp(28..96, 66 + 收益率×1.4)">参考分</th>
                       <th>阶段</th>
                     </tr>
                   </thead>
@@ -1683,8 +1738,8 @@ html, body {
                 <button class="q-chip" onclick="openSymbol('usNVDA.OQ','chart')">英伟达</button>
               </div>
               <div class="prompt-input-wrap">
-                <input id="side-cmd-input" type="text" placeholder="输入代码/中文直达，如 600519 或 中国银行..." />
-                <button class="prompt-send" onclick="submitSideCmd()">→</button>
+                <input id="side-cmd-input" type="text" aria-label="快捷切换股票代码或指令" placeholder="输入代码/中文直达，如 600519 或 中国银行..." />
+                <button class="prompt-send" type="button" aria-label="执行快捷跳转" onclick="submitSideCmd()">→</button>
               </div>
             </div>
           </aside>
@@ -1697,22 +1752,22 @@ html, body {
       <section id="view-backtest" class="view-pane">
         <div class="full-pad">
           <div class="glass-card ctrl-bar">
-            <span style="font-size:12px;color:var(--text-2)">标的</span>
-            <input class="ctrl-input" id="bt-sym-input" value="688981" />
+            <label for="bt-sym-input" style="font-size:12px;color:var(--text-2)">标的</label>
+            <input class="ctrl-input" id="bt-sym-input" value="688981" aria-label="回测标的代码或简称" />
             <div class="seg-group" id="bt-strat-group">
-              <button class="seg-btn active" data-s="MOM" onclick="setBtStrat('MOM',this)">MOM 动量</button>
-              <button class="seg-btn" data-s="SMA" onclick="setBtStrat('SMA',this)">SMA 双均线</button>
-              <button class="seg-btn" data-s="RSI" onclick="setBtStrat('RSI',this)">RSI 均值回归</button>
-              <button class="seg-btn" data-s="BOLL" onclick="setBtStrat('BOLL',this)">BOLL 布林</button>
+              <button class="seg-btn active" type="button" data-s="MOM" onclick="setBtStrat('MOM',this)">MOM 动量</button>
+              <button class="seg-btn" type="button" data-s="SMA" onclick="setBtStrat('SMA',this)">SMA 双均线</button>
+              <button class="seg-btn" type="button" data-s="RSI" onclick="setBtStrat('RSI',this)">RSI 均值回归</button>
+              <button class="seg-btn" type="button" data-s="BOLL" onclick="setBtStrat('BOLL',this)">BOLL 布林</button>
             </div>
             <div class="seg-group" id="bt-year-group">
-              <button class="seg-btn" data-y="3" onclick="setBtYear(3,this)">3年</button>
-              <button class="seg-btn active" data-y="5" onclick="setBtYear(5,this)">5年</button>
-              <button class="seg-btn" data-y="10" onclick="setBtYear(10,this)">10年</button>
+              <button class="seg-btn" type="button" data-y="3" onclick="setBtYear(3,this)">3年</button>
+              <button class="seg-btn active" type="button" data-y="5" onclick="setBtYear(5,this)">5年</button>
+              <button class="seg-btn" type="button" data-y="10" onclick="setBtYear(10,this)">10年</button>
             </div>
-            <input class="ctrl-input" id="bt-params-input" placeholder="参数(可空)" style="width:96px" />
-            <button class="primary-btn" onclick="triggerBacktest()">⚡ 启动三曲线打假</button>
-            <button class="ghost-action" style="margin-left:auto" onclick="downloadCsv()">⬇ 导出 CSV</button>
+            <input class="ctrl-input" id="bt-params-input" aria-label="自定义策略参数（逗号或空格分隔）" placeholder="参数(可空)" style="width:96px" />
+            <button class="primary-btn" type="button" onclick="triggerBacktest()">⚡ 启动三曲线打假</button>
+            <button class="ghost-action" type="button" style="margin-left:auto" onclick="downloadCsv()">⬇ 导出 CSV</button>
           </div>
 
           <div class="kpi-4" id="bt-kpi-grid"></div>
@@ -1752,10 +1807,10 @@ html, body {
       <section id="view-audit" class="view-pane">
         <div class="full-pad">
           <div class="glass-card ctrl-bar">
-            <span style="font-size:12px;color:var(--text-2)">审计标的</span>
-            <input class="ctrl-input" id="fa-sym-input" value="600519" />
-            <button class="primary-btn" onclick="runAuditView(false)">扫描 8 维客观财报</button>
-            <button class="ghost-action" onclick="runAuditView(true)">✦ 调用 AI 财报风控简报</button>
+            <label for="fa-sym-input" style="font-size:12px;color:var(--text-2)">审计标的</label>
+            <input class="ctrl-input" id="fa-sym-input" value="600519" aria-label="财报审计标的代码或简称" />
+            <button class="primary-btn" type="button" onclick="runAuditView(false)">扫描 8 维客观财报</button>
+            <button class="ghost-action" type="button" onclick="runAuditView(true)">✦ 调用 AI 财报风控简报</button>
             <div style="margin-left:auto;display:flex;gap:6px">
               <button class="q-chip" onclick="quickAudit('600519')">贵州茅台</button>
               <button class="q-chip" onclick="quickAudit('601988')">中国银行(金融豁免)</button>
@@ -1828,7 +1883,7 @@ html, body {
                 <div class="section-title" style="font-size:13px">龙虎榜机构异动 (点击直达复盘)</div>
                 <span class="section-sub" id="lhb-src">--</span>
               </div>
-              <div style="overflow-x:auto;max-height:360px">
+              <div style="overflow-x:auto;max-height:360px" tabindex="0" role="region" aria-label="龙虎榜机构异动表格">
                 <table class="sh-table">
                   <thead><tr><th>日期</th><th>代码</th><th>名称</th><th>涨跌幅</th><th>净买(万)</th><th>上榜原因</th></tr></thead>
                   <tbody id="lhb-tbody"></tbody>
@@ -1840,15 +1895,15 @@ html, body {
                 <div class="section-title" style="font-size:13px">财联社 7×24 实时电报</div>
                 <span class="section-sub" id="cls-src">--</span>
               </div>
-              <div class="news-feed" id="cls-news-list" style="margin-top:10px"></div>
+              <div class="news-feed" id="cls-news-list" style="margin-top:10px" tabindex="0" role="region" aria-label="财联社实时电报流"></div>
             </div>
           </div>
         </div>
       </section>
 
       <footer class="frame-footer">
-        <span>ASHARE OS · 100% 开源零 API Key 真实金融看板 &amp; 回测打假引擎（绝不伪造任何离线假行情）</span>
-        <span>仅供公开历史数据研究与策略验证，不构成任何投资建议</span>
+        <span>ASHARE OS · 零 API Key 本机直连公开渠道（腾讯 / 新浪 / 东财 / 同花顺 / 巨潮 · 零中转 · 绝不伪造假行情）</span>
+        <span>数据版权归原提供方所有 · 仅供个人研究与策略验证，不构成投资建议</span>
       </footer>
     </div>
   </div>
@@ -1859,7 +1914,7 @@ html, body {
   <div class="cmdk-modal">
     <div class="cmdk-input-row">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="cmdk-input" type="text" placeholder="输入股票代码、中文或拼音首字母（如 600519 / 茅台 / zgyh / NVDA）..." autocomplete="off" />
+      <input id="cmdk-input" type="text" aria-label="搜索股票代码或中文简称" placeholder="输入股票代码、中文或拼音首字母（如 600519 / 茅台 / zgyh / NVDA）..." autocomplete="off" />
       <span class="kbd" style="font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,0.07);color:var(--text-3)">ESC</span>
     </div>
     <div class="cmdk-list" id="cmdk-list"></div>
@@ -1872,11 +1927,48 @@ html, body {
 
 <script>
 const $ = (id) => document.getElementById(id);
+
+/* XSS-Immune DOM Builder (ZERO .innerHTML assignments anywhere in the app!) */
+function h(tag, attrs = null, ...children) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") node.className = String(v);
+      else if (k === "style" && typeof v === "string") node.setAttribute("style", v);
+      else if (k === "onclick" && typeof v === "function") node.addEventListener("click", v);
+      else if (k.startsWith("data-")) node.setAttribute(k, String(v));
+      else node.setAttribute(k, String(v));
+    }
+  }
+  const appendChild = (ch) => {
+    if (ch == null || ch === false) return;
+    if (Array.isArray(ch)) ch.forEach(appendChild);
+    else if (ch instanceof Node) node.appendChild(ch);
+    else node.appendChild(document.createTextNode(String(ch)));
+  };
+  children.forEach(appendChild);
+  return node;
+}
+
+function setChildren(el, ...children) {
+  if (!el) return;
+  const flat = [];
+  const collect = (ch) => {
+    if (ch == null || ch === false) return;
+    if (Array.isArray(ch)) ch.forEach(collect);
+    else if (ch instanceof Node) flat.push(ch);
+    else flat.push(document.createTextNode(String(ch)));
+  };
+  children.forEach(collect);
+  el.replaceChildren(...flat);
+}
+
 const state = {
   view: "market",
   symbol: "600519",
   klineYears: 3,
-  klineZoom: 120,
+  klineZoom: 720,
   klineBars: [],
   klineMeta: null,
   klineQuote: null,
@@ -1886,17 +1978,29 @@ const state = {
   btData: null,
   auditData: null,
   market: null,
+  macroData: null,
   bondRows: [],
   lhbNews: null,
   usColors: false,
   cityMode: "inflow",
   sideTab: "audit",
+  deepCtx: null,
 };
 
 const fmtPct = (v) => (v == null || isNaN(v)) ? "--" : `${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}%`;
 const pctClass = (v) => (v > 0 ? "up-txt" : v < 0 ? "dn-txt" : "");
 const upColor = () => state.usColors ? "#34d399" : "#f45d7a";
 const dnColor = () => state.usColors ? "#f45d7a" : "#34d399";
+const ccyForMarket = (mkt) => (mkt === "US" ? "$" : mkt === "HK" ? "HK$" : "¥");
+const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function fmtVol(v) {
+  const n = Number(v || 0);
+  if (!n) return "--";
+  if (n >= 1e8) return `${(n / 1e8).toFixed(2)}亿`;
+  if (n >= 1e4) return `${(n / 1e4).toFixed(1)}万`;
+  return String(Math.round(n));
+}
 
 function showError(msg) {
   const b = $("error-banner");
@@ -1909,14 +2013,31 @@ function setupCanvas(canvas) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const rect = canvas.getBoundingClientRect();
   const w = Math.max(10, Math.floor(rect.width));
-  const h = Math.max(10, Math.floor(rect.height));
-  if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+  const hPx = Math.max(10, Math.floor(rect.height));
+  if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(hPx * dpr)) {
     canvas.width = Math.floor(w * dpr);
-    canvas.height = Math.floor(h * dpr);
+    canvas.height = Math.floor(hPx * dpr);
   }
   const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { ctx, w, h };
+  return { ctx, w, h: hPx };
+}
+
+function syncUrl() {
+  try {
+    const sp = new URLSearchParams();
+    sp.set("view", state.view);
+    if (state.view === "market") {
+      sp.set("city", state.cityMode);
+    } else if (state.view === "chart" || state.view === "audit") {
+      sp.set("symbol", state.symbol);
+    } else if (state.view === "backtest") {
+      sp.set("symbol", state.symbol);
+      sp.set("strategy", state.btStrategy);
+      sp.set("years", String(state.btYears));
+    }
+    window.history.replaceState(null, "", `?${sp.toString()}`);
+  } catch (_) {}
 }
 
 /* Smooth Count-Up Rolling Number Animation */
@@ -1925,6 +2046,11 @@ function animateValue(el, endVal, opts = {}) {
   const { duration = 560, decimals = 0, prefix = "", suffix = "", comma = false } = opts;
   const startVal = Number(el.dataset.val ?? 0);
   el.dataset.val = endVal;
+  if (prefersReducedMotion) {
+    const str = comma ? Math.round(endVal).toLocaleString() : Number(endVal).toFixed(decimals);
+    el.textContent = `${prefix}${str}${suffix}`;
+    return;
+  }
   const t0 = performance.now();
   function step(now) {
     const p = Math.min(1, (now - t0) / duration);
@@ -1947,40 +2073,42 @@ document.addEventListener("mousemove", (e) => {
 });
 
 /* ================================================================
-   AMBIENT VOLUMETRIC SPOTLIGHT BEAM + DUST MOTES (60FPS)
+   BATTERY-SMART AMBIENT VOLUMETRIC SPOTLIGHT (PAUSES ON STATIC VIEWS / HIDDEN TAB!)
    ================================================================ */
-(function initAmbientBeam() {
+let ambientRafId = null;
+const ambientMotes = Array.from({ length: 30 }, () => ({
+  x: 0.22 + Math.random() * 0.56,
+  y: Math.random() * 0.58,
+  r: 0.7 + Math.random() * 1.4,
+  vy: 0.00012 + Math.random() * 0.00022,
+  vx: (Math.random() - 0.5) * 0.00009,
+  a: 0.08 + Math.random() * 0.24,
+  ph: Math.random() * Math.PI * 2,
+}));
+
+function drawAmbientFrame(t, animateMotes) {
   const canvas = $("ambient-beam-canvas");
-  const motes = Array.from({ length: 34 }, () => ({
-    x: 0.22 + Math.random() * 0.56,
-    y: Math.random() * 0.58,
-    r: 0.7 + Math.random() * 1.4,
-    vy: 0.00012 + Math.random() * 0.00022,
-    vx: (Math.random() - 0.5) * 0.00009,
-    a: 0.08 + Math.random() * 0.24,
-    ph: Math.random() * Math.PI * 2,
-  }));
-  function tick(t) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = window.innerWidth, h = window.innerHeight;
-    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-      canvas.width = w * dpr; canvas.height = h * dpr;
-    }
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
+  if (!canvas) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth, hPx = window.innerHeight;
+  if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(hPx * dpr)) {
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(hPx * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, hPx);
 
-    // Subtle animated diagonal volumetric shafts from top-center
-    const sway = Math.sin(t * 0.00035) * 42;
-    const g = ctx.createRadialGradient(w * 0.5 + sway, -h * 0.06, 20, w * 0.5 + sway * 0.5, h * 0.16, w * 0.44);
-    g.addColorStop(0, "rgba(135, 192, 255, 0.16)");
-    g.addColorStop(0.42, "rgba(76, 128, 232, 0.06)");
-    g.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h * 0.65);
+  const sway = animateMotes ? Math.sin(t * 0.00035) * 42 : 0;
+  const g = ctx.createRadialGradient(w * 0.5 + sway, -hPx * 0.06, 20, w * 0.5 + sway * 0.5, hPx * 0.16, w * 0.44);
+  g.addColorStop(0, "rgba(135, 192, 255, 0.16)");
+  g.addColorStop(0.42, "rgba(76, 128, 232, 0.06)");
+  g.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, hPx * 0.65);
 
-    // Luminous dust motes drifting upward in top spotlight cone
-    for (const m of motes) {
+  if (animateMotes) {
+    for (const m of ambientMotes) {
       m.y -= m.vy;
       m.x += m.vx;
       if (m.y < -0.02) { m.y = 0.54; m.x = 0.22 + Math.random() * 0.56; }
@@ -1989,26 +2117,58 @@ document.addEventListener("mousemove", (e) => {
       const coneFade = Math.max(0, 1 - distCenter * 3.1) * Math.max(0, 1 - m.y * 1.8);
       ctx.fillStyle = `rgba(196, 226, 255, ${(m.a * flicker * coneFade).toFixed(3)})`;
       ctx.beginPath();
-      ctx.arc(m.x * w, m.y * h, m.r, 0, Math.PI * 2);
+      ctx.arc(m.x * w, m.y * hPx, m.r, 0, Math.PI * 2);
       ctx.fill();
     }
-    requestAnimationFrame(tick);
   }
-  requestAnimationFrame(tick);
-})();
+}
+
+function syncAmbientLoop() {
+  if (ambientRafId != null) {
+    cancelAnimationFrame(ambientRafId);
+    ambientRafId = null;
+  }
+  const shouldAnimate = state.view === "market" && !document.hidden && !prefersReducedMotion;
+  if (!shouldAnimate) {
+    drawAmbientFrame(0, false);
+    return;
+  }
+  function tick(t) {
+    if (state.view !== "market" || document.hidden || prefersReducedMotion) {
+      ambientRafId = null;
+      return;
+    }
+    drawAmbientFrame(t, true);
+    ambientRafId = requestAnimationFrame(tick);
+  }
+  ambientRafId = requestAnimationFrame(tick);
+}
+document.addEventListener("visibilitychange", syncAmbientLoop);
 
 /* ================================================================
    SLIDING PILL NAV + VIEW ROUTER
    ================================================================ */
 function updatePillSlider() {
   const nav = $("pill-nav");
-  const active = nav.querySelector(".pill-tab.active");
+  const active = nav?.querySelector(".pill-tab.active");
   const slider = $("pill-slider");
   if (!active || !slider) return;
   const nr = nav.getBoundingClientRect();
   const ar = active.getBoundingClientRect();
   slider.style.width = `${ar.width}px`;
-  slider.style.transform = `translateX(${ar.left - nr.left - 4}px)`;
+  slider.style.transform = `translateX(${ar.left - nr.left - 4 + nav.scrollLeft}px)`;
+}
+
+function syncBtButtons() {
+  document.querySelectorAll("#bt-strat-group .seg-btn").forEach((el) => {
+    el.classList.toggle("active", el.dataset.s === state.btStrategy);
+  });
+  document.querySelectorAll("#bt-year-group .seg-btn").forEach((el) => {
+    el.classList.toggle("active", Number(el.dataset.y) === Number(state.btYears));
+  });
+  document.querySelectorAll("#side-strat-group .seg-btn").forEach((el) => {
+    el.classList.toggle("active", el.textContent.trim().toUpperCase() === state.btStrategy);
+  });
 }
 
 function switchView(view, autoLoad = true) {
@@ -2017,6 +2177,8 @@ function switchView(view, autoLoad = true) {
   document.querySelectorAll(".pill-tab").forEach((el) => el.classList.toggle("active", el.dataset.view === view));
   document.querySelectorAll(".rail-btn[data-view]").forEach((el) => el.classList.toggle("active", el.dataset.view === view));
   requestAnimationFrame(updatePillSlider);
+  syncAmbientLoop();
+  syncUrl();
 
   if (!autoLoad) return;
   if (view === "market") {
@@ -2026,6 +2188,7 @@ function switchView(view, autoLoad = true) {
     loadDeepDive(state.symbol);
   } else if (view === "backtest") {
     $("bt-sym-input").value = state.symbol.replace(/^(sh|sz|bj|r_hk)/i, "");
+    syncBtButtons();
     loadBacktest(state.symbol, state.btStrategy, state.btParams, state.btYears);
   } else if (view === "audit") {
     $("fa-sym-input").value = state.symbol.replace(/^(sh|sz|bj|r_hk)/i, "");
@@ -2048,14 +2211,27 @@ function openSymbol(sym, targetView = "chart") {
 function toggleColors() {
   state.usColors = !state.usColors;
   document.body.classList.toggle("us-colors", state.usColors);
-  if (state.view === "chart") drawKlineCanvas();
-  if (state.view === "market") {
-    if (state.market) buildCityFromMarket(state.market);
+  const btn = $("color-toggle-btn");
+  if (btn) {
+    btn.classList.toggle("active", state.usColors);
+    const tip = state.usColors
+      ? "当前：美股绿涨红跌（点击切回A股红涨绿跌）"
+      : "当前：A股红涨绿跌（点击切美股绿涨红跌）";
+    btn.setAttribute("data-tip", tip);
+    btn.setAttribute("aria-label", tip);
+  }
+  updateCityLegend();
+  if (state.market) {
+    buildCityFromMarket(state.market);
     drawBreadthChart();
     drawPulseSpark();
     drawHeatGauge();
     drawEqSpectrum();
   }
+  if (state.klineBars.length) drawKlineCanvas();
+  if (state.btData) drawBacktestCanvas();
+  if (state.macroData) renderMacroKpis(state.macroData);
+  if (state.bondRows.length) drawBondCanvas();
 }
 
 function forceRefresh() {
@@ -2073,13 +2249,10 @@ function renderAssetRibbon() {
   const m = state.market;
   if (!m) return;
   const ribbon = $("asset-ribbon");
-  const labelHtml = `
-    <div class="ribbon-label">
-      <div class="m">全市场实时</div>
-      <div class="s">${(m.updated_at || "").slice(11, 19) || "LIVE"}</div>
-    </div>
-  `;
-  // Prioritize crowd-pleaser flagship individual A-shares first, then core ETFs
+  const labelNode = h("div", { class: "ribbon-label" },
+    h("div", { class: "m" }, "全市场实时"),
+    h("div", { class: "s" }, (m.updated_at || "").slice(11, 19) || "LIVE")
+  );
   const priorityOrder = ["600519", "300750", "688981", "601988", "601398", "002594", "510300", "159915", "588000", "510500", "510880"];
   const sortedWatch = [...(m.watchlist || [])].sort((a, b) => {
     const ia = priorityOrder.indexOf(a.code), ib = priorityOrder.indexOf(b.code);
@@ -2087,7 +2260,7 @@ function renderAssetRibbon() {
   });
   const tagOf = (q) => {
     const c = q.code || "";
-    if (c.startsWith("513") || c.startsWith("518")) return "T+0";
+    if (c.startsWith("513") || c.startsWith("518") || c.startsWith("520")) return "T+0";
     if (c.startsWith("688") || c.startsWith("300") || c.startsWith("588") || c === "159915") return "±20%";
     if (c.startsWith("920")) return "±30%";
     if ((q.tx_code || "").startsWith("us")) return "US";
@@ -2097,23 +2270,27 @@ function renderAssetRibbon() {
     ...(m.indices || []).slice(0, 2).map((q) => ({ ...q, tag: "INDEX" })),
     ...sortedWatch.slice(0, 8).map((q) => ({ ...q, tag: tagOf(q) })),
   ];
-  ribbon.innerHTML = labelHtml + items.map((q) => {
+  const pills = items.map((q) => {
     const symKey = q.tx_code || q.code;
     const isAct = symKey === state.symbol || q.code === state.symbol;
-    return `
-      <div class="asset-pill ${isAct ? "active" : ""}" data-sym="${symKey}" data-code="${q.code}" onclick="onRibbonClick('${symKey}')">
-        <div class="ap-top">
-          <span style="font-weight:500">${q.name.slice(0, 6)}</span>
-          <span class="mono" style="font-size:10px;opacity:0.65">${q.code}</span>
-        </div>
-        <div class="ap-px">
-          <span>${Number(q.price).toFixed(2)}</span>
-          <span class="${pctClass(q.pct)}" style="font-size:11.5px">${fmtPct(q.pct)}</span>
-        </div>
-        <span class="ap-tag">${q.tag}</span>
-      </div>
-    `;
-  }).join("");
+    return h("div", {
+      class: `asset-pill ${isAct ? "active" : ""}`,
+      "data-sym": symKey,
+      "data-code": q.code,
+      onclick: () => onRibbonClick(symKey),
+    },
+      h("div", { class: "ap-top" },
+        h("span", { style: "font-weight:500;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", title: q.name }, q.name),
+        h("span", { class: "mono", style: "font-size:10px;opacity:0.65" }, q.code)
+      ),
+      h("div", { class: "ap-px" },
+        h("span", null, Number(q.price).toFixed(2)),
+        h("span", { class: pctClass(q.pct), style: "font-size:11.5px" }, fmtPct(q.pct))
+      ),
+      h("span", { class: "ap-tag" }, q.tag)
+    );
+  });
+  setChildren(ribbon, labelNode, pills);
 }
 
 function highlightAssetRibbon() {
@@ -2168,9 +2345,6 @@ const city = {
   screenBoxes: [],
 };
 
-// Amphitheater isometric city districts — strictly split by Center Meridian (gx == gy):
-// LEFT (gx < gy) = Falling / Net Outflow (Green); RIGHT (gx > gy) = Rising / Net Inflow (Red)
-// Tallest towers placed in back-center rows (smaller gx+gy) so ZERO front tower ever blocks a back tower!
 const LEFT_LOTS = [
   { gx: 1, gy: 3 }, { gx: 2, gy: 4 }, { gx: 0, gy: 3 }, { gx: 1, gy: 4 },
   { gx: 2, gy: 5 }, { gx: 0, gy: 4 }, { gx: 1, gy: 5 }, { gx: 3, gy: 5 },
@@ -2194,31 +2368,42 @@ function fmtYi(valYi) {
 function updateCityLegend() {
   const el = $("city-legend");
   if (!el) return;
-  const colDesc = state.usColors ? "严格绿涨红跌 · 左红跌 / 右绿涨" : "严格红涨绿跌 · 左绿流出跌 / 右红流入涨";
+  const isInflow = state.cityMode === "inflow";
+  const dnColName = state.usColors ? "红" : "绿";
+  const upColName = state.usColors ? "绿" : "红";
+  const modePrefix = state.usColors ? "严格绿涨红跌" : "严格红涨绿跌";
+  const campDesc = isInflow
+    ? `${modePrefix} · 左${dnColName}流出 / 右${upColName}流入`
+    : `${modePrefix} · 左${dnColName}跌 / 右${upColName}涨`;
+
   const map = {
     inflow: [
-      "<strong>楼高</strong> = 主力净流入/净流出绝对值 (同花顺实时亿元)",
-      `<strong>阵营</strong> = ${colDesc}`,
-      "光流 = 真实单向资金迁移 (从卖方绿楼 → 买方红楼)",
+      ["楼高", " = 主力净流入/净流出绝对值 (同花顺实时亿元)"],
+      ["阵营", ` = ${campDesc}`],
+      `光流 = 真实单向资金迁移 (从卖方${dnColName}楼 → 买方${upColName}楼)`,
     ],
     turnover: [
-      "<strong>楼高</strong> = 同花顺行业今日真实成交额 (亿元)",
-      `<strong>阵营</strong> = ${colDesc}`,
+      ["楼高", " = 同花顺行业今日真实成交额 (亿元)"],
+      ["阵营", ` = ${campDesc}`],
       "光流 = 高成交下跌区 → 高成交上涨区资金切换",
     ],
     mv: [
-      "<strong>楼高</strong> = 16大A股巨头真实总市值 (亿元，工行/茅台等)",
-      `<strong>阵营</strong> = ${colDesc}`,
+      ["楼高", " = 16大A股巨头真实总市值 (亿元，工行/茅台等)"],
+      ["阵营", ` = ${campDesc}`],
       "光流 = 同板块产业链联动 (大金融 / 硬科技 / 消费 / 新能源)",
     ],
     stock_amt: [
-      "<strong>楼高</strong> = 16大A股巨头今日真实成交额 (亿元)",
-      `<strong>阵营</strong> = ${colDesc}`,
+      ["楼高", " = 16大A股巨头今日真实成交额 (亿元)"],
+      ["阵营", ` = ${campDesc}`],
       "光流 = 同板块资金共振 · 点击任意大楼直达K线与财报排雷",
     ],
   };
-  const lines = map[state.cityMode] || map.inflow;
-  el.innerHTML = `<div>${lines[0]}</div><div>${lines[1]}</div><div style="color:#93c5fd;margin-top:2px">${lines[2]}</div>`;
+  const cfg = map[state.cityMode] || map.inflow;
+  setChildren(el,
+    h("div", null, h("strong", null, cfg[0][0]), cfg[0][1]),
+    h("div", null, h("strong", null, cfg[1][0]), cfg[1][1]),
+    h("div", { style: "color:#93c5fd;margin-top:2px" }, cfg[2])
+  );
 }
 
 function buildCityFromMarket(m) {
@@ -2228,7 +2413,6 @@ function buildCityFromMarket(m) {
   const megas = (m.megacaps && m.megacaps.length) ? m.megacaps : (m.watchlist || []);
   const grpMap = m.megacap_groups || {};
 
-  // Build 100% REAL items (ZERO fake ambient blocks!) split strictly into Left(neg) / Center(flat) / Right(pos)
   let rawItems = [];
   if (mode === "inflow") {
     const outTop = [...secs].filter((s) => (s.net_inflow_yi || 0) < 0)
@@ -2238,7 +2422,7 @@ function buildCityFromMarket(m) {
     rawItems = [...outTop, ...inTop].map((s) => ({
       name: s.name,
       code: "同花顺行业",
-      sym: "600519",
+      sym: "",
       isStock: false,
       pct: Number(s.pct || 0),
       signVal: Number(s.net_inflow_yi || 0),
@@ -2252,7 +2436,7 @@ function buildCityFromMarket(m) {
     rawItems = top16.map((s) => ({
       name: s.name,
       code: "同花顺行业",
-      sym: "600519",
+      sym: "",
       isStock: false,
       pct: Number(s.pct || 0),
       signVal: Number(s.pct || 0),
@@ -2262,7 +2446,6 @@ function buildCityFromMarket(m) {
       group: Number(s.pct || 0) >= 0 ? "up" : "down",
     }));
   } else {
-    // Pure A-share 16 mega-cap titans (mv = Real Total Market Cap, stock_amt = Real Today Turnover)
     const isMv = mode === "mv";
     const sorted = [...megas].sort((a, b) => (isMv ? ((b.total_mv_yi || 0) - (a.total_mv_yi || 0)) : ((b.amount_wan || 0) - (a.amount_wan || 0)))).slice(0, 16);
     rawItems = sorted.map((q) => {
@@ -2284,20 +2467,18 @@ function buildCityFromMarket(m) {
     });
   }
 
-  // Strictly partition into Left (negative / green in CN) vs Center (exact 0.00%) vs Right (positive / red in CN)
   const leftItems = rawItems.filter((it) => it.signVal < -0.0001).sort((a, b) => b.heightVal - a.heightVal);
   const rightItems = rawItems.filter((it) => it.signVal > 0.0001).sort((a, b) => b.heightVal - a.heightVal);
   const flatItems = rawItems.filter((it) => Math.abs(it.signVal) <= 0.0001).sort((a, b) => b.heightVal - a.heightVal);
 
   const maxHVal = Math.max(1, ...rawItems.map((it) => it.heightVal));
-  const powerExp = (mode === "mv") ? 0.72 : 0.54; // Strict monotonic perceptual scaling
+  const powerExp = (mode === "mv") ? 0.72 : 0.54;
 
   const towers = [];
   const pushTower = (it, lot, side, rankInSide) => {
     const ratio = Math.max(0.04, it.heightVal / maxHVal);
     const targetH = 38 + 180 * Math.pow(ratio, powerExp);
     const tone = side === "right" ? "up" : (side === "left" ? "down" : "flat");
-    // Pin floating callout badges strictly to top-2 tallest Left + top-2 tallest Right (guaranteed 4 non-overlapping badges!)
     let badgeSide = null;
     if (side === "left" && rankInSide === 0) badgeSide = "tl";
     else if (side === "left" && rankInSide === 1) badgeSide = "ml";
@@ -2328,15 +2509,11 @@ function buildCityFromMarket(m) {
 
   city.towers = towers;
 
-  // Build 100% HONEST Floor Conduits:
-  // - Sector modes (inflow / turnover): Strictly ONE-WAY capital migration from Left Outflow/Falling -> Right Inflow/Rising!
-  // - Titan modes (mv / stock_amt): Real same-industry peer connections (大金融 / 硬科技 / 大消费 / 新能源 / 能源资源)!
   city.conduits = [];
   if (mode === "inflow" || mode === "turnover") {
     const sellers = towers.filter((t) => t.side === "left").slice(0, 5);
     const buyers = towers.filter((t) => t.side === "right").slice(0, 5);
     sellers.forEach((s, si) => {
-      // Connect each top seller to 2 top buyers (strongest migration routes!)
       [buyers[si % Math.max(1, buyers.length)], buyers[(si + 1) % Math.max(1, buyers.length)]].forEach((b, k) => {
         if (!b) return;
         const midX = k === 0 ? b.gx : s.gx;
@@ -2351,7 +2528,6 @@ function buildCityFromMarket(m) {
       });
     });
   } else {
-    // Group mega-caps by real industry camp and connect peers
     const byGroup = {};
     towers.forEach((t) => { (byGroup[t.group] ||= []).push(t); });
     Object.entries(byGroup).forEach(([grp, arr]) => {
@@ -2368,7 +2544,6 @@ function buildCityFromMarket(m) {
     });
   }
 
-  // Strictly ONE-WAY comets in migration mode (dir = +1: always Seller -> Buyer!), bidirectional peer sync in titan mode
   city.pulses = [];
   city.conduits.forEach((c, ci) => {
     const cnt = c.kind === "migration" ? (c.weight > 0.5 ? 2 : 1) : 1;
@@ -2399,6 +2574,7 @@ function setCityMode(mode, btn) {
   document.querySelectorAll(".city-top-controls .city-pill").forEach((el) => el.classList.remove("active"));
   if (btn) btn.classList.add("active");
   if (state.market) buildCityFromMarket(state.market);
+  syncUrl();
 }
 
 function zoomCity(delta) {
@@ -2410,7 +2586,6 @@ function resetCityCamera() {
 function focusCityTowerBySymbol(sym) {
   let idx = city.towers.findIndex((t) => t.sym === sym || t.code === sym);
   if (idx < 0 && state.market && (state.cityMode === "inflow" || state.cityMode === "turnover")) {
-    // Auto-switch to Mega-Cap Market Cap city if user clicked a stock in Asset Ribbon!
     const btn = document.querySelector('.city-pill[data-mode="mv"]');
     setCityMode("mv", btn);
     idx = city.towers.findIndex((t) => t.sym === sym || t.code === sym);
@@ -2424,7 +2599,6 @@ function focusCityTowerBySymbol(sym) {
   return true;
 }
 
-// 100% Honest A-Share Color Mapping (Strict Up = Rose-Red / Down = Emerald-Green, Flips automatically in US mode!)
 function tonePalette(tone) {
   const isUpRed = !state.usColors;
   const redPal = { top: "#fda4af", rim: "#f43f5e", glow: "rgba(244, 63, 94, 0.52)", line: "rgba(253, 164, 175, 0.88)", win: "253, 164, 175" };
@@ -2446,6 +2620,25 @@ function tonePalette(tone) {
     city.dragStartX = e.clientX;
     city.dragStartY = e.clientY;
   });
+  stage.addEventListener("touchstart", (e) => {
+    if (e.target.closest("button") || e.touches.length !== 1) return;
+    city.dragging = true;
+    city.dragMoved = false;
+    city.dragStartX = e.touches[0].clientX;
+    city.dragStartY = e.touches[0].clientY;
+  }, { passive: true });
+  stage.addEventListener("touchmove", (e) => {
+    if (!city.dragging || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - city.dragStartX;
+    const dy = e.touches[0].clientY - city.dragStartY;
+    if (Math.abs(dx) + Math.abs(dy) > 4) city.dragMoved = true;
+    city.targetCamX = Math.max(-240, Math.min(240, city.targetCamX + dx));
+    city.targetCamY = Math.max(-160, Math.min(160, city.targetCamY + dy));
+    city.dragStartX = e.touches[0].clientX;
+    city.dragStartY = e.touches[0].clientY;
+  }, { passive: true });
+  stage.addEventListener("touchend", () => { city.dragging = false; });
+
   window.addEventListener("mousemove", (e) => {
     const r = stage.getBoundingClientRect();
     if (city.dragging) {
@@ -2463,7 +2656,6 @@ function tonePalette(tone) {
     if (mx >= 0 && mx <= r.width && my >= 0 && my <= r.height) {
       city.parallaxX = ((mx / r.width) - 0.5) * -18;
       city.parallaxY = ((my / r.height) - 0.5) * -10;
-      // Hit test towers front-to-back
       let found = -1;
       for (let i = city.screenBoxes.length - 1; i >= 0; i--) {
         const b = city.screenBoxes[i];
@@ -2478,12 +2670,12 @@ function tonePalette(tone) {
         const ty = Math.min(r.height - 96, Math.max(12, my - 24));
         tooltip.style.left = `${tx}px`;
         tooltip.style.top = `${ty}px`;
-        const cta = t.isStock ? "点击进入 Shakuro 深度K线 + 排雷审计 →" : "点击打开 ⌘K 搜索该行业核心龙头股 →";
-        tooltip.innerHTML = `
-          <div class="tt-name"><span>${t.name}</span><span class="mono ${pctClass(t.pct)}">${fmtPct(t.pct)}</span></div>
-          <div class="tt-meta">${t.code} · ${t.metric}</div>
-          <div class="tt-cta">${cta}</div>
-        `;
+        const cta = t.isStock ? "点击进入 Shakuro 深度K线 + 排雷审计 →" : `点击在 ⌘K 中直接搜索「${t.name}」关联标的 →`;
+        setChildren(tooltip,
+          h("div", { class: "tt-name" }, h("span", null, t.name), h("span", { class: `mono ${pctClass(t.pct)}` }, fmtPct(t.pct))),
+          h("div", { class: "tt-meta" }, `${t.code} · ${t.metric}`),
+          h("div", { class: "tt-cta" }, cta)
+        );
       } else {
         stage.style.cursor = "grab";
         tooltip.style.display = "none";
@@ -2500,8 +2692,8 @@ function tonePalette(tone) {
       const t = city.towers[city.hoverIdx];
       if (t) {
         city.selectedIdx = t.idx;
-        if (t.isStock) openSymbol(t.sym, "chart");
-        else openCmdk();
+        if (t.isStock && t.sym) openSymbol(t.sym, "chart");
+        else openCmdk(t.name);
       }
     }
   });
@@ -2513,47 +2705,45 @@ function tonePalette(tone) {
 
   function renderCity(now) {
     requestAnimationFrame(renderCity);
-    if (state.view !== "market" || !city.towers.length) return;
+    if (state.view !== "market" || document.hidden || !city.towers.length) return;
 
-    const { ctx, w, h } = setupCanvas(canvas);
-    ctx.clearRect(0, 0, w, h);
+    const { ctx, w, h: hPx } = setupCanvas(canvas);
+    ctx.clearRect(0, 0, w, hPx);
 
-    // Smooth camera spring lerp + subtle breathing float
     city.camX += (city.targetCamX - city.camX) * 0.10;
     city.camY += (city.targetCamY - city.camY) * 0.10;
     city.zoom += (city.targetZoom - city.zoom) * 0.10;
-    const idleFloatX = Math.sin(now * 0.00055) * 4;
-    const idleFloatY = Math.cos(now * 0.00075) * 2.5;
+    const idleFloatX = prefersReducedMotion ? 0 : Math.sin(now * 0.00055) * 4;
+    const idleFloatY = prefersReducedMotion ? 0 : Math.cos(now * 0.00075) * 2.5;
 
-    const tileW = 54 * city.zoom;
-    const tileH = 27 * city.zoom;
+    const responsiveScale = Math.min(1.0, Math.max(0.56, w / 820));
+    const tileW = 54 * city.zoom * responsiveScale;
+    const tileH = 27 * city.zoom * responsiveScale;
     const originX = w * 0.50 + city.camX + city.parallaxX + idleFloatX;
-    const originY = h * 0.33 + city.camY + city.parallaxY + idleFloatY;
+    const originY = hPx * 0.33 + city.camY + city.parallaxY + idleFloatY;
 
     const iso = (gx, gy) => ({
       x: originX + (gx - gy) * tileW,
       y: originY + (gx + gy) * tileH,
     });
 
-    // 1. Subtle Dual-Camp Floor Atmosphere (Left Down/Outflow tint vs Right Up/Inflow tint)
     const leftCampPt = iso(1.5, 4.5);
     const rightCampPt = iso(4.5, 1.5);
     const dnRgba = state.usColors ? "244, 63, 94" : "16, 185, 129";
     const upRgba = state.usColors ? "16, 185, 129" : "244, 63, 94";
 
-    const lgBg = ctx.createRadialGradient(leftCampPt.x, leftCampPt.y, 12, leftCampPt.x, leftCampPt.y, 260 * city.zoom);
+    const lgBg = ctx.createRadialGradient(leftCampPt.x, leftCampPt.y, 12, leftCampPt.x, leftCampPt.y, 260 * city.zoom * responsiveScale);
     lgBg.addColorStop(0, `rgba(${dnRgba}, 0.14)`);
     lgBg.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = lgBg;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(0, 0, w, hPx);
 
-    const rgBg = ctx.createRadialGradient(rightCampPt.x, rightCampPt.y, 12, rightCampPt.x, rightCampPt.y, 260 * city.zoom);
+    const rgBg = ctx.createRadialGradient(rightCampPt.x, rightCampPt.y, 12, rightCampPt.x, rightCampPt.y, 260 * city.zoom * responsiveScale);
     rgBg.addColorStop(0, `rgba(${upRgba}, 0.14)`);
     rgBg.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = rgBg;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(0, 0, w, hPx);
 
-    // 2. Crisp dark obsidian isometric floor grid + Center Meridian Divide (gx == gy)
     ctx.save();
     ctx.lineWidth = 1;
     for (let g = -1; g <= 8; g++) {
@@ -2565,7 +2755,6 @@ function tonePalette(tone) {
       ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
     }
 
-    // Center Meridian Boulevard (clearly separating Left Down/Outflow vs Right Up/Inflow!)
     const mTop = iso(0.2, 0.2), mBot = iso(6.8, 6.8);
     ctx.setLineDash([4, 5]);
     ctx.strokeStyle = "rgba(186, 214, 255, 0.24)";
@@ -2573,21 +2762,19 @@ function tonePalette(tone) {
     ctx.beginPath(); ctx.moveTo(mTop.x, mTop.y); ctx.lineTo(mBot.x, mBot.y); ctx.stroke();
     ctx.setLineDash([]);
 
-    // Floor Zone Apron Labels (crystal-clear camp reading at first glance!)
     const isInflow = state.cityMode === "inflow";
     const leftLbl = isInflow ? "← 主力净流出区" : "← 下跌阵营";
     const rightLbl = isInflow ? "主力净流入区 →" : "上涨阵营 →";
     const lTagPt = iso(0.5, 6.4), rTagPt = iso(6.4, 0.5);
     ctx.font = "600 11px Inter, PingFang SC, sans-serif";
-    ctx.fillStyle = `rgba(${dnRgba}, 0.78)`;
+    ctx.fillStyle = `rgba(${dnRgba}, 0.80)`;
     ctx.textAlign = "center";
-    ctx.fillText(leftLbl, Math.max(84, Math.min(w * 0.42, lTagPt.x + 28)), Math.min(h - 72, lTagPt.y + 16));
-    ctx.fillStyle = `rgba(${upRgba}, 0.78)`;
-    ctx.fillText(rightLbl, Math.min(w - 84, Math.max(w * 0.58, rTagPt.x - 28)), Math.min(h - 72, rTagPt.y + 16));
+    ctx.fillText(leftLbl, Math.max(84, Math.min(w * 0.42, lTagPt.x + 28)), Math.min(hPx - 72, lTagPt.y + 16));
+    ctx.fillStyle = `rgba(${upRgba}, 0.80)`;
+    ctx.fillText(rightLbl, Math.min(w - 84, Math.max(w * 0.58, rTagPt.x - 28)), Math.min(hPx - 72, rTagPt.y + 16));
     ctx.textAlign = "left";
     ctx.restore();
 
-    // 3. Honest Floor Conduits & Strictly One-Way Real Capital Migration Comets!
     ctx.save();
     const hotTower = city.hoverIdx >= 0 ? city.hoverIdx : city.selectedIdx;
     const flarePts = [];
@@ -2599,7 +2786,6 @@ function tonePalette(tone) {
       flarePts.push({ pt: p1, kind: c.kind });
 
       if (c.kind === "migration") {
-        // Gradient wire: Emerald Seller -> Rose Buyer!
         const cg = ctx.createLinearGradient(p0.x, p0.y, p2.x, p2.y);
         cg.addColorStop(0, `rgba(${dnRgba}, ${isLit ? 0.65 : 0.28})`);
         cg.addColorStop(0.5, `rgba(186, 214, 255, ${isLit ? 0.52 : 0.20})`);
@@ -2612,7 +2798,6 @@ function tonePalette(tone) {
         ctx.lineWidth = isLit ? 1.3 : 0.9;
         ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
       } else {
-        // Real same-industry peer link (cool steel-blue)
         ctx.strokeStyle = isLit ? "rgba(147, 197, 253, 0.52)" : "rgba(122, 184, 255, 0.16)";
         ctx.lineWidth = isLit ? 4.5 : 2.6;
         ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
@@ -2622,10 +2807,9 @@ function tonePalette(tone) {
       }
     });
 
-    // Subtle intersection flares on real conduit turns
     flarePts.forEach(({ pt: fp }, fi) => {
       const pulse = 0.55 + 0.45 * Math.sin(now * 0.0024 + fi * 1.1);
-      const r = 7.5 * city.zoom * pulse;
+      const r = 7.5 * city.zoom * responsiveScale * pulse;
       const fg = ctx.createRadialGradient(fp.x, fp.y, 0.5, fp.x, fp.y, r);
       fg.addColorStop(0, "rgba(255, 255, 255, 0.85)");
       fg.addColorStop(0.4, "rgba(186, 214, 255, 0.32)");
@@ -2634,9 +2818,8 @@ function tonePalette(tone) {
       ctx.beginPath(); ctx.arc(fp.x, fp.y, r, 0, Math.PI * 2); ctx.fill();
     });
 
-    // Shooting Comets along real conduits (in migration mode: STRICTLY Left Seller -> Right Buyer!)
     city.pulses.forEach((p) => {
-      p.t = (p.t + p.speed * p.dir) % 1;
+      if (!prefersReducedMotion) p.t = (p.t + p.speed * p.dir) % 1;
       const c = city.conduits[p.ci];
       if (!c) return;
       const p0 = iso(c.pts[0].gx, c.pts[0].gy);
@@ -2667,18 +2850,16 @@ function tonePalette(tone) {
     });
     ctx.restore();
 
-    // 4. Painter's Algorithm Depth Sort for 100% Real 3D Towers (back to front by gx + gy)
     const sorted = [...city.towers].sort((a, b) => (a.gx + a.gy) - (b.gx + b.gy));
     city.screenBoxes = [];
     const elapsed = (now - city.introStart) / 1000;
     const callouts = [];
 
     sorted.forEach((t) => {
-      // Smooth staggered spring extrusion to EXACT real height
       const delay = t.rankInSide * 0.04;
       const prog = Math.max(0, Math.min(1, (elapsed - delay) / 0.72));
       const eased = 1 - Math.pow(1 - prog, 4);
-      const wantH = t.targetH * eased * city.zoom;
+      const wantH = t.targetH * eased * city.zoom * responsiveScale;
       t.curH += (wantH - t.curH) * 0.16;
 
       const isHov = t.idx === city.hoverIdx;
@@ -2689,13 +2870,12 @@ function tonePalette(tone) {
       const base = iso(t.gx, t.gy);
       const bw = tileW * t.w * 0.52;
       const bh = tileH * t.w * 0.52;
-      const hPx = Math.max(10, t.curH);
+      const th = Math.max(10, t.curH);
       const liftY = base.y - t.lift;
-      const topY = liftY - hPx;
+      const topY = liftY - th;
       const pal = tonePalette(t.tone);
       const breathe = 0.76 + 0.24 * Math.sin(now * 0.0026 + t.seed);
 
-      // Floor contact shadow
       ctx.save();
       ctx.fillStyle = "rgba(0, 0, 0, 0.50)";
       ctx.beginPath();
@@ -2706,7 +2886,6 @@ function tonePalette(tone) {
       ctx.closePath();
       ctx.fill();
 
-      // Left Obsidian Facade (subtle top rim tint reflecting real Up/Down color!)
       const leftGrad = ctx.createLinearGradient(base.x - bw, topY, base.x, liftY + bh);
       leftGrad.addColorStop(0, isHov ? "#2c3652" : "#1f2536");
       leftGrad.addColorStop(0.38, "#121622");
@@ -2720,7 +2899,6 @@ function tonePalette(tone) {
       ctx.closePath();
       ctx.fill();
 
-      // Right Shadow Obsidian Facade
       const rightGrad = ctx.createLinearGradient(base.x, topY + bh, base.x + bw, liftY);
       rightGrad.addColorStop(0, isHov ? "#1e253b" : "#151926");
       rightGrad.addColorStop(1, "#05070b");
@@ -2733,11 +2911,10 @@ function tonePalette(tone) {
       ctx.closePath();
       ctx.fill();
 
-      // Crisp Architectural Window Slits tinted faintly with real camp tone
-      if (hPx > 26) {
-        const rows = Math.min(15, Math.floor(hPx / (9.5 * city.zoom)));
+      if (th > 26) {
+        const rows = Math.min(15, Math.floor(th / (9.5 * city.zoom * responsiveScale)));
         for (let r = 1; r <= rows; r++) {
-          const wy = topY + r * (hPx / (rows + 1));
+          const wy = topY + r * (th / (rows + 1));
           const winA = 0.08 + 0.14 * ((r * 7 + t.idx * 3) % 5) / 5;
           ctx.strokeStyle = isHov ? `rgba(${pal.win}, ${(winA * 2.1).toFixed(3)})` : `rgba(${pal.win}, ${winA.toFixed(3)})`;
           ctx.lineWidth = 1.1;
@@ -2753,18 +2930,16 @@ function tonePalette(tone) {
         }
       }
 
-      // Vertical luminous front corner highlight in true Up/Down color
-      const edgeGrad = ctx.createLinearGradient(base.x, topY + bh, base.x, topY + bh + hPx * 0.72);
+      const edgeGrad = ctx.createLinearGradient(base.x, topY + bh, base.x, topY + bh + th * 0.72);
       edgeGrad.addColorStop(0, pal.line);
       edgeGrad.addColorStop(1, "rgba(0,0,0,0)");
       ctx.strokeStyle = edgeGrad;
       ctx.lineWidth = isHov ? 2.1 : (t.isHero ? 1.4 : 0.9);
       ctx.beginPath();
       ctx.moveTo(base.x, topY + bh);
-      ctx.lineTo(base.x, topY + bh + hPx * 0.72);
+      ctx.lineTo(base.x, topY + bh + th * 0.72);
       ctx.stroke();
 
-      // Top Beveled Roof Cap
       ctx.fillStyle = isHov ? "#2c3550" : "#1f2538";
       ctx.beginPath();
       ctx.moveTo(base.x, topY - bh);
@@ -2777,7 +2952,6 @@ function tonePalette(tone) {
       ctx.lineWidth = isHov ? 1.5 : 0.95;
       ctx.stroke();
 
-      // EVERY real tower has an honest color-coded rooftop skylight (brightness scales with magnitude!)
       const ibw = bw * 0.58, ibh = bh * 0.58;
       const auraR = bw * (isHov ? 2.4 : (t.isHero ? 1.85 : 1.25)) * breathe;
       const ag = ctx.createRadialGradient(base.x, topY, 2, base.x, topY - 6, auraR);
@@ -2798,7 +2972,6 @@ function tonePalette(tone) {
       ctx.fill();
       ctx.shadowBlur = 0;
 
-      // Subtle facade outline
       ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
       ctx.lineWidth = 0.8;
       ctx.beginPath();
@@ -2816,14 +2989,13 @@ function tonePalette(tone) {
         y2: liftY + bh + 4,
       });
 
-      if (t.isHero && prog > 0.65) {
+      if (t.isHero && prog > 0.65 && w >= 540) {
         callouts.push({ t, x: base.x, y: topY - bh, pal });
       }
     });
 
-    // 5. Subtle rising sparks colored strictly by each tower's real Up/Down tone
     city.sparks.forEach((sp) => {
-      sp.offset = (sp.offset + sp.speed) % 1;
+      if (!prefersReducedMotion) sp.offset = (sp.offset + sp.speed) % 1;
       const t = city.towers[sp.ti];
       if (!t) return;
       const base = iso(t.gx, t.gy);
@@ -2836,18 +3008,18 @@ function tonePalette(tone) {
       ctx.fill();
     });
 
-    // 6. Floating Translucent Spatial Callout Badges — 2 Left (Green) + 2 Right (Red), ZERO Overlap!
+    // Crisp opaque frosted callout cards (NO neon tower bleed-through!)
     const placedBoxes = [];
     callouts.forEach((co) => {
       const isLeft = co.t.side === "left";
-      const bw = 166, bh = 44;
-      let bx = isLeft ? Math.max(16, co.x - bw - 48) : Math.min(w - bw - 16, co.x + 48);
-      let by = Math.max(58, Math.min(h - bh - 70, co.y + (co.t.rankInSide === 0 ? -18 : 24)));
+      const bw = 172, bh = 46;
+      let bx = isLeft ? Math.max(16, co.x - bw - 54) : Math.min(w - bw - 16, co.x + 54);
+      let by = Math.max(58, Math.min(hPx - bh - 74, co.y + (co.t.rankInSide === 0 ? -18 : 26)));
 
       for (let tries = 0; tries < 6; tries++) {
         const hit = placedBoxes.find((p) => !(bx + bw + 10 < p.x || bx > p.x + p.w + 10 || by + bh + 10 < p.y || by > p.y + p.h + 10));
         if (!hit) break;
-        by = Math.max(58, Math.min(h - bh - 70, hit.y + (by >= hit.y ? hit.h + 12 : -(bh + 12))));
+        by = Math.max(58, Math.min(hPx - bh - 74, hit.y + (by >= hit.y ? hit.h + 12 : -(bh + 12))));
       }
       placedBoxes.push({ x: bx, y: by, w: bw, h: bh });
 
@@ -2855,8 +3027,8 @@ function tonePalette(tone) {
       const targetEdgeX = bx > co.x ? bx : bx + bw;
       const midX = co.x + (targetEdgeX - co.x) * 0.45;
       ctx.strokeStyle = co.pal.line;
-      ctx.globalAlpha = 0.55;
-      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.62;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(co.x, co.y + 8);
       ctx.lineTo(midX, by + bh * 0.5);
@@ -2870,51 +3042,53 @@ function tonePalette(tone) {
       ctx.beginPath(); ctx.arc(co.x, co.y + 8, 3.0, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
 
-      // Frosted obsidian glass pill with subtle camp border tint
-      ctx.fillStyle = "rgba(13, 17, 28, 0.90)";
+      // Fill at FULL alpha first so glowing towers behind NEVER obscure callout text!
+      ctx.fillStyle = "rgba(10, 14, 24, 0.94)";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+      ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 10); ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Subtle camp border stroke separately
       ctx.strokeStyle = co.pal.line;
-      ctx.globalAlpha = 0.42;
+      ctx.globalAlpha = 0.55;
       ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 10); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 10); ctx.stroke();
       ctx.globalAlpha = 1;
 
-      // Colored status dot + Name
       ctx.fillStyle = co.pal.rim;
-      ctx.beginPath(); ctx.arc(bx + 12, by + 15, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx + 12, by + 16, 3.2, 0, Math.PI * 2); ctx.fill();
 
       ctx.font = "600 12px Inter, PingFang SC, sans-serif";
       ctx.fillStyle = "#f8fafc";
-      ctx.fillText(co.t.name.slice(0, 7), bx + 22, by + 19);
+      ctx.fillText(co.t.name.slice(0, 8), bx + 22, by + 20);
 
-      // Exact height metric (e.g. 3.18万亿 / -101.9亿 / 2709亿) + exact pct!
       ctx.font = "600 10.5px JetBrains Mono, monospace";
       ctx.fillStyle = "#e2e8f0";
-      ctx.fillText(co.t.heightLabel, bx + 22, by + 35);
+      ctx.fillText(co.t.heightLabel, bx + 22, by + 37);
 
       ctx.fillStyle = co.t.pct > 0 ? upColor() : (co.t.pct < 0 ? dnColor() : "#94a3b8");
-      ctx.fillText(fmtPct(co.t.pct), bx + 104, by + 35);
+      ctx.fillText(fmtPct(co.t.pct), bx + 106, by + 37);
       ctx.restore();
     });
 
-    // 7. Seamless radial dark vignette around stage edges
-    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.36, w * 0.5, h * 0.5, Math.max(w, h) * 0.69);
+    const vig = ctx.createRadialGradient(w * 0.5, hPx * 0.5, Math.min(w, hPx) * 0.36, w * 0.5, hPx * 0.5, Math.max(w, hPx) * 0.69);
     vig.addColorStop(0, "rgba(0,0,0,0)");
     vig.addColorStop(1, "rgba(6, 8, 13, 0.74)");
     ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(0, 0, w, hPx);
   }
   requestAnimationFrame(renderCity);
 })();
 
 /* ================================================================
-   100% REAL-DATA LEFT & BOTTOM VISUALIZATIONS (ZERO FAKE WAVEFORMS!)
+   100% REAL-DATA LEFT & BOTTOM VISUALIZATIONS
    ================================================================ */
-// 1. Real 6-Bucket Distribution Histogram of All 90 THS Sectors
 function drawBreadthChart() {
   const canvas = $("breadth-canvas");
   if (!canvas || !state.market) return;
-  const { ctx, w, h } = setupCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
+  const { ctx, w, h: hPx } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, hPx);
   const secs = state.market.sectors || [];
   if (!secs.length) return;
 
@@ -2934,7 +3108,7 @@ function drawBreadthChart() {
 
   const maxCnt = Math.max(1, ...buckets.map((b) => b.cnt));
   const padL = 6, padR = 6, padT = 18, padB = 18;
-  const pw = w - padL - padR, ph = h - padT - padB;
+  const pw = w - padL - padR, ph = hPx - padT - padB;
   const colW = pw / buckets.length;
 
   buckets.forEach((b, i) => {
@@ -2956,28 +3130,26 @@ function drawBreadthChart() {
 
     ctx.font = "9.5px JetBrains Mono, monospace";
     ctx.fillStyle = "#64748b";
-    ctx.fillText(b.lbl, x + bw / 2, h - 4);
+    ctx.fillText(b.lbl, x + bw / 2, hPx - 4);
   });
   ctx.textAlign = "left";
 }
 
-// 2. Real Core Indices Live Diverging Bars (上证 / 深证 / 创业 / 科创50 / 沪深300)
 function drawPulseSpark() {
   const canvas = $("pulse-spark-canvas");
   if (!canvas || !state.market) return;
-  const { ctx, w, h } = setupCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
+  const { ctx, w, h: hPx } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, hPx);
   const idxs = (state.market.indices || []).slice(0, 5);
   if (!idxs.length) return;
   const maxAbs = Math.max(1.2, ...idxs.map((q) => Math.abs(Number(q.pct || 0))));
-  const rowH = h / idxs.length;
+  const rowH = hPx / idxs.length;
   const barLeft = 46, barRight = w - 44;
   const midX = (barLeft + barRight) * 0.5;
   const maxBar = Math.max(8, (barRight - barLeft) * 0.46);
 
-  // Center zero axis
   ctx.strokeStyle = "rgba(255,255,255,0.12)";
-  ctx.beginPath(); ctx.moveTo(midX, 2); ctx.lineTo(midX, h - 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(midX, 2); ctx.lineTo(midX, hPx - 2); ctx.stroke();
 
   idxs.forEach((q, i) => {
     const pct = Number(q.pct || 0);
@@ -3004,15 +3176,14 @@ function drawPulseSpark() {
   ctx.textAlign = "left";
 }
 
-// 3. Real Breadth Radial Gauge (Honest Up/Down Color Coding)
 function drawHeatGauge() {
   const canvas = $("heat-gauge-canvas");
   if (!canvas || !state.market) return;
-  const { ctx, w, h } = setupCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
+  const { ctx, w, h: hPx } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, hPx);
   const up = state.market.up_total || 1, dn = state.market.down_total || 1;
   const frac = Math.max(0.05, Math.min(0.95, up / Math.max(1, up + dn)));
-  const cx = w * 0.5, cy = h * 0.76, r = Math.min(w * 0.39, h * 0.62);
+  const cx = w * 0.5, cy = hPx * 0.76, r = Math.min(w * 0.39, hPx * 0.62);
   const startA = Math.PI * 0.85, endA = Math.PI * 2.15;
   const ticks = 26;
   const activeCol = frac >= 0.5 ? upColor() : dnColor();
@@ -3038,7 +3209,6 @@ function drawHeatGauge() {
   ctx.textAlign = "left";
 }
 
-// 4. Real 90-Sector Sorted Diverging Skyline (ZERO fake sin() animation — 100% real hoverable bars!)
 let skylineSorted = [];
 let skylineHoverIdx = -1;
 
@@ -3049,21 +3219,20 @@ function drawEqSpectrum() {
   if (!secs.length) return;
   skylineSorted = [...secs].sort((a, b) => Number(b.pct || 0) - Number(a.pct || 0));
 
-  const { ctx, w, h } = setupCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
+  const { ctx, w, h: hPx } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, hPx);
   const n = skylineSorted.length;
   const step = w / n;
-  const midY = h * 0.54;
+  const midY = hPx * 0.54;
   const maxAbs = Math.max(1.5, ...skylineSorted.map((s) => Math.abs(Number(s.pct || 0))));
 
-  // Crisp 0% baseline
   ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
   ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
 
   skylineSorted.forEach((s, i) => {
     const pct = Number(s.pct || 0);
-    const bh = Math.max(2, (Math.abs(pct) / maxAbs) * (h * 0.44));
+    const bh = Math.max(2, (Math.abs(pct) / maxAbs) * (hPx * 0.44));
     const isHov = i === skylineHoverIdx;
     const col = isHov ? "#ffffff" : (pct >= 0 ? upColor() : dnColor());
     ctx.fillStyle = col;
@@ -3077,11 +3246,18 @@ function drawEqSpectrum() {
 
   const upSec = skylineSorted.filter((s) => Number(s.pct || 0) > 0).length;
   const dnSec = skylineSorted.filter((s) => Number(s.pct || 0) < 0).length;
-  $("skyline-ratio-lbl").textContent = `${upSec} 红 / ${dnSec} 绿`;
+  const upTag = state.usColors ? "绿" : "红";
+  const dnTag = state.usColors ? "红" : "绿";
+  const hdrEl = $("skyline-hdr-title");
+  if (hdrEl) hdrEl.textContent = `全市场 ${n} 行业涨跌天际线 (左${upTag}右${dnTag})`;
+  $("skyline-ratio-lbl").textContent = `${upSec} 涨(${upTag}) / ${dnSec} 跌(${dnTag})`;
 
   const hi = (skylineHoverIdx >= 0 && skylineHoverIdx < n) ? skylineSorted[skylineHoverIdx] : skylineSorted[0];
   if (hi) {
-    $("core-vol-total").innerHTML = `${hi.name} <span class="${pctClass(hi.pct)}" style="font-size:18px">${fmtPct(hi.pct)}</span>`;
+    setChildren($("core-vol-total"),
+      `${hi.name} `,
+      h("span", { class: pctClass(hi.pct), style: "font-size:18px" }, fmtPct(hi.pct))
+    );
     $("core-vol-sub").textContent = `主力 ${hi.net_inflow_yi >= 0 ? "+" : ""}${Number(hi.net_inflow_yi || 0).toFixed(1)}亿 · 成交 ${Number(hi.amount_yi || 0).toFixed(0)}亿`;
   }
 }
@@ -3103,18 +3279,16 @@ $("eq-spectrum-canvas").addEventListener("click", () => {
 async function loadMarket(force = false) {
   showError("");
   try {
-    // Non-blocking background fetch for CLS flash stream so Asset Ribbon & 3D City never wait!
     fetch(`/api/lhb_news?force=0`).then((r) => r.json()).then((ld) => {
       if (!ld.ok) return;
       state.lhbNews = ld;
       const news = (ld.news || []).slice(0, 4);
-      $("relay-live-tasks").innerHTML = news.map((n, i) => `
-        <div class="task-item" onclick="switchView('macro')">
-          <span class="status-dot" style="background:${i === 0 ? "#818cf8" : "#34d399"}"></span>
-          <span class="task-text">${(n.content || "").replace(/^【([^】]+)】/, "$1 · ")}</span>
-          <span class="task-pill">${(n.time || "LIVE").slice(0, 5)}</span>
-        </div>
-      `).join("");
+      const nodes = news.map((n, i) => h("div", { class: "task-item", onclick: () => switchView("macro") },
+        h("span", { class: "status-dot", style: `background:${i === 0 ? "#818cf8" : "#34d399"}` }),
+        h("span", { class: "task-text" }, (n.content || "").replace(/^【([^】]+)】/, "$1 · ")),
+        h("span", { class: "task-pill" }, (n.time || "LIVE").slice(0, 5))
+      ));
+      setChildren($("relay-live-tasks"), nodes);
     }).catch(() => {});
 
     const mRes = await fetch(`/api/market?force=${force ? 1 : 0}`);
@@ -3130,23 +3304,24 @@ async function loadMarket(force = false) {
 
     animateValue($("stat-up"), d.up_total || 0, { comma: true });
     animateValue($("stat-dn"), d.down_total || 0, { comma: true });
-    const breadth = ((d.up_total || 0) / Math.max(1, (d.up_total || 0) + (d.down_total || 0))) * 100;
-    animateValue($("breadth-pct"), breadth, { decimals: 1 });
-    $("meta-sec-cnt").textContent = `${(d.sectors || []).length || 90} 行业`;
+    // Hero metric matches the 90-sector distribution histogram directly underneath!
+    const secs = d.sectors || [];
+    const upSecCnt = secs.filter((s) => Number(s.pct || 0) >= 0).length;
+    const secBreadth = secs.length ? (upSecCnt / secs.length) * 100 : 0;
+    animateValue($("breadth-pct"), secBreadth, { decimals: 1 });
+    $("meta-sec-cnt").textContent = `${secs.length || 90} 行业`;
 
-    // Sector lead matrix
-    const topSecs = [...(d.sectors || [])].sort((a, b) => b.pct - a.pct).slice(0, 5);
+    const topSecs = [...secs].sort((a, b) => b.pct - a.pct).slice(0, 5);
     if (topSecs.length) {
       $("lead-sector-pct").textContent = fmtPct(topSecs[0].pct);
       $("lead-sector-pct").className = `mono ${pctClass(topSecs[0].pct)}`;
       $("lead-sector-name").textContent = `最强主线 · ${topSecs[0].name}`;
-      $("sector-strip").innerHTML = topSecs.map((s, idx) => `
-        <div class="sec-chip" onclick="focusSectorByName('${s.name}')">
-          <div class="sn">${s.name}</div>
-          <div class="sp ${pctClass(s.pct)}">${fmtPct(s.pct)}</div>
-          <div class="sf">${s.net_inflow_yi != null ? (s.net_inflow_yi >= 0 ? "+" : "") + Number(s.net_inflow_yi).toFixed(1) + "亿" : "TOP " + (idx + 1)}</div>
-        </div>
-      `).join("");
+      const chips = topSecs.map((s, idx) => h("div", { class: "sec-chip", onclick: () => focusSectorByName(s.name) },
+        h("div", { class: "sn" }, s.name),
+        h("div", { class: `sp ${pctClass(s.pct)}` }, fmtPct(s.pct)),
+        h("div", { class: "sf" }, s.net_inflow_yi != null ? `${s.net_inflow_yi >= 0 ? "+" : ""}${Number(s.net_inflow_yi).toFixed(1)}亿` : `TOP ${idx + 1}`)
+      ));
+      setChildren($("sector-strip"), chips);
     }
 
     drawBreadthChart();
@@ -3167,6 +3342,9 @@ function focusSectorByName(name) {
     const tileW = 58 * city.targetZoom, tileH = 29 * city.targetZoom;
     city.targetCamX = -((t.gx - t.gy) * tileW) * 0.45;
     city.targetCamY = -(((t.gx + t.gy) - 8) * tileH) * 0.45;
+  } else {
+    // Sector is outside the top-16 towers or user is in Mega-Cap mode: open ⌘K pre-filled to search it!
+    openCmdk(name);
   }
 }
 
@@ -3175,67 +3353,204 @@ function focusSectorByName(name) {
    ================================================================ */
 let klineAnimProg = 1;
 let klineHoverIdx = -1;
-
 let deepDiveSeq = 0;
+let klineOnlySeq = 0;
+
+function resetDeepDiveUi(pureSym) {
+  $("sh-stock-title").textContent = `加载中 (${pureSym})...`;
+  $("sh-rule-pill").textContent = "--";
+  $("sh-kline-src").textContent = "加载真实日线...";
+  $("sk-price").textContent = "--";
+  $("sk-price").className = "sk-val";
+  $("sk-chg").textContent = "加载中...";
+  $("sk-bt-ret").textContent = "--";
+  $("sk-bt-ret").className = "sk-val";
+  $("sk-bt-gap").textContent = "等待回测...";
+  $("sk-trades").textContent = "--";
+  $("sk-fees").textContent = "--";
+  $("sk-score").textContent = "--";
+  $("sk-score").style.color = "";
+  $("sk-score-sub").textContent = "公开财报客观审计";
+  $("sk-reds").textContent = "--";
+  $("sk-reds").style.color = "";
+  $("sk-reds-sub").textContent = "扫描中...";
+  $("sh-score-inline").textContent = "--";
+  $("sh-ai-summary").textContent = "正在融合真实复权 K 线、现实规则回测与公开财报客观指标生成诊断报告...";
+  $("sh-trade-cnt").textContent = "0";
+  setChildren($("sh-trades-tbody"), h("tr", null, h("td", { colspan: "9", style: "color:var(--text-3)" }, "正在运行现实回测引擎...")));
+  $("side-audit-period").textContent = "--";
+  $("side-audit-summary").textContent = "正在拉取最新定期报告核心财务科目...";
+  setChildren($("side-findings-list"));
+  $("side-prof-title").textContent = "机构档案";
+  $("side-prof-intro").textContent = "加载中...";
+  setChildren($("side-prof-meta"));
+  setChildren($("side-prof-news"));
+  state.klineBars = [];
+  const kCanvas = $("kline-canvas");
+  if (kCanvas) {
+    const { ctx, w, h: hPx } = setupCanvas(kCanvas);
+    ctx.clearRect(0, 0, w, hPx);
+  }
+}
+
+function syncDeepAiBanner(ctxState) {
+  const { stockName, metaObj, btObj, rep, industry } = ctxState;
+  const hasRealAudit = rep && (rep.red_count + rep.yellow_count + rep.green_count) > 0 && rep.latest_period !== "--";
+  const parts = [];
+  if (btObj) {
+    const mktLabel = metaObj && !["SH", "SZ", "BJ"].includes(metaObj.market) ? `${metaObj.market} 现实交易规则` : "A 股现实规则";
+    parts.push(`${btObj.strategy_desc} 在 ${btObj.bars} 个交易日经${mktLabel}检验净收益 ${fmtPct(btObj.realistic.total_return_pct)}（水分 ${Math.abs(btObj.illusion_gap_pct).toFixed(1)}%）。`);
+  }
+  if (rep) {
+    if (!hasRealAudit) {
+      parts.push("当前标的为海外/ETF/指数或暂无 A 股定期财报，跳过 8 维个股排雷评分。");
+    } else {
+      const redDims = rep.rules.filter((r) => r.status === "RED").map((r) => r.dimension.replace(/^[①-⑧]\s*/, ""));
+      parts.push(
+        redDims.length
+          ? `8 维公开财报扫描发现 ${redDims.length} 项高危警报（${redDims.join("、")}），右侧已逐条标红拆解。`
+          : `8 维公开财报未触发致命红灯（稳健 ${rep.green_count} 项），行业属性已自动校准。`
+      );
+    }
+  }
+  if (parts.length) $("sh-ai-summary").textContent = `${stockName}：${parts.join(" ")}`;
+
+  if (rep || btObj || metaObj) {
+    const auditTag = !rep ? ["#94a3b8", "财报扫描中"] : (!hasRealAudit ? ["#94a3b8", "非A股个股财报"] : [rep.red_count > 0 ? "#f43f5e" : "#10b981", rep.red_count > 0 ? `${rep.red_count} 项高危红灯` : "0 财报红灯"]);
+    const ruleTag = metaObj ? (metaObj.limit_pct > 0 ? `${metaObj.t_plus_one ? "T+1" : "T+0"} ±${Math.round(metaObj.limit_pct * 100)}%` : "T+0 无涨跌停") : "规则校验";
+    const tags = [
+      auditTag,
+      ["#818cf8", ruleTag],
+      ["#f5b951", btObj ? `盲测 ${btObj.verdict_level}` : "70/30 盲测"],
+      ["#38bdf8", industry || "公开数据源"],
+    ].map(([c, txt]) => h("span", { class: "dot-tag" }, h("i", { style: `background:${c}` }), txt));
+    setChildren($("sh-dot-tags"), tags);
+  }
+}
+
+function renderDeepDiveBacktest(btObj, ctxState) {
+  state.btData = btObj;
+  const ccy = btObj.currency_symbol || "¥";
+  $("sk-bt-ret").textContent = fmtPct(btObj.realistic.total_return_pct);
+  $("sk-bt-ret").className = `sk-val ${pctClass(btObj.realistic.total_return_pct)}`;
+  $("sk-bt-gap").textContent = `天真 ${fmtPct(btObj.naive.total_return_pct)} · 水分 ${btObj.illusion_gap_pct >= 0 ? "-" : "+"}${Math.abs(btObj.illusion_gap_pct).toFixed(1)}%`;
+
+  $("sk-trades").textContent = `${btObj.realistic.trades} 笔`;
+  $("sk-fees").textContent = `胜率 ${btObj.realistic.win_rate_pct.toFixed(0)}% · 费税 ${ccy}${Math.round(btObj.realistic.total_fees_yuan).toLocaleString()}`;
+
+  setChildren($("sh-bt-mini-left"),
+    "天真理论 ",
+    h("strong", { style: "color:#c4b5fd" }, fmtPct(btObj.naive.total_return_pct)),
+    " 经现实铁闸后为 ",
+    h("strong", { style: "color:#f5b951" }, fmtPct(btObj.realistic.total_return_pct)),
+    "。"
+  );
+  setChildren($("sh-bt-mini-right"),
+    "30% 闭卷盲测 ",
+    h("strong", { class: pctClass(btObj.realistic.oos_return_pct) }, fmtPct(btObj.realistic.oos_return_pct)),
+    `，同期持有 ${fmtPct(btObj.buy_hold.oos_return_pct)}。`
+  );
+  drawMiniBacktestSpark(btObj);
+
+  const trades = (btObj.trade_log || []).slice(-10).reverse();
+  $("sh-trade-cnt").textContent = `${btObj.realistic.trades}`;
+  if (trades.length) {
+    const trNodes = trades.map((t) => {
+      const score = Math.max(28, Math.min(96, Math.round(66 + t.return_pct * 1.4)));
+      const dCls = score >= 75 ? "disc-hi" : (score >= 52 ? "disc-mid" : "disc-lo");
+      return h("tr", null,
+        h("td", { class: "mono" }, t.entry_date),
+        h("td", { class: "mono" }, t.exit_date),
+        h("td", { class: "mono" }, `${Number(t.entry_price).toFixed(2)} → ${Number(t.exit_price).toFixed(2)}`),
+        h("td", { class: "mono" }, Number(t.shares).toLocaleString()),
+        h("td", { class: "mono", style: "color:var(--text-3)" }, `${ccy}${t.fees_yuan}`),
+        h("td", { class: `mono ${pctClass(t.net_pnl_yuan)}`, style: "font-weight:600" }, `${t.net_pnl_yuan >= 0 ? "+" : ""}${ccy}${Math.round(t.net_pnl_yuan).toLocaleString()}`),
+        h("td", { class: `mono ${pctClass(t.return_pct)}` }, fmtPct(t.return_pct)),
+        h("td", null, h("span", { class: `disc-pill ${dCls}`, title: "单笔表现参考分 = clamp(28..96, 66 + 收益率×1.4)" }, String(score))),
+        h("td", { style: `font-size:11px;color:${String(t.phase).includes("OOS") ? "#fda4af" : (String(t.phase).includes("OPEN") ? "#93c5fd" : "var(--text-3)")}` }, t.phase)
+      );
+    });
+    setChildren($("sh-trades-tbody"), trNodes);
+  } else {
+    setChildren($("sh-trades-tbody"), h("tr", null, h("td", { colspan: "9", style: "color:var(--text-3)" }, "本区间暂无交易记录")));
+  }
+
+  renderSideCompareCards(btObj);
+  if (ctxState) {
+    ctxState.btObj = btObj;
+    syncDeepAiBanner(ctxState);
+  }
+}
+
+function loadKlineOnly(symbol, years, force = false) {
+  const kReq = ++klineOnlySeq;
+  fetch(`/api/kline?symbol=${encodeURIComponent(symbol)}&years=${years}&force=${force ? 1 : 0}`)
+    .then((r) => r.json())
+    .then((kd) => {
+      if (kReq !== klineOnlySeq) return;
+      if (!kd.ok) return showError(kd.error || "K线加载失败");
+      state.klineBars = kd.bars || [];
+      state.klineMeta = kd.meta;
+      state.klineQuote = kd.quote;
+      state.klineZoom = Math.max(24, state.klineBars.length);
+      $("sh-kline-src").textContent = `${kd.kline_source} · ${kd.years || years}Y (${kd.bars.length} 根真实日线)`;
+      klineAnimProg = 0;
+      const t0 = performance.now();
+      (function animK(now) {
+        klineAnimProg = Math.min(1, (now - t0) / 420);
+        drawKlineCanvas();
+        if (klineAnimProg < 1) requestAnimationFrame(animK);
+      })(t0);
+    })
+    .catch((e) => showError("K线加载失败: " + e.message));
+}
 
 function loadDeepDive(symbol, force = false) {
   showError("");
   state.symbol = symbol;
   highlightAssetRibbon();
+  syncUrl();
+  syncBtButtons();
 
   const reqId = ++deepDiveSeq;
+  const kReq = ++klineOnlySeq;
   const pureSym = symbol.replace(/^(sh|sz|bj|r_hk)/i, "");
-  $("sh-stock-title").textContent = `加载中 (${pureSym})...`;
+  resetDeepDiveUi(pureSym);
 
-  const isEtf = /^(51|58|15|16)/.test(pureSym);
-  const auditSym = isEtf ? "600519" : symbol;
   const ctxState = { stockName: pureSym, metaObj: null, btObj: null, rep: null, industry: "" };
+  state.deepCtx = ctxState;
 
-  function syncAiBanner() {
-    if (reqId !== deepDiveSeq) return;
-    const { stockName, metaObj, btObj, rep, industry } = ctxState;
-    const parts = [];
-    if (btObj) {
-      parts.push(`${btObj.strategy_desc} 在 ${btObj.bars} 个交易日经 A 股现实规则检验净收益 ${fmtPct(btObj.realistic.total_return_pct)}（水分 ${Math.abs(btObj.illusion_gap_pct).toFixed(1)}%）。`);
-    }
-    if (rep) {
-      const redDims = rep.rules.filter((r) => r.status === "RED").map((r) => r.dimension.replace(/^[①-⑧]\s*/, ""));
-      parts.push(
-        isEtf
-          ? "当前为指数 ETF，右侧展示贵州茅台财报审计示例。"
-          : (redDims.length ? `8 维公开财报扫描发现 ${redDims.length} 项高危警报（${redDims.join("、")}），右侧已逐条标红拆解。` : `8 维公开财报未触发致命红灯（稳健 ${rep.green_count} 项），行业属性已自动校准。`)
-      );
-    }
-    if (parts.length) $("sh-ai-summary").textContent = `${stockName}：${parts.join(" ")}`;
-    if (rep || btObj || metaObj) {
-      $("sh-dot-tags").innerHTML = [
-        [rep && rep.red_count > 0 ? "#f43f5e" : "#10b981", rep ? (rep.red_count > 0 ? `${rep.red_count} 项高危红灯` : "0 财报红灯") : "财报扫描中"],
-        ["#818cf8", metaObj?.t_plus_one === false ? "T+0 零印花税" : "T+1 涨跌停铁闸"],
-        ["#f5b951", btObj ? `盲测 ${btObj.verdict_level}` : "70/30 盲测"],
-        ["#38bdf8", industry || "公开数据源"],
-      ].map(([c, txt]) => `<span class="dot-tag"><i style="background:${c}"></i>${txt}</span>`).join("");
-    }
-  }
-
-  // 1) Progressive K-Line stream (renders in <80ms!)
+  // 1) K-Line stream
   fetch(`/api/kline?symbol=${encodeURIComponent(symbol)}&years=${state.klineYears}&force=${force ? 1 : 0}`)
     .then((r) => r.json())
     .then((kd) => {
-      if (reqId !== deepDiveSeq) return;
-      if (!kd.ok) return showError(kd.error || "标的加载失败");
+      if (reqId !== deepDiveSeq || kReq !== klineOnlySeq) return;
+      if (!kd.ok) {
+        $("sh-stock-title").textContent = `未找到标的 (${pureSym})`;
+        $("sh-kline-src").textContent = "查无此股";
+        return showError(kd.error || "标的加载失败");
+      }
       state.klineBars = kd.bars || [];
       state.klineMeta = kd.meta;
       state.klineQuote = kd.quote;
+      state.klineZoom = Math.max(24, state.klineBars.length);
       ctxState.metaObj = kd.meta;
       ctxState.stockName = kd.quote?.name || kd.meta?.display_name || pureSym;
 
       $("sh-stock-title").textContent = `${ctxState.stockName} (${kd.meta.pure_code})`;
-      $("sh-rule-pill").textContent = `${kd.meta.t_plus_one ? "T+1" : "T+0"} · ±${Math.round(kd.meta.limit_pct * 100)}%`;
-      $("sh-kline-src").textContent = `${kd.kline_source} · ${kd.total_bars} 根真实日线`;
+      const tradeTag = kd.meta.is_index ? "指数" : (kd.meta.t_plus_one ? "T+1" : "T+0");
+      $("sh-rule-pill").textContent = kd.meta.limit_pct > 0
+        ? `${tradeTag} · ±${Math.round(kd.meta.limit_pct * 100)}%`
+        : `${tradeTag} · 无涨跌停`;
+      $("sh-kline-src").textContent = `${kd.kline_source} · ${state.klineYears}Y (${kd.bars.length} 根真实日线)`;
       if (kd.quote) {
-        $("sk-price").textContent = Number(kd.quote.price).toFixed(2);
+        const ccy = ccyForMarket(kd.meta.market);
+        $("sk-price").textContent = `${ccy === "¥" ? "" : ccy}${Number(kd.quote.price).toFixed(2)}`;
         $("sk-price").className = `sk-val ${pctClass(kd.quote.pct)}`;
-        $("sk-chg").innerHTML = `<span class="${pctClass(kd.quote.pct)}">${fmtPct(kd.quote.pct)}</span> · 换手 ${kd.quote.turnover ? kd.quote.turnover.toFixed(2) + "%" : "--"}`;
+        setChildren($("sk-chg"),
+          h("span", { class: pctClass(kd.quote.pct) }, fmtPct(kd.quote.pct)),
+          ` · 换手 ${kd.quote.turnover ? kd.quote.turnover.toFixed(2) + "%" : "--"}`
+        );
       }
       klineAnimProg = 0;
       const t0 = performance.now();
@@ -3244,113 +3559,115 @@ function loadDeepDive(symbol, force = false) {
         drawKlineCanvas();
         if (klineAnimProg < 1) requestAnimationFrame(animK);
       })(t0);
-      syncAiBanner();
+      syncDeepAiBanner(ctxState);
     })
-    .catch((e) => showError("K线加载失败: " + e.message));
+    .catch((e) => {
+      if (reqId !== deepDiveSeq) return;
+      $("sh-stock-title").textContent = `加载失败 (${pureSym})`;
+      showError("K线加载失败: " + e.message);
+    });
 
-  // 2) Progressive Realistic Backtest stream
+  // 2) Realistic Backtest stream
   fetch(`/api/backtest?symbol=${encodeURIComponent(symbol)}&strategy=${state.btStrategy}&years=${state.btYears}`)
     .then((r) => r.json())
     .then((bd) => {
-      if (reqId !== deepDiveSeq || !bd.ok) return;
-      const btObj = bd.result;
-      ctxState.btObj = btObj;
-      state.btData = btObj;
-      $("sk-bt-ret").textContent = fmtPct(btObj.realistic.total_return_pct);
-      $("sk-bt-ret").className = `sk-val ${pctClass(btObj.realistic.total_return_pct)}`;
-      $("sk-bt-gap").textContent = `天真 ${fmtPct(btObj.naive.total_return_pct)} · 水分 ${btObj.illusion_gap_pct >= 0 ? "-" : "+"}${Math.abs(btObj.illusion_gap_pct).toFixed(1)}%`;
-
-      $("sk-trades").textContent = `${btObj.realistic.trades} 笔`;
-      $("sk-fees").textContent = `胜率 ${btObj.realistic.win_rate_pct.toFixed(0)}% · 费税 ¥${Math.round(btObj.realistic.total_fees_yuan).toLocaleString()}`;
-
-      $("sh-bt-mini-left").innerHTML = `天真理论 <strong style="color:#c4b5fd">${fmtPct(btObj.naive.total_return_pct)}</strong> 经 A 股现实铁闸后为 <strong style="color:#f5b951">${fmtPct(btObj.realistic.total_return_pct)}</strong>。`;
-      $("sh-bt-mini-right").innerHTML = `30% 闭卷盲测 <strong class="${pctClass(btObj.realistic.oos_return_pct)}">${fmtPct(btObj.realistic.oos_return_pct)}</strong>，同期持有 ${fmtPct(btObj.buy_hold.oos_return_pct)}。`;
-      drawMiniBacktestSpark(btObj);
-
-      const trades = (btObj.trade_log || []).slice(-10).reverse();
-      $("sh-trade-cnt").textContent = `${btObj.realistic.trades}`;
-      $("sh-trades-tbody").innerHTML = trades.length ? trades.map((t) => {
-        const score = Math.max(28, Math.min(96, Math.round(66 + t.return_pct * 1.4)));
-        const dCls = score >= 75 ? "disc-hi" : (score >= 52 ? "disc-mid" : "disc-lo");
-        return `
-          <tr>
-            <td class="mono">${t.entry_date}</td>
-            <td class="mono">${t.exit_date}</td>
-            <td class="mono">${Number(t.entry_price).toFixed(2)} → ${Number(t.exit_price).toFixed(2)}</td>
-            <td class="mono">${Number(t.shares).toLocaleString()}</td>
-            <td class="mono" style="color:var(--text-3)">¥${t.fees_yuan}</td>
-            <td class="mono ${pctClass(t.net_pnl_yuan)}" style="font-weight:600">${t.net_pnl_yuan >= 0 ? "+" : ""}¥${Math.round(t.net_pnl_yuan).toLocaleString()}</td>
-            <td class="mono ${pctClass(t.return_pct)}">${fmtPct(t.return_pct)}</td>
-            <td><span class="disc-pill ${dCls}">${score}</span></td>
-            <td style="font-size:11px;color:${t.phase.includes("OOS") ? "#fda4af" : "var(--text-3)"}">${t.phase}</td>
-          </tr>
-        `;
-      }).join("") : `<tr><td colspan="9" style="color:var(--text-3)">本区间暂无已平仓完整交易</td></tr>`;
-
-      renderSideCompareCards(btObj);
-      syncAiBanner();
+      if (reqId !== deepDiveSeq) return;
+      if (!bd.ok) {
+        $("sk-bt-ret").textContent = "N/A";
+        $("sk-bt-gap").textContent = bd.error ? bd.error.slice(0, 24) : "历史样本不足";
+        setChildren($("sh-trades-tbody"), h("tr", null, h("td", { colspan: "9", style: "color:var(--text-3)" }, bd.error || "无法执行回测")));
+        return;
+      }
+      renderDeepDiveBacktest(bd.result, ctxState);
     }).catch(() => {});
 
-  // 3) Progressive 8-Dim Financial Audit stream
-  fetch(`/api/audit?symbol=${encodeURIComponent(auditSym)}&ai=0`)
+  // 3) 8-Dim Financial Audit stream (STRICTLY audits the ACTUAL symbol — NEVER substitutes Moutai!)
+  fetch(`/api/audit?symbol=${encodeURIComponent(symbol)}`)
     .then((r) => r.json())
     .then((ad) => {
-      if (reqId !== deepDiveSeq || !ad.ok) return;
+      if (reqId !== deepDiveSeq) return;
+      if (!ad.ok) {
+        $("sk-score").textContent = "--";
+        $("sk-reds").textContent = "--";
+        $("side-audit-summary").textContent = ad.error || "财报加载失败";
+        return;
+      }
       const rep = ad.report;
       ctxState.rep = rep;
       ctxState.industry = ad.industry || "";
       state.auditData = ad;
-      const total = Math.max(1, rep.rules.length);
-      const score = Math.round(((rep.green_count * 100 + rep.yellow_count * 58 + (total - rep.green_count - rep.yellow_count - rep.red_count) * 78 + rep.red_count * 12) / total));
-      $("sk-score").textContent = `${score} / 100`;
-      $("sk-score").style.color = score >= 75 ? "#34d399" : (score >= 55 ? "#fbbf24" : "#fb7185");
-      $("sk-score-sub").textContent = `稳健 ${rep.green_count} · 关注 ${rep.yellow_count}`;
-      $("sk-reds").textContent = `${rep.red_count}`;
-      $("sk-reds").style.color = rep.red_count > 0 ? "#fb7185" : "#34d399";
-      $("sk-reds-sub").textContent = rep.red_count > 0 ? `Critical: ${rep.red_count} 项需核查` : "0 项致命红灯";
-      $("sh-score-inline").textContent = `${score} / 100`;
+      const hasRealAudit = (rep.red_count + rep.yellow_count + rep.green_count) > 0 && rep.latest_period !== "--";
 
-      $("side-audit-period").textContent = rep.latest_period || "--";
-      $("side-audit-summary").textContent = `${rep.name} (${rep.code}) · 行业：${ad.industry || "--"}。共核查 8 项核心会计维度：高危预警 ${rep.red_count} 项、重点关注 ${rep.yellow_count} 项、稳健通过 ${rep.green_count} 项。`;
+      if (!hasRealAudit) {
+        $("sk-score").textContent = "N/A";
+        $("sk-score").style.color = "#94a3b8";
+        $("sk-score-sub").textContent = "仅支持A股个股";
+        $("sk-reds").textContent = "--";
+        $("sk-reds").style.color = "#94a3b8";
+        $("sk-reds-sub").textContent = "无A股定期财报";
+        $("sh-score-inline").textContent = "N/A（非A股个股）";
+        $("side-audit-period").textContent = "--";
+        $("side-audit-summary").textContent = `${rep.name} (${rep.code}) · ${ad.industry || "非A股个股"}。当前标的暂无 A 股上市公司定期财务报表，未计算 8 维排雷评分。`;
+      } else {
+        const auditedCnt = rep.red_count + rep.yellow_count + rep.green_count;
+        const score = Math.round(((rep.green_count * 100 + rep.yellow_count * 58 + rep.red_count * 12) / Math.max(1, auditedCnt)));
+        $("sk-score").textContent = `${score} / 100`;
+        $("sk-score").style.color = score >= 75 ? "#34d399" : (score >= 55 ? "#fbbf24" : "#fb7185");
+        $("sk-score-sub").textContent = `稳健 ${rep.green_count} · 关注 ${rep.yellow_count}`;
+        $("sk-reds").textContent = `${rep.red_count}`;
+        $("sk-reds").style.color = rep.red_count > 0 ? "#fb7185" : "#34d399";
+        $("sk-reds-sub").textContent = rep.red_count > 0 ? `Critical: ${rep.red_count} 项需核查` : "0 项致命红灯";
+        $("sh-score-inline").textContent = `${score} / 100`;
+        $("side-audit-period").textContent = rep.latest_period || "--";
+        $("side-audit-summary").textContent = `${rep.name} (${rep.code}) · 行业：${ad.industry || "--"}。已核查 ${auditedCnt} 项有效会计维度：高危预警 ${rep.red_count} 项、重点关注 ${rep.yellow_count} 项、稳健通过 ${rep.green_count} 项。`;
+      }
+
       const order = { RED: 0, YELLOW: 1, NA: 2, GREEN: 3 };
-      const sevLabel = { RED: "CRITICAL", YELLOW: "HIGH IMPACT", GREEN: "VERIFIED", NA: "EXEMPT" };
+      const sevLabelOf = (r) => {
+        if (r.status === "RED") return "CRITICAL";
+        if (r.status === "YELLOW") return "HIGH IMPACT";
+        if (r.status === "GREEN") return "VERIFIED";
+        return String(r.metric_text || "").includes("豁免") ? "EXEMPT" : "N/A";
+      };
       const sortedRules = [...rep.rules].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
-      $("side-findings-list").innerHTML = sortedRules.map((r, i) => `
-        <div class="finding-card">
-          <div class="finding-top">
-            <span class="finding-title">${i + 1}. ${r.dimension}</span>
-            <span class="sev-badge sev-${r.status}">${sevLabel[r.status] || r.status}</span>
-          </div>
-          <div class="finding-desc">${r.detail}</div>
-          <div class="finding-kv">
-            <span class="k">实测财务指标</span>
-            <span class="v">${r.metric_text}</span>
-          </div>
-        </div>
-      `).join("");
-      syncAiBanner();
+      const cards = sortedRules.map((r) => h("div", { class: "finding-card" },
+        h("div", { class: "finding-top" },
+          h("span", { class: "finding-title" }, r.dimension),
+          h("span", { class: `sev-badge sev-${r.status}` }, sevLabelOf(r))
+        ),
+        h("div", { class: "finding-desc" }, r.detail),
+        h("div", { class: "finding-kv" },
+          h("span", { class: "k" }, "实测财务指标"),
+          h("span", { class: "v" }, r.metric_text)
+        )
+      ));
+      setChildren($("side-findings-list"), cards);
+      syncDeepAiBanner(ctxState);
     }).catch(() => {});
 
-  // 4) Independent Non-Blocking Profile & Stock News stream
-  fetch(`/api/profile?symbol=${encodeURIComponent(auditSym)}`)
+  // 4) Company Profile & News stream
+  fetch(`/api/profile?symbol=${encodeURIComponent(symbol)}`)
     .then((r) => r.json())
     .then((pd) => {
       if (reqId !== deepDiveSeq || !pd.ok) return;
       const p = pd.profile;
       $("side-prof-title").textContent = `${p.name} (${p.code})`;
       $("side-prof-intro").textContent = (p.intro || p.main_business || "--").slice(0, 260);
-      $("side-prof-meta").innerHTML = [
+      const metaRows = [
         ["所属行业", p.industry],
         ["上市日期", p.list_date],
         ["交易市场", p.market],
         ["主营业务", (p.main_business || "--").slice(0, 72)],
-      ].map(([k, v]) => `<div class="finding-kv"><span class="k">${k}</span><span class="v" style="max-width:210px;text-align:right">${v || "--"}</span></div>`).join("");
-      $("side-prof-news").innerHTML = (pd.news || []).slice(0, 6).map((n) => `
-        <div class="news-row">
-          <div class="nm"><span>${n.time || ""}</span><span>${n.source || "东财"}</span></div>
-          <div>${n.title || n.content || ""}</div>
-        </div>
-      `).join("");
+      ].map(([k, v]) => h("div", { class: "finding-kv" },
+        h("span", { class: "k" }, k),
+        h("span", { class: "v", style: "max-width:210px;text-align:right" }, v || "--")
+      ));
+      setChildren($("side-prof-meta"), metaRows);
+      const newsNodes = (pd.news || []).slice(0, 6).map((n) => h("div", { class: "news-row" },
+        h("div", { class: "nm" }, h("span", null, n.time || ""), h("span", null, n.source || "资讯")),
+        h("div", null, n.title || n.content || "")
+      ));
+      setChildren($("side-prof-news"), newsNodes);
     }).catch(() => {});
 }
 
@@ -3365,57 +3682,59 @@ function switchSideTab(tab, btn) {
 
 async function quickStrategy(strat, btn) {
   state.btStrategy = strat;
-  document.querySelectorAll("#side-strat-group .seg-btn").forEach((el) => el.classList.remove("active"));
+  syncBtButtons();
   if (btn) btn.classList.add("active");
-  const res = await fetch(`/api/backtest?symbol=${encodeURIComponent(state.symbol)}&strategy=${strat}&years=${state.btYears}`).then((r) => r.json());
-  if (res.ok) {
-    state.btData = res.result;
-    renderSideCompareCards(res.result);
-    drawMiniBacktestSpark(res.result);
-    $("sk-bt-ret").textContent = fmtPct(res.result.realistic.total_return_pct);
-    $("sk-bt-gap").textContent = `天真 ${fmtPct(res.result.naive.total_return_pct)} · 水分 ${res.result.illusion_gap_pct >= 0 ? "-" : "+"}${Math.abs(res.result.illusion_gap_pct).toFixed(1)}%`;
+  try {
+    const res = await fetch(`/api/backtest?symbol=${encodeURIComponent(state.symbol)}&strategy=${strat}&years=${state.btYears}`).then((r) => r.json());
+    if (res.ok) {
+      renderDeepDiveBacktest(res.result, state.deepCtx);
+    } else {
+      showError(res.error || "策略切换失败");
+    }
+  } catch (e) {
+    showError("策略切换失败: " + e.message);
   }
 }
 
 function renderSideCompareCards(r) {
   const rows = [
-    ["A股现实铁闸", r.realistic, "VERIFIED", "#f5b951"],
+    ["现实铁闸回测", r.realistic, "VERIFIED", "#f5b951"],
     ["天真理论回测", r.naive, "ILLUSION", "#c4b5fd"],
     ["同期躺平持有", r.buy_hold, "BENCHMARK", "#94a3b8"],
   ];
-  $("side-bt-cards").innerHTML = rows.map(([title, m, tag, col]) => `
-    <div class="finding-card">
-      <div class="finding-top">
-        <span class="finding-title" style="color:${col}">${title}</span>
-        <span class="sev-badge sev-NA">${tag}</span>
-      </div>
-      <div class="finding-kv"><span class="k">累计收益 / 年化</span><span class="v ${pctClass(m.total_return_pct)}">${fmtPct(m.total_return_pct)} (${fmtPct(m.cagr_pct)})</span></div>
-      <div class="finding-kv"><span class="k">最大回撤 / 夏普</span><span class="v">-${m.max_drawdown_pct.toFixed(1)}% · ${m.sharpe.toFixed(2)}</span></div>
-      <div class="finding-kv"><span class="k">30% 样本外盲测</span><span class="v ${pctClass(m.oos_return_pct)}">${fmtPct(m.oos_return_pct)}</span></div>
-    </div>
-  `).join("");
+  const cards = rows.map(([title, m, tag, col]) => h("div", { class: "finding-card" },
+    h("div", { class: "finding-top" },
+      h("span", { class: "finding-title", style: `color:${col}` }, title),
+      h("span", { class: "sev-badge sev-NA" }, tag)
+    ),
+    h("div", { class: "finding-kv" }, h("span", { class: "k" }, "累计收益 / 年化"), h("span", { class: `v ${pctClass(m.total_return_pct)}` }, `${fmtPct(m.total_return_pct)} (${fmtPct(m.cagr_pct)})`)),
+    h("div", { class: "finding-kv" }, h("span", { class: "k" }, "最大回撤 / 夏普"), h("span", { class: "v" }, `-${m.max_drawdown_pct.toFixed(1)}% · ${m.sharpe.toFixed(2)}`)),
+    h("div", { class: "finding-kv" }, h("span", { class: "k" }, "30% 样本外盲测"), h("span", { class: `v ${pctClass(m.oos_return_pct)}` }, fmtPct(m.oos_return_pct)))
+  ));
+  setChildren($("side-bt-cards"), cards);
 }
 
 function setKlineYears(y, btn) {
   state.klineYears = y;
   document.querySelectorAll("#kline-years-group .seg-btn").forEach((el) => el.classList.remove("active"));
   if (btn) btn.classList.add("active");
-  loadDeepDive(state.symbol);
+  // Reload ONLY K-line (no redundant backtest/audit refetch!) and zoom to show full requested horizon
+  loadKlineOnly(state.symbol, y, false);
 }
 
 function drawKlineCanvas() {
   const canvas = $("kline-canvas");
   const all = state.klineBars;
   if (!canvas || !all.length) return;
-  const { ctx, w, h } = setupCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
+  const { ctx, w, h: hPx } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, hPx);
 
   const count = Math.min(all.length, Math.max(24, Math.floor(state.klineZoom)));
   const view = all.slice(-count);
   const drawN = Math.max(2, Math.floor(view.length * klineAnimProg));
 
   const padL = 12, padR = 64, padT = 32, padB = 24;
-  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const plotW = Math.max(40, w - padL - padR), plotH = Math.max(40, hPx - padT - padB);
   const kH = plotH * 0.78, vTop = padT + kH + 8, vH = plotH * 0.18;
 
   let lo = Infinity, hi = -Infinity, maxV = 1;
@@ -3428,9 +3747,8 @@ function drawKlineCanvas() {
   lo -= pad; hi += pad;
   const yPx = (p) => padT + ((hi - p) / (hi - lo)) * kH;
   const xStep = plotW / view.length;
-  const cw = Math.max(2.2, Math.min(11, xStep * 0.64));
+  const cw = Math.max(1.2, Math.min(11, xStep * 0.68));
 
-  // Subtle horizontal hairlines
   ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
   ctx.font = "10.5px JetBrains Mono, monospace";
   ctx.fillStyle = "#5b687d";
@@ -3441,7 +3759,6 @@ function drawKlineCanvas() {
     ctx.fillText(p.toFixed(2), w - padR + 8, y + 4);
   }
 
-  // Soft translucent close-price area glow beneath candles
   ctx.save();
   ctx.beginPath();
   for (let i = 0; i < drawN; i++) {
@@ -3459,7 +3776,6 @@ function drawKlineCanvas() {
   ctx.fill();
   ctx.restore();
 
-  // Candlesticks + Volume
   const upC = upColor(), dnC = dnColor();
   for (let i = 0; i < drawN; i++) {
     const b = view[i];
@@ -3472,15 +3788,13 @@ function drawKlineCanvas() {
     ctx.beginPath(); ctx.moveTo(x, yPx(b.high)); ctx.lineTo(x, yPx(b.low)); ctx.stroke();
     const top = yPx(Math.max(b.open, b.close));
     const bot = yPx(Math.min(b.open, b.close));
-    ctx.fillRect(x - cw / 2, top, cw, Math.max(1.4, bot - top));
-    // Volume bar
+    ctx.fillRect(x - cw / 2, top, cw, Math.max(1.2, bot - top));
     const vh = (b.volume / maxV) * vH;
     ctx.globalAlpha = 0.28;
     ctx.fillRect(x - cw / 2, vTop + vH - vh, cw, vh);
     ctx.globalAlpha = 1;
   }
 
-  // MA20 & MA60 luminous curves
   const drawMA = (key, col) => {
     ctx.save();
     ctx.strokeStyle = col;
@@ -3499,31 +3813,35 @@ function drawKlineCanvas() {
   drawMA("ma20", "#f5b951");
   drawMA("ma60", "#7ab8ff");
 
-  // Date ticks
   ctx.fillStyle = "#5b687d";
-  ctx.fillText(view[0].date, padL, h - 6);
-  ctx.fillText(view[Math.floor(view.length / 2)].date, padL + plotW * 0.46, h - 6);
-  ctx.fillText(view[view.length - 1].date, w - padR - 68, h - 6);
+  ctx.fillText(view[0].date, padL, hPx - 6);
+  if (w >= 420) {
+    ctx.fillText(view[Math.floor(view.length / 2)].date, padL + plotW * 0.44, hPx - 6);
+  }
+  ctx.fillText(view[view.length - 1].date, Math.max(padL + 90, w - padR - 68), hPx - 6);
 
-  // Active HUD + Crosshair
   const idx = (klineHoverIdx >= 0 && klineHoverIdx < view.length) ? klineHoverIdx : view.length - 1;
   const ab = view[idx];
   if (ab) {
-    const chg = ab.open > 0 ? ((ab.close - ab.open) / ab.open) * 100 : 0;
-    $("kline-hud").innerHTML = `
-      <span style="color:#fff;font-weight:600">${ab.date}</span>
-      <span>开 ${ab.open}</span><span>高 ${ab.high}</span><span>低 ${ab.low}</span>
-      <span class="${pctClass(chg)}" style="font-weight:600">收 ${ab.close}</span>
-      <span style="color:#f5b951">MA20 ${ab.ma20 ?? "--"}</span>
-      <span style="color:#7ab8ff">MA60 ${ab.ma60 ?? "--"}</span>
-    `;
+    const prevBar = idx > 0 ? view[idx - 1] : null;
+    const chg = prevBar && prevBar.close > 0 ? ((ab.close - prevBar.close) / prevBar.close) * 100 : (ab.open > 0 ? ((ab.close - ab.open) / ab.open) * 100 : 0);
+    setChildren($("kline-hud"),
+      h("span", { style: "color:#fff;font-weight:600" }, ab.date),
+      h("span", null, `开 ${ab.open}`),
+      h("span", null, `高 ${ab.high}`),
+      h("span", null, `低 ${ab.low}`),
+      h("span", { class: pctClass(chg), style: "font-weight:600" }, `收 ${ab.close} (${fmtPct(chg)})`),
+      h("span", { style: "color:#94a3b8" }, `量 ${fmtVol(ab.volume)}`),
+      h("span", { style: "color:#f5b951" }, `MA20 ${ab.ma20 ?? "--"}`),
+      h("span", { style: "color:#7ab8ff" }, `MA60 ${ab.ma60 ?? "--"}`)
+    );
     if (klineHoverIdx >= 0 && klineHoverIdx < view.length) {
       const cx = padL + (klineHoverIdx + 0.5) * xStep;
       const cy = yPx(ab.close);
       ctx.save();
       ctx.setLineDash([3, 4]);
       ctx.strokeStyle = "rgba(147, 197, 253, 0.45)";
-      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, h - padB); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, hPx - padB); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(padL, cy); ctx.lineTo(w - padR, cy); ctx.stroke();
       ctx.restore();
     }
@@ -3534,29 +3852,30 @@ $("kline-canvas").addEventListener("mousemove", (e) => {
   if (!state.klineBars.length) return;
   const r = $("kline-canvas").getBoundingClientRect();
   const count = Math.min(state.klineBars.length, Math.max(24, Math.floor(state.klineZoom)));
-  klineHoverIdx = Math.max(0, Math.min(count - 1, Math.floor(((e.clientX - r.left - 12) / (r.width - 76)) * count)));
+  const spanW = Math.max(40, r.width - 76);
+  klineHoverIdx = Math.max(0, Math.min(count - 1, Math.floor(((e.clientX - r.left - 12) / spanW) * count)));
   drawKlineCanvas();
 });
 $("kline-canvas").addEventListener("mouseleave", () => { klineHoverIdx = -1; drawKlineCanvas(); });
 $("kline-canvas").addEventListener("wheel", (e) => {
   e.preventDefault();
-  state.klineZoom = Math.max(24, Math.min(state.klineBars.length, state.klineZoom + (e.deltaY > 0 ? 12 : -12)));
+  const step = Math.max(12, Math.round(state.klineZoom * 0.14));
+  state.klineZoom = Math.max(24, Math.min(state.klineBars.length, state.klineZoom + (e.deltaY > 0 ? step : -step)));
   drawKlineCanvas();
 }, { passive: false });
 
 function drawMiniBacktestSpark(r) {
   const canvas = $("sh-mini-bt-canvas");
   if (!canvas || !r) return;
-  const { ctx, w, h } = setupCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
+  const { ctx, w, h: hPx } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, hPx);
   const cN = r.naive.equity_curve, cR = r.realistic.equity_curve;
   const n = cR.length;
   if (n < 2) return;
   const lo = Math.min(...cN, ...cR) * 0.96, hi = Math.max(...cN, ...cR) * 1.04;
   const xAt = (i) => 8 + (i / (n - 1)) * (w - 16);
-  const yAt = (v) => 6 + ((hi - v) / Math.max(0.05, hi - lo)) * (h - 12);
+  const yAt = (v) => 6 + ((hi - v) / Math.max(0.05, hi - lo)) * (hPx - 12);
 
-  // Naive dashed violet
   ctx.save();
   ctx.setLineDash([4, 3]);
   ctx.strokeStyle = "rgba(196, 181, 253, 0.72)";
@@ -3564,7 +3883,6 @@ function drawMiniBacktestSpark(r) {
   ctx.beginPath(); cN.forEach((v, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(v)) : ctx.lineTo(xAt(i), yAt(v)))); ctx.stroke();
   ctx.restore();
 
-  // Realistic solid gold
   ctx.strokeStyle = "#f5b951";
   ctx.lineWidth = 2;
   ctx.beginPath(); cR.forEach((v, i) => (i === 0 ? ctx.moveTo(xAt(i), yAt(v)) : ctx.lineTo(xAt(i), yAt(v)))); ctx.stroke();
@@ -3578,57 +3896,60 @@ let btHoverIdx = -1;
 
 function setBtStrat(s, btn) {
   state.btStrategy = s;
-  document.querySelectorAll("#bt-strat-group .seg-btn").forEach((el) => el.classList.remove("active"));
+  syncBtButtons();
   if (btn) btn.classList.add("active");
   triggerBacktest();
 }
 function setBtYear(y, btn) {
   state.btYears = y;
-  document.querySelectorAll("#bt-year-group .seg-btn").forEach((el) => el.classList.remove("active"));
+  syncBtButtons();
   if (btn) btn.classList.add("active");
   triggerBacktest();
 }
 function triggerBacktest() {
   state.symbol = $("bt-sym-input").value.trim() || state.symbol;
   state.btParams = $("bt-params-input").value.trim();
+  syncUrl();
   loadBacktest(state.symbol, state.btStrategy, state.btParams, state.btYears);
 }
 function downloadCsv() {
-  const url = `/api/backtest/csv?symbol=${encodeURIComponent(state.symbol)}&strategy=${state.btStrategy}&params=${encodeURIComponent(state.btParams)}&years=${state.btYears}`;
-  window.open(url, "_blank");
+  const url = `/api/backtest/csv?symbol=${encodeURIComponent(state.symbol)}&strategy=${encodeURIComponent(state.btStrategy)}&params=${encodeURIComponent(state.btParams)}&years=${state.btYears}`;
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 async function loadBacktest(symbol, strategy, params, years) {
   showError("");
+  syncBtButtons();
   try {
-    const d = await fetch(`/api/backtest?symbol=${encodeURIComponent(symbol)}&strategy=${strategy}&params=${encodeURIComponent(params)}&years=${years}`).then((r) => r.json());
+    const d = await fetch(`/api/backtest?symbol=${encodeURIComponent(symbol)}&strategy=${encodeURIComponent(strategy)}&params=${encodeURIComponent(params)}&years=${years}`).then((r) => r.json());
     if (!d.ok) return showError(d.error || "回测失败");
     const r = d.result;
     state.btData = r;
-    const oosColor = r.verdict_level === "PASS" ? "#34d399" : (r.verdict_level === "WARN" ? "#fbbf24" : "#fb7185");
+    const ccy = r.currency_symbol || "¥";
+    const oosBadgeColor = r.verdict_level === "PASS" ? "#34d399" : (r.verdict_level === "WARN" ? "#fbbf24" : "#fb7185");
 
-    $("bt-kpi-grid").innerHTML = `
-      <div class="glass-card kpi-box">
-        <div class="k"><span>水分蒸发差</span><span class="mono" style="color:#c4b5fd">${fmtPct(r.naive.total_return_pct)}</span></div>
-        <div class="v" style="color:${r.illusion_gap_pct >= 5 ? "#fb7185" : "#7ab8ff"}">${r.illusion_gap_pct >= 0 ? "-" : "+"}${Math.abs(r.illusion_gap_pct).toFixed(2)}%</div>
-        <div class="s">次日开盘 + 真实佣金/税/滑点</div>
-      </div>
-      <div class="glass-card kpi-box">
-        <div class="k"><span>A股铁闸实盘收益</span><span class="mono">夏普 ${r.realistic.sharpe.toFixed(2)}</span></div>
-        <div class="v" style="color:#f5b951">${fmtPct(r.realistic.total_return_pct)}</div>
-        <div class="s">交易 ${r.realistic.trades} 笔 · 费税 ¥${Math.round(r.realistic.total_fees_yuan).toLocaleString()}</div>
-      </div>
-      <div class="glass-card kpi-box">
-        <div class="k"><span>30% 样本外盲测</span><span class="mono" style="color:${oosColor}">[${r.verdict_level}]</span></div>
-        <div class="v" style="color:${oosColor}">${fmtPct(r.realistic.oos_return_pct)}</div>
-        <div class="s">同期持有 ${fmtPct(r.buy_hold.oos_return_pct)} · 全期持有 ${fmtPct(r.buy_hold.total_return_pct)}</div>
-      </div>
-      <div class="glass-card kpi-box">
-        <div class="k"><span>涨跌停 &amp; T+1 拦截</span><span class="mono">±${Math.round(r.limit_pct * 100)}%</span></div>
-        <div class="v" style="color:#93c5fd">买${r.realistic.blocked_buys} / 卖${r.realistic.blocked_sells}</div>
-        <div class="s">${r.capital_note}</div>
-      </div>
-    `;
+    setChildren($("bt-kpi-grid"),
+      h("div", { class: "glass-card kpi-box" },
+        h("div", { class: "k" }, h("span", null, "水分蒸发差"), h("span", { class: "mono", style: "color:#c4b5fd" }, fmtPct(r.naive.total_return_pct))),
+        h("div", { class: "v", style: `color:${r.illusion_gap_pct >= 5 ? "#fb7185" : "#7ab8ff"}` }, `${r.illusion_gap_pct >= 0 ? "-" : "+"}${Math.abs(r.illusion_gap_pct).toFixed(2)}%`),
+        h("div", { class: "s" }, "次日开盘 + 真实佣金/税/滑点")
+      ),
+      h("div", { class: "glass-card kpi-box" },
+        h("div", { class: "k" }, h("span", null, "铁闸实盘收益"), h("span", { class: "mono" }, `夏普 ${r.realistic.sharpe.toFixed(2)}`)),
+        h("div", { class: `v ${pctClass(r.realistic.total_return_pct)}` }, fmtPct(r.realistic.total_return_pct)),
+        h("div", { class: "s" }, `交易 ${r.realistic.trades} 笔 · 费税 ${ccy}${Math.round(r.realistic.total_fees_yuan).toLocaleString()}`)
+      ),
+      h("div", { class: "glass-card kpi-box" },
+        h("div", { class: "k" }, h("span", null, "30% 样本外盲测"), h("span", { class: "mono", style: `color:${oosBadgeColor}` }, `[${r.verdict_level}]`)),
+        h("div", { class: `v ${pctClass(r.realistic.oos_return_pct)}` }, fmtPct(r.realistic.oos_return_pct)),
+        h("div", { class: "s" }, `同期持有 ${fmtPct(r.buy_hold.oos_return_pct)} · 全期持有 ${fmtPct(r.buy_hold.total_return_pct)}`)
+      ),
+      h("div", { class: "glass-card kpi-box" },
+        h("div", { class: "k" }, h("span", null, "涨跌停拦截"), h("span", { class: "mono" }, r.limit_pct > 0 ? `±${Math.round(r.limit_pct * 100)}%` : "无涨跌停")),
+        h("div", { class: "v", style: "color:#93c5fd" }, `买${r.realistic.blocked_buys} / 卖${r.realistic.blocked_sells}`),
+        h("div", { class: "s" }, r.capital_note)
+      )
+    );
 
     $("bt-chart-title").textContent = `${r.name} (${r.symbol}) · ${r.strategy_desc}`;
     $("bt-chart-sub").textContent = `${r.bars} 交易日 (${r.date_start} ~ ${r.date_end}) · ${r.kline_source}`;
@@ -3636,29 +3957,30 @@ async function loadBacktest(symbol, strategy, params, years) {
 
     const vb = $("bt-verdict");
     vb.className = `verdict-strip ${r.verdict_level}`;
-    vb.innerHTML = `<div style="font-weight:600;margin-bottom:4px">防画饼审计结论 [${r.verdict_level}] · 样本外切分日 ${r.split_date}</div>` +
-      r.verdict_lines.map((l) => `<div style="color:#cbd5e1">${l}</div>`).join("");
+    setChildren(vb,
+      h("div", { style: "font-weight:600;margin-bottom:4px" }, `防画饼审计结论 [${r.verdict_level}] · 样本外切分日 ${r.split_date}`),
+      ...(r.verdict_lines || []).map((l) => h("div", { style: "color:#cbd5e1" }, l))
+    );
 
-    $("bt-metrics-tbody").innerHTML = [
+    const rows = [
       [r.naive, "#c4b5fd"], [r.realistic, "#f5b951"], [r.buy_hold, "#94a3b8"],
-    ].map(([m, col]) => `
-      <tr>
-        <td style="color:${col};font-weight:600">${m.label}</td>
-        <td class="mono ${pctClass(m.total_return_pct)}" style="font-weight:600">${fmtPct(m.total_return_pct)}</td>
-        <td class="mono ${pctClass(m.cagr_pct)}">${fmtPct(m.cagr_pct)}</td>
-        <td class="mono" style="color:#93c5fd">-${m.max_drawdown_pct.toFixed(1)}%</td>
-        <td class="mono">${m.sharpe.toFixed(2)}</td>
-        <td class="mono">${m.trades}笔 / ${m.win_rate_pct.toFixed(0)}%</td>
-        <td class="mono">¥${Math.round(m.total_fees_yuan).toLocaleString()}</td>
-        <td class="mono ${pctClass(m.oos_return_pct)}" style="font-weight:600">${fmtPct(m.oos_return_pct)}</td>
-        <td class="mono">买${m.blocked_buys} / 卖${m.blocked_sells}</td>
-      </tr>
-    `).join("");
+    ].map(([m, col]) => h("tr", null,
+      h("td", { style: `color:${col};font-weight:600` }, m.label),
+      h("td", { class: `mono ${pctClass(m.total_return_pct)}`, style: "font-weight:600" }, fmtPct(m.total_return_pct)),
+      h("td", { class: `mono ${pctClass(m.cagr_pct)}` }, fmtPct(m.cagr_pct)),
+      h("td", { class: "mono", style: "color:#93c5fd" }, `-${m.max_drawdown_pct.toFixed(1)}%`),
+      h("td", { class: "mono" }, m.sharpe.toFixed(2)),
+      h("td", { class: "mono" }, `${m.trades}笔 / ${m.win_rate_pct.toFixed(0)}%`),
+      h("td", { class: "mono" }, `${ccy}${Math.round(m.total_fees_yuan).toLocaleString()}`),
+      h("td", { class: `mono ${pctClass(m.oos_return_pct)}`, style: "font-weight:600" }, fmtPct(m.oos_return_pct)),
+      h("td", { class: "mono" }, `买${m.blocked_buys} / 卖${m.blocked_sells}`)
+    ));
+    setChildren($("bt-metrics-tbody"), rows);
 
-    btAnimProg = 0;
+    btAnimProg = prefersReducedMotion ? 1 : 0;
     const t0 = performance.now();
     (function animBt(now) {
-      btAnimProg = Math.min(1, (now - t0) / 720);
+      btAnimProg = prefersReducedMotion ? 1 : Math.min(1, (now - t0) / 720);
       drawBacktestCanvas();
       if (btAnimProg < 1) requestAnimationFrame(animBt);
     })(t0);
@@ -3671,8 +3993,8 @@ function drawBacktestCanvas() {
   const canvas = $("bt-canvas");
   const r = state.btData;
   if (!canvas || !r) return;
-  const { ctx, w, h } = setupCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
+  const { ctx, w, h: hPx } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, hPx);
 
   const dates = r.dates, cN = r.naive.equity_curve, cR = r.realistic.equity_curve, cB = r.buy_hold.equity_curve;
   const n = dates.length;
@@ -3680,7 +4002,7 @@ function drawBacktestCanvas() {
   const drawN = Math.max(2, Math.floor(n * (1 - Math.pow(1 - btAnimProg, 3))));
 
   const padL = 14, padR = 62, padT = 34, padB = 24;
-  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const plotW = Math.max(40, w - padL - padR), plotH = Math.max(40, hPx - padT - padB);
   const yMin = Math.min(...cN, ...cR, ...cB) * 0.94, yMax = Math.max(...cN, ...cR, ...cB) * 1.06;
   const ySpan = Math.max(0.1, yMax - yMin);
   const xAt = (i) => padL + (i / (n - 1)) * plotW;
@@ -3701,12 +4023,11 @@ function drawBacktestCanvas() {
     ctx.fillText(`${(yMax - (ySpan * i) / 4).toFixed(2)}x`, w - padR + 8, y + 4);
   }
 
-  // Vertical OOS laser line
   ctx.save();
   ctx.setLineDash([4, 4]);
   ctx.strokeStyle = "rgba(244, 63, 94, 0.75)";
   ctx.lineWidth = 1.4;
-  ctx.beginPath(); ctx.moveTo(xSplit, padT); ctx.lineTo(xSplit, h - padB); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(xSplit, padT); ctx.lineTo(xSplit, hPx - padB); ctx.stroke();
   ctx.restore();
   ctx.fillStyle = "#fda4af";
   ctx.fillText("30% 样本外闭卷区", Math.min(w - padR - 110, xSplit + 8), padT + 14);
@@ -3723,16 +4044,15 @@ function drawBacktestCanvas() {
     ctx.stroke();
     if (fillAlpha) {
       ctx.shadowBlur = 0;
-      ctx.lineTo(xAt(drawN - 1), h - padB);
-      ctx.lineTo(xAt(0), h - padB);
+      ctx.lineTo(xAt(drawN - 1), hPx - padB);
+      ctx.lineTo(xAt(0), hPx - padB);
       ctx.closePath();
-      const g = ctx.createLinearGradient(0, padT, 0, h - padB);
+      const g = ctx.createLinearGradient(0, padT, 0, hPx - padB);
       g.addColorStop(0, fillAlpha);
       g.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = g;
       ctx.fill();
     }
-    // Luminous lead dot
     const lx = xAt(drawN - 1), ly = yAt(arr[drawN - 1]);
     ctx.fillStyle = col;
     ctx.beginPath(); ctx.arc(lx, ly, fillAlpha ? 3.5 : 2.3, 0, Math.PI * 2); ctx.fill();
@@ -3743,24 +4063,24 @@ function drawBacktestCanvas() {
   drawCurve(cR, "#f5b951", 2.5, false, "rgba(245, 185, 81, 0.18)");
 
   ctx.fillStyle = "#5b687d";
-  ctx.fillText(dates[0], padL, h - 6);
+  ctx.fillText(dates[0], padL, hPx - 6);
   ctx.fillStyle = "#fda4af";
-  ctx.fillText(r.split_date, Math.max(padL + 75, xSplit - 30), h - 6);
+  ctx.fillText(r.split_date, Math.max(padL + 75, xSplit - 30), hPx - 6);
   ctx.fillStyle = "#5b687d";
-  ctx.fillText(dates[n - 1], w - padR - 68, h - 6);
+  ctx.fillText(dates[n - 1], Math.max(padL + 150, w - padR - 68), hPx - 6);
 
   const hi = (btHoverIdx >= 0 && btHoverIdx < n) ? btHoverIdx : n - 1;
-  $("bt-hud").innerHTML = `
-    <span style="color:#fff;font-weight:600">${dates[hi]}</span>
-    <span style="color:#c4b5fd">--- 天真 ${cN[hi].toFixed(2)}x</span>
-    <span style="color:#f5b951;font-weight:600">━━ A股现实 ${cR[hi].toFixed(2)}x</span>
-    <span style="color:#94a3b8">━━ 持有 ${cB[hi].toFixed(2)}x</span>
-  `;
+  setChildren($("bt-hud"),
+    h("span", { style: "color:#fff;font-weight:600" }, dates[hi]),
+    h("span", { style: "color:#c4b5fd" }, `--- 天真 ${cN[hi].toFixed(2)}x`),
+    h("span", { style: "color:#f5b951;font-weight:600" }, `━━ 现实 ${cR[hi].toFixed(2)}x`),
+    h("span", { style: "color:#94a3b8" }, `━━ 持有 ${cB[hi].toFixed(2)}x`)
+  );
   if (btHoverIdx >= 0 && btHoverIdx < n) {
     ctx.save();
     ctx.setLineDash([3, 3]);
     ctx.strokeStyle = "rgba(147, 197, 253, 0.45)";
-    ctx.beginPath(); ctx.moveTo(xAt(hi), padT); ctx.lineTo(xAt(hi), h - padB); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xAt(hi), padT); ctx.lineTo(xAt(hi), hPx - padB); ctx.stroke();
     ctx.restore();
   }
 }
@@ -3768,88 +4088,121 @@ function drawBacktestCanvas() {
 $("bt-canvas").addEventListener("mousemove", (e) => {
   if (!state.btData) return;
   const r = $("bt-canvas").getBoundingClientRect();
-  const frac = Math.max(0, Math.min(1, (e.clientX - r.left - 14) / (r.width - 76)));
+  const frac = Math.max(0, Math.min(1, (e.clientX - r.left - 14) / Math.max(40, r.width - 76)));
   btHoverIdx = Math.round(frac * (state.btData.dates.length - 1));
   drawBacktestCanvas();
 });
 $("bt-canvas").addEventListener("mouseleave", () => { btHoverIdx = -1; drawBacktestCanvas(); });
 
 /* ================================================================
-   4. FULL 8-DIM AUDIT VIEW (ANIMATED RADAR CANVAS)
+   4. FULL 8-DIM AUDIT VIEW (POST-ONLY AI + HONEST NON-STOCK HANDLING)
    ================================================================ */
 function runAuditView(wantAi) {
   const sym = $("fa-sym-input").value.trim() || state.symbol;
   state.symbol = sym;
+  syncUrl();
   loadAuditFull(sym, wantAi);
 }
 function quickAudit(sym) {
   $("fa-sym-input").value = sym;
   state.symbol = sym;
+  syncUrl();
   loadAuditFull(sym, false);
 }
 
 async function loadAuditFull(symbol, wantAi = false) {
   showError("");
-  const target = ["510300", "sh510300", "159915", "sz159915"].includes(symbol) ? "600519" : symbol;
+  const target = symbol;
   if (wantAi) {
     $("fa-ai-card").style.display = "block";
     $("fa-ai-text").textContent = "正在调用大模型生成客观财报风控简报...";
   } else {
     $("fa-ai-card").style.display = "none";
   }
-  const d = await fetch(`/api/audit?symbol=${encodeURIComponent(target)}&ai=${wantAi ? 1 : 0}`).then((r) => r.json());
-  if (!d.ok) return showError(d.error || "财报加载失败");
-  const rep = d.report;
-  $("fa-radar-title").textContent = `${rep.name} (${rep.code})`;
-  $("fa-period").textContent = rep.latest_period || "--";
-  $("fa-industry-sub").textContent = `行业：${d.industry || "--"}`;
-  $("fa-src").textContent = rep.source;
-  $("fa-score-pills").innerHTML = `
-    <span class="sev-badge sev-RED">预警 ${rep.red_count}</span>
-    <span class="sev-badge sev-YELLOW">关注 ${rep.yellow_count}</span>
-    <span class="sev-badge sev-GREEN">稳健 ${rep.green_count}</span>
-  `;
+  try {
+    const d = wantAi
+      ? await fetch("/api/audit/ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ symbol: target }),
+        }).then((r) => r.json())
+      : await fetch(`/api/audit?symbol=${encodeURIComponent(target)}`).then((r) => r.json());
 
-  drawAuditRadarCanvas(rep.rules);
+    if (!d.ok) return showError(d.error || "财报加载失败");
+    const rep = d.report;
+    $("fa-radar-title").textContent = `${rep.name} (${rep.code})`;
+    $("fa-period").textContent = rep.latest_period || "--";
+    $("fa-industry-sub").textContent = `行业：${d.industry || "--"}`;
+    $("fa-src").textContent = rep.source;
+    setChildren($("fa-score-pills"),
+      h("span", { class: "sev-badge sev-RED" }, `预警 ${rep.red_count}`),
+      h("span", { class: "sev-badge sev-YELLOW" }, `关注 ${rep.yellow_count}`),
+      h("span", { class: "sev-badge sev-GREEN" }, `稳健 ${rep.green_count}`)
+    );
 
-  const sevMap = { RED: "CRITICAL", YELLOW: "HIGH IMPACT", GREEN: "VERIFIED", NA: "EXEMPT" };
-  $("fa-rules-grid").innerHTML = rep.rules.map((r) => `
-    <div class="glass-card finding-card">
-      <div class="finding-top">
-        <span class="finding-title">${r.dimension}</span>
-        <span class="sev-badge sev-${r.status}">${sevMap[r.status] || r.status}</span>
-      </div>
-      <div class="finding-kv" style="margin-top:8px"><span class="k">核心指标</span><span class="v">${r.metric_text}</span></div>
-      <div class="finding-desc">${r.detail}</div>
-    </div>
-  `).join("");
+    drawAuditRadarCanvas(rep.rules);
 
-  if (wantAi && rep.ai_memo) {
-    $("fa-ai-card").style.display = "block";
-    $("fa-ai-text").textContent = rep.ai_memo + "\n\n" + rep.disclaimer;
+    const sevLabelOf = (r) => {
+      if (r.status === "RED") return "CRITICAL";
+      if (r.status === "YELLOW") return "HIGH IMPACT";
+      if (r.status === "GREEN") return "VERIFIED";
+      return String(r.metric_text || "").includes("豁免") ? "EXEMPT" : "N/A";
+    };
+    const ruleCards = rep.rules.map((r) => h("div", { class: "glass-card finding-card" },
+      h("div", { class: "finding-top" },
+        h("span", { class: "finding-title" }, r.dimension),
+        h("span", { class: `sev-badge sev-${r.status}` }, sevLabelOf(r))
+      ),
+      h("div", { class: "finding-kv", style: "margin-top:8px" }, h("span", { class: "k" }, "核心指标"), h("span", { class: "v" }, r.metric_text)),
+      h("div", { class: "finding-desc" }, r.detail)
+    ));
+    setChildren($("fa-rules-grid"), ruleCards);
+
+    if (wantAi && rep.ai_memo) {
+      $("fa-ai-card").style.display = "block";
+      $("fa-ai-text").textContent = rep.ai_memo + "\n\n" + rep.disclaimer;
+    }
+
+    const cols = ["核心财务科目", ...(rep.periods || [])];
+    setChildren($("fa-fin-thead"), h("tr", null, cols.map((c) => h("th", null, c))));
+    const finRows = (rep.summary_rows || []).map(([lbl, vals]) => h("tr", null,
+      h("td", { style: "font-weight:600" }, lbl),
+      ...vals.map((v) => h("td", { class: "mono" }, v))
+    ));
+    setChildren($("fa-fin-tbody"), finRows);
+  } catch (e) {
+    showError("财报审计请求异常: " + e.message);
   }
-
-  const cols = ["核心财务科目", ...(rep.periods || [])];
-  $("fa-fin-thead").innerHTML = `<tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr>`;
-  $("fa-fin-tbody").innerHTML = (rep.summary_rows || []).map(([lbl, vals]) => `
-    <tr><td style="font-weight:600">${lbl}</td>${vals.map((v) => `<td class="mono">${v}</td>`).join("")}</tr>
-  `).join("");
 }
 
 function drawAuditRadarCanvas(rules) {
   const canvas = $("fa-radar-canvas");
   if (!canvas || !rules?.length) return;
+  if (rules.length < 3) {
+    const { ctx, w, h: hPx } = setupCanvas(canvas);
+    ctx.clearRect(0, 0, w, hPx);
+    ctx.font = "500 12px Inter, PingFang SC, sans-serif";
+    ctx.fillStyle = "#94a3b8";
+    ctx.textAlign = "center";
+    ctx.fillText("仅支持 A 股个股 8 维财报雷达", w * 0.5, hPx * 0.48);
+    ctx.font = "11px JetBrains Mono, monospace";
+    ctx.fillStyle = "#5b687d";
+    ctx.fillText("N/A · NON-A-SHARE-EQUITY", w * 0.5, hPx * 0.58);
+    ctx.textAlign = "left";
+    return;
+  }
+
   const t0 = performance.now();
   const scoreMap = { GREEN: 0.92, YELLOW: 0.56, RED: 0.24, NA: 0.74 };
   const colMap = { GREEN: "#34d399", YELLOW: "#fbbf24", RED: "#fb7185", NA: "#93c5fd" };
   const labels = ["现金含金", "扣非真实", "商誉敞口", "杠杆负债", "短期偿债", "盈利护城", "营收利润", "应收回款"];
 
   function frame(now) {
-    const p = Math.min(1, (now - t0) / 560);
+    const p = prefersReducedMotion ? 1 : Math.min(1, (now - t0) / 560);
     const e = 1 - Math.pow(1 - p, 4);
-    const { ctx, w, h } = setupCanvas(canvas);
-    ctx.clearRect(0, 0, w, h);
-    const cx = w * 0.5, cy = h * 0.5, R = Math.min(w, h) * 0.34, n = rules.length;
+    const { ctx, w, h: hPx } = setupCanvas(canvas);
+    ctx.clearRect(0, 0, w, hPx);
+    const cx = w * 0.5, cy = hPx * 0.5, R = Math.min(w, hPx) * 0.34, n = rules.length;
 
     [0.33, 0.66, 1.0].forEach((f) => {
       ctx.strokeStyle = "rgba(168, 206, 255, 0.14)";
@@ -3888,6 +4241,7 @@ function drawAuditRadarCanvas(rules) {
       ctx.fillStyle = pt.col;
       ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.2, 0, Math.PI * 2); ctx.fill();
     });
+    ctx.textAlign = "left";
     if (p < 1) requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -3897,51 +4251,59 @@ function drawAuditRadarCanvas(rules) {
    5. MACRO & LHB VIEW
    ================================================================ */
 let bondHoverIdx = -1;
+
+function renderMacroKpis(m) {
+  const cpi = m.cpi_rows[0], pmi = m.pmi_rows[0], gdp = m.gdp_rows[0], lpr = m.lpr_rows[0], bond = m.bond_rows[m.bond_rows.length - 1];
+  const cards = [
+    ["中国 CPI 同比", cpi ? `${cpi.yoy >= 0 ? "+" : ""}${cpi.yoy.toFixed(1)}%` : "--", cpi?.period || "--", "#f5b951"],
+    ["官方制造业 PMI", pmi ? pmi.mfg.toFixed(1) : "--", pmi ? `非制造 ${pmi.non_mfg.toFixed(1)}` : "--", pmi && pmi.mfg >= 50 ? upColor() : dnColor()],
+    ["中国 GDP 同比", gdp ? `${gdp.yoy >= 0 ? "+" : ""}${gdp.yoy.toFixed(1)}%` : "--", gdp ? `${(gdp.gdp_yi / 10000).toFixed(2)}万亿` : "--", "#93c5fd"],
+    ["央行 LPR 利率", lpr ? `${lpr.lpr1y.toFixed(2)}% / ${lpr.lpr5y.toFixed(2)}%` : "--", lpr?.date || "--", "#f8fafc"],
+    ["中美 10Y 利差", bond ? `${bond.spread_bp >= 0 ? "+" : ""}${bond.spread_bp.toFixed(0)}bp` : "--", bond ? `中 ${bond.cn10.toFixed(2)}% vs 美 ${bond.us10.toFixed(2)}%` : "--", "#fda4af"],
+  ].map(([k, v, s, c]) => h("div", { class: "glass-card kpi-box" },
+    h("div", { class: "k" }, h("span", null, k)),
+    h("div", { class: "v", style: `color:${c};font-size:21px` }, v),
+    h("div", { class: "s" }, s)
+  ));
+  setChildren($("eco-kpi-grid"), cards);
+}
+
 async function loadMacroAndLhb(force = false) {
   showError("");
-  const [md, ld] = await Promise.all([
-    fetch(`/api/macro?force=${force ? 1 : 0}`).then((r) => r.json()),
-    fetch(`/api/lhb_news?force=${force ? 1 : 0}`).then((r) => r.json()),
-  ]);
-  if (md.ok) {
-    const m = md.macro;
-    const cpi = m.cpi_rows[0], pmi = m.pmi_rows[0], gdp = m.gdp_rows[0], lpr = m.lpr_rows[0], bond = m.bond_rows[m.bond_rows.length - 1];
-    $("eco-src").textContent = `${m.source} · ${m.updated_at}`;
-    $("eco-kpi-grid").innerHTML = [
-      ["中国 CPI 同比", cpi ? `${cpi.yoy >= 0 ? "+" : ""}${cpi.yoy.toFixed(1)}%` : "--", cpi?.period || "--", "#f5b951"],
-      ["官方制造业 PMI", pmi ? pmi.mfg.toFixed(1) : "--", pmi ? `非制造 ${pmi.non_mfg.toFixed(1)}` : "--", pmi && pmi.mfg >= 50 ? upColor() : dnColor()],
-      ["中国 GDP 同比", gdp ? `+${gdp.yoy.toFixed(1)}%` : "--", gdp ? `${(gdp.gdp_yi / 10000).toFixed(2)}万亿` : "--", "#93c5fd"],
-      ["央行 LPR 利率", lpr ? `${lpr.lpr1y.toFixed(2)}% / ${lpr.lpr5y.toFixed(2)}%` : "--", lpr?.date || "--", "#f8fafc"],
-      ["中美 10Y 利差", bond ? `${bond.spread_bp >= 0 ? "+" : ""}${bond.spread_bp.toFixed(0)}bp` : "--", bond ? `中 ${bond.cn10.toFixed(2)}% vs 美 ${bond.us10.toFixed(2)}%` : "--", "#fda4af"],
-    ].map(([k, v, s, c]) => `
-      <div class="glass-card kpi-box">
-        <div class="k"><span>${k}</span></div>
-        <div class="v" style="color:${c};font-size:21px">${v}</div>
-        <div class="s">${s}</div>
-      </div>
-    `).join("");
-    state.bondRows = m.bond_rows || [];
-    drawBondCanvas();
-  }
-  if (ld.ok) {
-    $("lhb-src").textContent = ld.lhb_source;
-    $("cls-src").textContent = ld.news_source;
-    $("lhb-tbody").innerHTML = (ld.lhb || []).map((r) => `
-      <tr class="clickable" onclick="openSymbol('${r.code}','chart')">
-        <td class="mono" style="color:var(--text-3)">${(r.date || "").slice(5)}</td>
-        <td class="mono" style="color:#93c5fd;font-weight:600">${r.code}</td>
-        <td style="font-weight:500">${r.name}</td>
-        <td class="mono ${pctClass(r.pct)}" style="font-weight:600">${fmtPct(r.pct)}</td>
-        <td class="mono ${pctClass(r.net_buy_wan)}">${r.net_buy_wan >= 0 ? "+" : ""}${Math.round(r.net_buy_wan).toLocaleString()}</td>
-        <td style="color:var(--text-2);font-size:11px">${r.reason}</td>
-      </tr>
-    `).join("");
-    $("cls-news-list").innerHTML = (ld.news || []).map((n) => `
-      <div class="news-row">
-        <div class="nm"><span>${n.date || ""} ${n.time || ""}</span><span>财联社</span></div>
-        <div>${n.content}</div>
-      </div>
-    `).join("");
+  try {
+    const [md, ld] = await Promise.all([
+      fetch(`/api/macro?force=${force ? 1 : 0}`).then((r) => r.json()),
+      fetch(`/api/lhb_news?force=${force ? 1 : 0}`).then((r) => r.json()),
+    ]);
+    if (md.ok) {
+      const m = md.macro;
+      state.macroData = m;
+      $("eco-src").textContent = `${m.source} · ${m.updated_at}`;
+      renderMacroKpis(m);
+      state.bondRows = m.bond_rows || [];
+      drawBondCanvas();
+    }
+    if (ld.ok) {
+      $("lhb-src").textContent = ld.lhb_source;
+      $("cls-src").textContent = ld.news_source;
+      const lhbRows = (ld.lhb || []).map((r) => h("tr", { class: "clickable", onclick: () => openSymbol(r.code, "chart") },
+        h("td", { class: "mono", style: "color:var(--text-3)" }, (r.date || "").slice(5)),
+        h("td", { class: "mono", style: "color:#93c5fd;font-weight:600" }, r.code),
+        h("td", { style: "font-weight:500" }, r.name),
+        h("td", { class: `mono ${pctClass(r.pct)}`, style: "font-weight:600" }, fmtPct(r.pct)),
+        h("td", { class: `mono ${pctClass(r.net_buy_wan)}` }, `${r.net_buy_wan >= 0 ? "+" : ""}${Math.round(r.net_buy_wan).toLocaleString()}`),
+        h("td", { style: "color:var(--text-2);font-size:11px" }, r.reason)
+      ));
+      setChildren($("lhb-tbody"), lhbRows);
+
+      const newsNodes = (ld.news || []).map((n) => h("div", { class: "news-row" },
+        h("div", { class: "nm" }, h("span", null, `${n.date || ""} ${n.time || ""}`), h("span", null, "财联社")),
+        h("div", null, n.content || "")
+      ));
+      setChildren($("cls-news-list"), newsNodes);
+    }
+  } catch (e) {
+    showError("宏观/龙虎榜加载异常: " + e.message);
   }
 }
 
@@ -3949,10 +4311,10 @@ function drawBondCanvas() {
   const canvas = $("bond-canvas");
   const rows = state.bondRows;
   if (!canvas || rows.length < 2) return;
-  const { ctx, w, h } = setupCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
-  const padL = 14, padR = 60, padT = 32, padB = 22;
-  const pw = w - padL - padR, ph = h - padT - padB;
+  const { ctx, w, h: hPx } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, hPx);
+  const padL = 14, padR = 60, padT = 32, padB = 24;
+  const pw = Math.max(40, w - padL - padR), ph = Math.max(40, hPx - padT - padB);
   const cn = rows.map((r) => r.cn10), us = rows.map((r) => r.us10);
   const yMin = Math.min(...cn, ...us) - 0.3, yMax = Math.max(...cn, ...us) + 0.3;
   const xAt = (i) => padL + (i / (rows.length - 1)) * pw;
@@ -3982,71 +4344,106 @@ function drawBondCanvas() {
   line(us, "#7ab8ff");
   line(cn, "#f45d7a");
 
+  // X-axis date ticks (start / mid / end)
+  ctx.fillStyle = "#5b687d";
+  ctx.fillText(rows[0].date, padL, hPx - 6);
+  if (w >= 420) ctx.fillText(rows[Math.floor(rows.length / 2)].date, padL + pw * 0.44, hPx - 6);
+  ctx.fillText(rows[rows.length - 1].date, Math.max(padL + 90, w - padR - 68), hPx - 6);
+
   const hi = (bondHoverIdx >= 0 && bondHoverIdx < rows.length) ? bondHoverIdx : rows.length - 1;
   const r = rows[hi];
-  $("bond-hud").innerHTML = `
-    <span style="color:#fff;font-weight:600">${r.date}</span>
-    <span style="color:#f45d7a">● 中国10Y ${r.cn10.toFixed(2)}%</span>
-    <span style="color:#7ab8ff">● 美国10Y ${r.us10.toFixed(2)}%</span>
-    <span style="color:#f5b951">利差 ${r.spread_bp >= 0 ? "+" : ""}${r.spread_bp.toFixed(0)}bp</span>
-  `;
+  setChildren($("bond-hud"),
+    h("span", { style: "color:#fff;font-weight:600" }, r.date),
+    h("span", { style: "color:#f45d7a" }, `● 中国10Y ${r.cn10.toFixed(2)}%`),
+    h("span", { style: "color:#7ab8ff" }, `● 美国10Y ${r.us10.toFixed(2)}%`),
+    h("span", { style: "color:#f5b951" }, `利差 ${r.spread_bp >= 0 ? "+" : ""}${r.spread_bp.toFixed(0)}bp`)
+  );
+  if (bondHoverIdx >= 0 && bondHoverIdx < rows.length) {
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = "rgba(147, 197, 253, 0.45)";
+    ctx.beginPath(); ctx.moveTo(xAt(hi), padT); ctx.lineTo(xAt(hi), hPx - padB); ctx.stroke();
+    ctx.restore();
+  }
 }
 $("bond-canvas").addEventListener("mousemove", (e) => {
   if (!state.bondRows.length) return;
   const r = $("bond-canvas").getBoundingClientRect();
-  bondHoverIdx = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left - 14) / (r.width - 74))) * (state.bondRows.length - 1));
+  bondHoverIdx = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left - 14) / Math.max(40, r.width - 74))) * (state.bondRows.length - 1));
   drawBondCanvas();
 });
 $("bond-canvas").addEventListener("mouseleave", () => { bondHoverIdx = -1; drawBondCanvas(); });
 
 /* ================================================================
-   GLOBAL ⌘K COMMAND PALETTE & SIDE INPUT
+   GLOBAL ⌘K COMMAND PALETTE & INPUT KEYBOARD HANDLERS
    ================================================================ */
-let cmdkTimer = null, cmdkHits = [], cmdkSel = 0;
+let cmdkTimer = null, cmdkHits = [], cmdkSel = 0, cmdkReqSeq = 0;
 
-function openCmdk() {
+function openCmdk(prefill = "") {
   $("cmdk-backdrop").classList.add("open");
-  $("cmdk-input").value = "";
+  const initQ = typeof prefill === "string" ? prefill : "";
+  $("cmdk-input").value = initQ;
   $("cmdk-input").focus();
-  fetchCmdk("");
+  cmdkHits = [];
+  cmdkSel = 0;
+  fetchCmdk(initQ);
 }
 function closeCmdk() { $("cmdk-backdrop").classList.remove("open"); }
 
 async function fetchCmdk(q) {
+  const mySeq = ++cmdkReqSeq;
   const d = await fetch(`/api/search?q=${encodeURIComponent(q)}`).then((r) => r.json()).catch(() => ({ ok: false }));
+  if (mySeq !== cmdkReqSeq) return; // Discard stale response from earlier keystrokes!
   cmdkHits = d.ok ? (d.hits || []) : [];
   cmdkSel = 0;
-  renderCmdkList();
+  renderCmdkList(false);
 }
-function renderCmdkList() {
-  $("cmdk-list").innerHTML = cmdkHits.length ? cmdkHits.map((h, i) => `
-    <div class="cmdk-item ${i === cmdkSel ? "sel" : ""}" onclick="pickCmdk(${i})">
-      <div class="l">
-        <span class="mk">${h.market}</span>
-        <span style="font-weight:600;color:#fff">${h.name}</span>
-        <span class="mono" style="color:var(--text-3);font-size:12px">${h.code}</span>
-      </div>
-      <span style="font-size:11px;color:#93c5fd">进入深度复盘 ↵</span>
-    </div>
-  `).join("") : `<div style="padding:18px;text-align:center;color:var(--text-3);font-size:12.5px">无匹配标的，尝试输入 6 位代码或中文简称</div>`;
+function renderCmdkList(searching = false) {
+  if (searching) {
+    setChildren($("cmdk-list"), h("div", { style: "padding:18px;text-align:center;color:var(--text-3);font-size:12.5px" }, "正在全市场实时检索...（直接按 Enter 可直达所输代码）"));
+    return;
+  }
+  if (!cmdkHits.length) {
+    setChildren($("cmdk-list"), h("div", { style: "padding:18px;text-align:center;color:var(--text-3);font-size:12.5px" }, "无匹配标的，尝试输入 6 位代码或中文简称（按 Enter 直接查询）"));
+    return;
+  }
+  const nodes = cmdkHits.map((hit, i) => h("div", { class: `cmdk-item ${i === cmdkSel ? "sel" : ""}`, onclick: () => pickCmdk(i) },
+    h("div", { class: "l" },
+      h("span", { class: "mk" }, hit.market),
+      h("span", { style: "font-weight:600;color:#fff" }, hit.name),
+      h("span", { class: "mono", style: "color:var(--text-3);font-size:12px" }, hit.code)
+    ),
+    h("span", { style: "font-size:11px;color:#93c5fd" }, "进入深度复盘 ↵")
+  ));
+  setChildren($("cmdk-list"), nodes);
 }
 function pickCmdk(i) {
-  const h = cmdkHits[i];
-  if (!h) return;
+  const hit = cmdkHits[i];
+  if (!hit) return;
   closeCmdk();
-  openSymbol(h.tx_code || h.code, "chart");
+  openSymbol(hit.tx_code || hit.code, "chart");
 }
 $("cmdk-input").addEventListener("input", (e) => {
   clearTimeout(cmdkTimer);
-  cmdkTimer = setTimeout(() => fetchCmdk(e.target.value), 140);
+  // Immediately invalidate stale default hits so fast typists pressing Enter NEVER get hijacked to 510300!
+  cmdkReqSeq++;
+  cmdkHits = [];
+  cmdkSel = 0;
+  const val = e.target.value;
+  renderCmdkList(Boolean(val.trim()));
+  cmdkTimer = setTimeout(() => fetchCmdk(val), 140);
 });
 $("cmdk-input").addEventListener("keydown", (e) => {
-  if (e.key === "ArrowDown") { e.preventDefault(); cmdkSel = Math.min(cmdkHits.length - 1, cmdkSel + 1); renderCmdkList(); }
+  if (e.key === "ArrowDown") { e.preventDefault(); cmdkSel = Math.min(Math.max(0, cmdkHits.length - 1), cmdkSel + 1); renderCmdkList(); }
   else if (e.key === "ArrowUp") { e.preventDefault(); cmdkSel = Math.max(0, cmdkSel - 1); renderCmdkList(); }
   else if (e.key === "Enter") {
     e.preventDefault();
     if (cmdkHits[cmdkSel]) pickCmdk(cmdkSel);
-    else if ($("cmdk-input").value.trim()) { closeCmdk(); openSymbol($("cmdk-input").value.trim(), "chart"); }
+    else if ($("cmdk-input").value.trim()) {
+      const typed = $("cmdk-input").value.trim();
+      closeCmdk();
+      openSymbol(typed, "chart");
+    }
   }
 });
 document.addEventListener("keydown", (e) => {
@@ -4064,21 +4461,25 @@ function submitSideCmd() {
   openSymbol(raw, "chart");
 }
 $("side-cmd-input").addEventListener("keydown", (e) => { if (e.key === "Enter") submitSideCmd(); });
+$("bt-sym-input").addEventListener("keydown", (e) => { if (e.key === "Enter") triggerBacktest(); });
+$("bt-params-input").addEventListener("keydown", (e) => { if (e.key === "Enter") triggerBacktest(); });
+$("fa-sym-input").addEventListener("keydown", (e) => { if (e.key === "Enter") runAuditView(false); });
 
 window.addEventListener("resize", () => {
   updatePillSlider();
+  if (state.view !== "market") drawAmbientFrame(0, false);
   if (state.view === "market") { drawBreadthChart(); drawPulseSpark(); drawHeatGauge(); drawEqSpectrum(); }
   if (state.view === "chart") drawKlineCanvas();
   if (state.view === "backtest") drawBacktestCanvas();
   if (state.view === "macro") drawBondCanvas();
 });
 
-/* Boot with Deep-Link Support (?view=market|chart|backtest|audit|macro&symbol=600519) */
+/* Boot with Deep-Link Support (?view=market|chart|backtest|audit|macro&symbol=600519&strategy=SMA&years=10) */
 (function boot() {
   const sp = new URLSearchParams(window.location.search);
   if (sp.get("symbol")) state.symbol = sp.get("symbol");
   if (sp.get("strategy")) state.btStrategy = sp.get("strategy").toUpperCase();
-  if (sp.get("years")) state.btYears = Number(sp.get("years")) || 5;
+  if (sp.get("years")) state.btYears = Math.max(1, Math.min(10, Number(sp.get("years")) || 5));
   if (sp.get("city")) {
     const cm = sp.get("city");
     if (["inflow", "turnover", "mv", "stock_amt"].includes(cm)) {
@@ -4088,10 +4489,15 @@ window.addEventListener("resize", () => {
       });
     }
   }
+  syncBtButtons();
   requestAnimationFrame(updatePillSlider);
   loadMarket(false);
   const initView = sp.get("view") || "market";
-  if (initView !== "market") switchView(initView, true);
+  if (initView !== "market") {
+    switchView(initView, true);
+  } else {
+    syncAmbientLoop();
+  }
 })();
 </script>
 </body>

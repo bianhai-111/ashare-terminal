@@ -14,6 +14,7 @@ authors = [
 ]
 keywords = ["a-share", "bloomberg", "wind", "terminal", "tui", "textual", "akshare", "quant", "backtest", "finance", "macro"]
 dependencies = [
+  "aiohttp>=3.9.0",
   "textual>=8.0.0",
   "textual-serve>=1.1.0",
   "akshare>=1.20.0",
@@ -31,10 +32,18 @@ dev = [
 
 [project.scripts]
 ashare-terminal = "ashare_terminal.__main__:main"
-at = "ashare_terminal.__main__:main"
+ashare = "ashare_terminal.__main__:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ashare_terminal"]
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+  "/screenshots",
+  "/screenshots_v02",
+  "/screenshots_v03",
+  "/design_concepts",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

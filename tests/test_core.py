@@ -1,9 +1,12 @@
-"""Comprehensive unit, adversarial edge-case, and headless TUI tests for AShare Terminal v0.2.0."""
+"""Comprehensive unit, adversarial edge-case, web security, and headless TUI tests for AShare Terminal v0.4.1."""
 
 from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import math
+import os
+from unittest.mock import patch
 
 import pandas as pd
 import pytest
@@ -34,6 +37,19 @@ def test_normalize_symbol_and_exchange_calibration() -> None:
     assert etf_cyb.is_etf is True
     assert etf_cyb.limit_pct == 0.20
 
+    # New 2024+ QDII ETF 520xxx MUST be SH T+0 tax-free ETF
+    qdii = normalize_symbol("520880")
+    assert qdii.tx_code == "sh520880"
+    assert qdii.is_etf is True
+    assert qdii.stamp_tax_rate == 0.0
+    assert qdii.t_plus_one is False
+
+    # Known SH 000xxx indices MUST map to sh000xxx, NOT sz000xxx
+    hs300 = normalize_symbol("000300")
+    assert hs300.tx_code == "sh000300"
+    assert hs300.market == "SH"
+    assert hs300.is_index is True
+
     # BSE new unified 920xxx range MUST be BJ ±30%
     bse = normalize_symbol("920002")
     assert bse.tx_code == "bj920002"
@@ -56,6 +72,57 @@ def test_normalize_symbol_and_exchange_calibration() -> None:
         normalize_symbol("不存在999")
 
 
+def test_parse_tencent_quotes_maps_by_key_not_position(tmp_path) -> None:
+    cache = LocalCache(db_path=tmp_path / "q_cache.db")
+    try:
+        eng = MarketDataEngine(cache=cache, timeout=0.05)
+        # First requested code is missing/out-of-order; second and third arrive reversed
+        fields_b = ["1", "贵州茅台", "600519", "1500.0", "1490.0", "1495.0", "1000"] + ["0"] * 45
+        fields_a = ["1", "中国银行", "601988", "5.00", "4.90", "4.95", "2000"] + ["0"] * 45
+        raw_text = (
+            f'v_sh600519="{"~".join(fields_b)}";\n'
+            f'v_sh601988="{"~".join(fields_a)}";\n'
+        )
+        quotes = eng._parse_tencent_quotes(raw_text, ["sh999999", "sh601988", "sh600519"])
+        by_tx = {q.tx_code: q for q in quotes}
+        assert len(quotes) == 2
+        assert by_tx["sh600519"].name == "贵州茅台"
+        assert by_tx["sh601988"].name == "中国银行"
+    finally:
+        cache.close()
+
+
+def test_multiplicative_adjustment_preserves_exact_daily_return_and_splits() -> None:
+    # Simulate Tencent additive hfqday across both a cash dividend (day 2) and a 10-for-10 split (day 3)
+    # Day 0: raw=10.0, S=1.0, D=0 -> hfq=10.0
+    # Day 1: +10% raw=11.0, S=1.0, D=0 -> hfq=11.0 (true ret = +10%)
+    # Day 2: 1.0 cash dividend ex-right ref=10.0, actual raw=10.5 (+5% on ex-right) -> hfq = 1.0*10.5 + 1.0 = 11.5
+    # Day 3: 2-for-1 split ex-right ref=5.25, actual raw=5.775 (+10% on ex-right) -> hfq = 2.0*5.775 + 1.0 = 12.55
+    raw_df = pd.DataFrame(
+        [
+            {"date": "2024-01-01", "open": 9.9, "close": 10.0, "high": 10.2, "low": 9.8, "volume": 100.0},
+            {"date": "2024-01-02", "open": 10.1, "close": 11.0, "high": 11.1, "low": 10.0, "volume": 100.0},
+            {"date": "2024-01-03", "open": 10.0, "close": 10.5, "high": 10.8, "low": 9.9, "volume": 100.0},
+            {"date": "2024-01-04", "open": 5.30, "close": 5.775, "high": 5.90, "low": 5.20, "volume": 200.0},
+        ]
+    )
+    hfq_df = pd.DataFrame(
+        [
+            {"date": "2024-01-01", "open": 9.9, "close": 10.0, "high": 10.2, "low": 9.8, "volume": 100.0},
+            {"date": "2024-01-02", "open": 10.1, "close": 11.0, "high": 11.1, "low": 10.0, "volume": 100.0},
+            {"date": "2024-01-03", "open": 11.0, "close": 11.5, "high": 11.8, "low": 10.9, "volume": 100.0},
+            {"date": "2024-01-04", "open": 11.6, "close": 12.55, "high": 12.8, "low": 11.4, "volume": 200.0},
+        ]
+    )
+    adj = MarketDataEngine._build_multiplicative_adjusted(raw_df, hfq_df)
+    rets = adj["close"].pct_change().dropna().tolist()
+    assert math.isclose(rets[0], 0.10, abs_tol=1e-4)
+    assert math.isclose(rets[1], 0.05, abs_tol=1e-4)
+    assert math.isclose(rets[2], 0.10, abs_tol=1e-4)
+    # Final bar matches real market price
+    assert math.isclose(float(adj["close"].iloc[-1]), 5.775, abs_tol=1e-4)
+
+
 def test_parse_all_seven_bloomberg_commands() -> None:
     assert parse_terminal_command("WEI") == ("MARKET", {})
     assert parse_terminal_command("药明康德") == ("GP", {"symbol": "药明康德"})
@@ -72,28 +139,68 @@ def test_parse_all_seven_bloomberg_commands() -> None:
 
 
 def test_backtest_strict_100_share_lots_and_csv_export(tmp_path) -> None:
-    # Ultra-high-priced stock (like Moutai ~1500 yuan/share) must auto-scale capital & trade strict 100-share multiples
     dates = pd.bdate_range(end=dt.date(2026, 12, 11), periods=160)
     prices = [1500.0]
     for i in range(1, 160):
         step = 1.0 + (0.012 if (i // 20) % 2 == 1 else -0.008)
         prices.append(round(prices[-1] * step, 2))
 
-    rows = [[d.strftime("%Y-%m-%d"), round(c * 0.998, 2), c, round(c * 1.01, 2), round(c * 0.99, 2), 100000.0] for d, c in zip(dates, prices)]
+    rows = [
+        [d.strftime("%Y-%m-%d"), round(c * 0.998, 2), c, round(c * 1.01, 2), round(c * 0.99, 2), 100000.0]
+        for d, c in zip(dates, prices)
+    ]
     df = pd.DataFrame(rows, columns=["date", "open", "close", "high", "low", "volume"])
     meta = normalize_symbol("600519")
     res = run_ashare_backtest(df, meta, "贵州茅台模拟", strategy="SMA", params=[5, 15], initial_capital=100_000.0)
 
     assert res.initial_capital >= 500_000.0
+    assert res.currency_symbol == "¥"
     assert "严格100股整手" in res.capital_note
     assert len(res.trade_log) >= 1
     for t in res.trade_log:
         assert t["shares"] % 100 == 0
+    # Buy & Hold reported fee must reflect real commission + transfer fee (> 0)
+    assert res.buy_hold.total_fees_yuan > 0
     csv_path = export_trades_csv(res, out_dir=tmp_path)
     assert csv_path.exists() and csv_path.stat().st_size > 50
 
 
-def test_financial_audit_exempts_banks_and_flags_non_financials() -> None:
+def test_backtest_param_validation_rsi_monotonic_and_open_position_logging() -> None:
+    dates = pd.bdate_range(end=dt.date(2026, 12, 11), periods=120)
+    # Strictly monotonic rising series -> RSI loss == 0 -> RSI must equal 100.0 (never NaN)
+    rows = [
+        [d.strftime("%Y-%m-%d"), 10.0 + i * 0.2, 10.05 + i * 0.2, 10.1 + i * 0.2, 9.95 + i * 0.2, 50000.0]
+        for i, d in enumerate(dates)
+    ]
+    df = pd.DataFrame(rows, columns=["date", "open", "close", "high", "low", "volume"])
+    meta = normalize_symbol("510300")
+
+    # Malformed / negative / NaN params must raise ValueError cleanly
+    for strat, bad_params in [
+        ("MOM", [-5]),
+        ("MOM", [0]),
+        ("SMA", [float("nan"), 60]),
+        ("SMA", [float("inf"), 60]),
+        ("BOLL", [20, -1.0]),
+        ("RSI", [14, 70, 30]),
+    ]:
+        with pytest.raises(ValueError):
+            run_ashare_backtest(df, meta, "沪深300ETF", strategy=strat, params=bad_params)
+
+    # Monotonic rising series with MOM must enter and log OPEN(未平仓) at end of window
+    res_mom = run_ashare_backtest(df, meta, "沪深300ETF", strategy="MOM", params=[5])
+    assert any(t["phase"] == "OPEN(未平仓)" and "(持仓中)" in t["exit_date"] for t in res_mom.trade_log)
+    assert res_mom.realistic.trades == 0  # Only closed round-trips count as completed trades
+    assert res_mom.realistic.total_return_pct > 0
+
+    # US stock currency symbol must be "$"
+    nvda_meta = normalize_symbol("NVDA")
+    res_us = run_ashare_backtest(df, nvda_meta, "英伟达", strategy="RSI", params=[14, 30, 70])
+    assert res_us.currency_symbol == "$"
+    assert not math.isnan(res_us.realistic.total_return_pct)
+
+
+def test_financial_audit_exemptions_insolvency_and_period_alignment() -> None:
     bank_df = pd.DataFrame(
         [
             {"指标": "归母净利润", "20260930": 2000e8},
@@ -110,9 +217,57 @@ def test_financial_audit_exempts_banks_and_flags_non_financials() -> None:
     debt_rule = [r for r in bank_rep.rules if "杠杆负债" in r.dimension][0]
     assert debt_rule.status == "NA"
     assert "金融豁免" in debt_rule.metric_text
+    # Interim Q3 ROE (10.2% * 4/3 = 13.6%) must annualize to GREEN
+    roe_rule = [r for r in bank_rep.rules if "盈利" in r.dimension][0]
+    assert roe_rule.status == "GREEN"
+    assert "Q3年化" in roe_rule.metric_text
+
+    # Broker 601995 (中金公司, 资本市场服务) MUST be exempted
+    cicc_rep = audit_financials(bank_df, "601995", "中金公司", "单测", industry="资本市场服务")
+    assert [r for r in cicc_rep.rules if "杠杆负债" in r.dimension][0].status == "NA"
+
+    # Real estate company "金融街" (000402, 房地产业) MUST NEVER be exempted!
+    jrj_rep = audit_financials(bank_df, "000402", "金融街", "单测", industry="房地产业")
+    assert [r for r in jrj_rep.rules if "杠杆负债" in r.dimension][0].status == "RED"
+
+    # Insolvent company (negative equity, negative net profit, positive goodwill, negative AR days)
+    insolvent_df = pd.DataFrame(
+        [
+            {"指标": "归母净利润", "20251231": -5e8},
+            {"指标": "扣非净利润", "20251231": -6e8},
+            {"指标": "经营现金流量净额", "20251231": -2e8},
+            {"指标": "商誉", "20251231": 3e8},
+            {"指标": "股东权益合计(净资产)", "20251231": -10e8},
+            {"指标": "资产负债率", "20251231": 115.0},
+            {"指标": "净资产收益率(ROE)", "20251231": 50.0},  # Double-negative distortion!
+            {"指标": "应收账款周转天数", "20251231": -12.0},
+        ]
+    )
+    ins_rep = audit_financials(insolvent_df, "000999", "资不抵债样本", "单测", industry="制造业")
+    gw_rule = [r for r in ins_rep.rules if "商誉" in r.dimension][0]
+    roe_rule2 = [r for r in ins_rep.rules if "盈利" in r.dimension][0]
+    ar_rule = [r for r in ins_rep.rules if "应收" in r.dimension][0]
+    assert gw_rule.status == "RED"
+    assert roe_rule2.status == "RED"
+    assert ar_rule.status == "NA"
 
 
-def test_web_workbench_api_smoke(tmp_path) -> None:
+def test_local_cache_zero_fd_leak(tmp_path) -> None:
+    cache = LocalCache(db_path=tmp_path / "fd_test.db")
+    try:
+        before_fds = len(os.listdir("/dev/fd")) if os.path.exists("/dev/fd") else 0
+        for i in range(120):
+            cache.set(f"k:{i}", {"v": i}, 60.0)
+            val, stale = cache.get(f"k:{i}")
+            assert val == {"v": i} and not stale
+        after_fds = len(os.listdir("/dev/fd")) if os.path.exists("/dev/fd") else 0
+        if before_fds > 0:
+            assert (after_fds - before_fds) <= 4
+    finally:
+        cache.close()
+
+
+def test_web_workbench_security_and_api_hardening(tmp_path) -> None:
     from aiohttp.test_utils import TestClient, TestServer
 
     from ashare_terminal.web_server import create_web_app
@@ -128,21 +283,55 @@ def test_web_workbench_api_smoke(tmp_path) -> None:
             body = await r_home.text()
             assert "ASHARE // OS" in body
             assert "city-canvas" in body
+            # Security headers must be enforced
+            assert "Content-Security-Policy" in r_home.headers
+            assert r_home.headers.get("X-Content-Type-Options") == "nosniff"
+            assert r_home.headers.get("X-Frame-Options") == "DENY"
+
+            # Favicon must return 200 SVG (zero 404 console noise)
+            r_fav = await client.get("/favicon.ico")
+            assert r_fav.status == 200
 
             r_health = await client.get("/api/health")
             assert r_health.status == 200
-            j = await r_health.json()
-            assert j["ok"] is True
+            assert (await r_health.json())["ok"] is True
 
             r_search = await client.get("/api/search?q=")
             assert r_search.status == 200
-            sj = await r_search.json()
-            assert len(sj["hits"]) >= 5
+            assert len((await r_search.json())["hits"]) >= 5
 
-    asyncio.run(_run())
+            # Malformed query inputs must return structured 400, NEVER 500
+            r_bad_years = await client.get("/api/kline?symbol=600519&years=abc")
+            assert r_bad_years.status == 400
+            r_bad_params = await client.get("/api/backtest?symbol=600519&strategy=SMA&params=foo,bar")
+            assert r_bad_params.status == 400
+
+            # GET /api/audit must NEVER trigger paid AI briefing even if ?ai=1 is passed
+            with patch("ashare_terminal.web_server.run_ai_financial_brief") as mock_ai:
+                await client.get("/api/audit?symbol=NVDA&ai=1")
+                assert mock_ai.call_count == 0
+
+            # POST /api/audit/ai must reject cross-origin CSRF attempts with 403
+            r_csrf = await client.post(
+                "/api/audit/ai",
+                json={"symbol": "600519"},
+                headers={"Origin": "https://evil.example"},
+            )
+            assert r_csrf.status == 403
+
+            # Export CSV must strip malicious characters in symbol/strategy (no header injection)
+            r_bad_csv = await client.get(
+                "/api/backtest/csv?symbol=600519&strategy=SMA%22;evil=1&params=20,60&years=abc"
+            )
+            assert r_bad_csv.status == 400
+
+    try:
+        asyncio.run(_run())
+    finally:
+        cache.close()
 
 
-def test_textual_app_all_seven_views_smoke(tmp_path) -> None:
+def test_textual_app_all_seven_views_and_initial_hotkey_focus(tmp_path) -> None:
     cache = LocalCache(db_path=tmp_path / "test_cache.db")
     engine = MarketDataEngine(cache=cache, timeout=0.01)
 
@@ -150,6 +339,21 @@ def test_textual_app_all_seven_views_smoke(tmp_path) -> None:
         app = AShareTerminalApp(initial_symbol="510300", initial_view="market", engine=engine)
         async with app.run_test(size=(136, 40)) as pilot:
             await pilot.pause(0.2)
+            # Initial focus must be None so hotkeys like `t` work immediately without typing into #cmd-input
+            assert app.focused is None
+            initial_mode = app.cn_color_mode
+            await pilot.press("t")
+            await pilot.pause(0.1)
+            assert app.cn_color_mode is (not initial_mode)
+
+            # Pressing / focuses #cmd-input and Escape blurs it cleanly
+            await pilot.press("/")
+            await pilot.pause(0.05)
+            assert app.focused is not None and app.focused.id == "cmd-input"
+            await pilot.press("escape")
+            await pilot.pause(0.05)
+            assert app.focused is None
+
             for key, expected in [
                 ("f2", "view-gp"),
                 ("f3", "view-bt"),
@@ -162,5 +366,6 @@ def test_textual_app_all_seven_views_smoke(tmp_path) -> None:
                 await pilot.press(key)
                 await pilot.pause(0.1)
                 assert app.query_one("#main-switcher").current == expected
+            app.workers.cancel_all()
 
     asyncio.run(_run())

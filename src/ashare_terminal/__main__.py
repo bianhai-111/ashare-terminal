@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import shlex
 import sys
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="ashare-terminal",
-        description="开源免费的 A 股机构级投研终端（Textual + AKShare + 防画饼量化回测 + 财报排雷）",
+        description="开源免费的 A 股机构级投研终端 v0.4.1（3D 资金城 Web 工作台 + Textual TUI + 防画饼量化回测 + 财报排雷）",
     )
     parser.add_argument(
         "--symbol",
@@ -27,7 +28,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--web",
         action="store_true",
-        help="启动未来感暗黑赛博量化 Web 工作台（Retina 矢量交互 K 线 + 霓虹热力矩阵 + 防画饼回测擂台）",
+        help="启动 3D 资金城 × Shakuro 暗黑量化 Web 工作台（零 CDN · 交互 K 线 · 防画饼回测擂台 · 8 维财报雷达）",
     )
     parser.add_argument(
         "--tui-web",
@@ -57,7 +58,18 @@ def main(argv: list[str] | None = None) -> None:
     if args.tui_web:
         from textual_serve.server import Server
 
-        cmd = f"{sys.executable} -m ashare_terminal --symbol {args.symbol} --view {args.view}"
+        cmd = " ".join(
+            shlex.quote(part)
+            for part in [
+                sys.executable,
+                "-m",
+                "ashare_terminal",
+                "--symbol",
+                args.symbol,
+                "--view",
+                args.view,
+            ]
+        )
         server = Server(cmd, host=args.host, port=args.port, title="AShare Terminal · 经典终端版")
         print(f"⚡ AShare Terminal 经典 TUI Web 版已启动 -> http://{args.host}:{args.port}")
         server.serve()
