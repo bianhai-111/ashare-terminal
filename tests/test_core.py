@@ -126,7 +126,8 @@ def test_web_workbench_api_smoke(tmp_path) -> None:
             r_home = await client.get("/")
             assert r_home.status == 200
             body = await r_home.text()
-            assert "ASHARE QUANT OS" in body
+            assert "ASHARE // OS" in body
+            assert "city-canvas" in body
 
             r_health = await client.get("/api/health")
             assert r_health.status == 200

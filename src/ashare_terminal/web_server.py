@@ -87,7 +87,7 @@ def create_web_app(engine: MarketDataEngine | None = None) -> web.Application:
 
     async def handle_index(_request: web.Request) -> web.Response:
         html = UI_PATH.read_text(encoding="utf-8")
-        return web.Response(text=html, content_type="text/html")
+        return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-store"})
 
     async def handle_health(_request: web.Request) -> web.Response:
         sess, is_open = market_trading_status()
