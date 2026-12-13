@@ -28,7 +28,15 @@ from .data_engine import (
     SymbolNotFoundError,
     market_trading_status,
 )
-from .fin_audit import audit_financials, run_ai_financial_brief
+from .fin_audit import (
+    ALLOWED_SUBSCRIPTION_AGENTS,
+    _validate_llm_base_url,
+    audit_financials,
+    build_research_prompt,
+    get_ai_env_status,
+    run_ai_financial_brief,
+    run_subscription_cli_brief,
+)
 
 UI_PATH = Path(__file__).parent / "web_ui" / "index.html"
 ALLOWED_STRATEGIES = {"SMA", "RSI", "BOLL", "MOM"}
@@ -189,6 +197,8 @@ def create_web_app(engine: MarketDataEngine | None = None) -> web.Application:
     app = web.Application(middlewares=[_security_headers_middleware])
 
     html_cache: dict[str, Any] = {"mtime": 0.0, "text": ""}
+    # In-memory store for memos pushed by the user's currently active AI agent (MCP / CLI)
+    agent_memos: dict[str, dict[str, str]] = {}
 
     async def handle_index(_request: web.Request) -> web.Response:
         stat = UI_PATH.stat()
@@ -332,7 +342,7 @@ def create_web_app(engine: MarketDataEngine | None = None) -> web.Application:
                 payload["naive"]["equity_curve"] = [res.naive.equity_curve[i] for i in idxs]
                 payload["realistic"]["equity_curve"] = [res.realistic.equity_curve[i] for i in idxs]
                 payload["buy_hold"]["equity_curve"] = [res.buy_hold.equity_curve[i] for i in idxs]
-            return web.json_response({"ok": True, "result": payload})
+            return web.json_response({"ok": True, "meta": asdict(meta), "result": payload})
         except SymbolNotFoundError as exc:
             return web.json_response({"ok": False, "error": str(exc)}, status=404)
         except ValueError as exc:
@@ -387,19 +397,125 @@ def create_web_app(engine: MarketDataEngine | None = None) -> web.Application:
             prof = await asyncio.to_thread(eng.get_company_profile, meta.tx_code, False)
             disp_name = (q.name if q else meta.display_name) or meta.pure_code
             rep = audit_financials(fin_df, meta.pure_code, disp_name, src, industry=prof.industry)
-            return web.json_response({"ok": True, "industry": prof.industry, "report": asdict(rep)})
+            memo_rec = agent_memos.get(meta.pure_code.upper())
+            return web.json_response(
+                {
+                    "ok": True,
+                    "industry": prof.industry,
+                    "report": asdict(rep),
+                    "agent_memo": memo_rec,
+                }
+            )
         except SymbolNotFoundError as exc:
             return web.json_response({"ok": False, "error": str(exc)}, status=404)
         except Exception as exc:
             return web.json_response({"ok": False, "error": f"财报拉取失败: {type(exc).__name__}"}, status=500)
 
+    async def handle_audit_memo(request: web.Request) -> web.Response:
+        """Accept an objective analysis memo pushed locally by the user's active AI Agent (MCP/CLI)."""
+        if not _is_same_origin_local(request):
+            return web.json_response({"ok": False, "error": "拒绝跨站写入研报（Same-Origin Guard）。"}, status=403)
+        try:
+            body = await request.json()
+            if not isinstance(body, dict):
+                raise ValueError("Body must be JSON object")
+            symbol = str(body.get("symbol", "")).strip()
+            memo = str(body.get("memo", "")).strip()[:4000]
+            agent_name = str(body.get("agent_name", "当前对话 AI") or "当前对话 AI").strip()[:48]
+            if not symbol or not memo:
+                raise ValueError("symbol 与 memo 均不能为空。")
+            meta = await asyncio.to_thread(eng.resolve_symbol, symbol)
+            if len(agent_memos) > 128:
+                agent_memos.clear()
+            rec = {
+                "symbol": meta.pure_code,
+                "agent_name": agent_name,
+                "memo": memo,
+                "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            }
+            agent_memos[meta.pure_code.upper()] = rec
+            return web.json_response({"ok": True, "saved": rec})
+        except SymbolNotFoundError as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=404)
+        except ValueError as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": f"写入研报失败: {type(exc).__name__}"}, status=500)
+
+    async def handle_sector(request: web.Request) -> web.Response:
+        name = request.query.get("name", "").strip()[:48]
+        if not name:
+            return web.json_response({"ok": False, "error": "缺少行业名称参数 name。"}, status=400)
+        try:
+            data = await asyncio.to_thread(eng.get_sector_stocks, name, 8)
+            return web.json_response({"ok": True, **data})
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": f"行业成分股拉取失败: {type(exc).__name__}"}, status=500)
+
+    async def handle_ai_status(_request: web.Request) -> web.Response:
+        return web.json_response({"ok": True, **get_ai_env_status()})
+
+    async def handle_ai_prompt(request: web.Request) -> web.Response:
+        """Build a zero-key structured research prompt bundle (8-dim audit + backtest) for ANY subscription AI."""
+        symbol = request.query.get("symbol", "600519").strip() or "600519"
+        strategy = _sanitize_strategy(request.query.get("strategy", "MOM"))
+        try:
+            years = _parse_int_query(request, "years", 5, 1, 10)
+            params = _parse_params_query(request.query.get("params", ""))
+        except ValueError as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+        try:
+            q, meta = await asyncio.to_thread(eng.get_quote, symbol, False)
+            fin_df, src = await asyncio.to_thread(eng.get_financial_abstract, meta.tx_code, False)
+            prof = await asyncio.to_thread(eng.get_company_profile, meta.tx_code, False)
+            disp_name = (q.name if q else meta.display_name) or meta.pure_code
+            rep = audit_financials(fin_df, meta.pure_code, disp_name, src, industry=prof.industry)
+            bt_summary: dict[str, Any] | None = None
+            try:
+                df_k, _ = await asyncio.to_thread(eng.get_kline, meta.tx_code, years, False, "hfq_ratio")
+                if len(df_k) >= 80:
+                    bt_res = await asyncio.to_thread(run_ashare_backtest, df_k, meta, disp_name, strategy, params)
+                    bt_summary = asdict(bt_res)
+            except Exception:
+                bt_summary = None
+            prompt = build_research_prompt(rep, industry=prof.industry, backtest_summary=bt_summary, compact=False)
+            safe_code = re.sub(r"[^A-Za-z0-9_-]", "", meta.pure_code)[:16] or "symbol"
+            return web.json_response(
+                {
+                    "ok": True,
+                    "title": f"{disp_name} ({meta.pure_code}) 投研数据包",
+                    "filename": f"ashare_research_{safe_code}_{strategy}_{years}y.md",
+                    "prompt": prompt,
+                }
+            )
+        except SymbolNotFoundError as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=404)
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": f"投研数据包构建失败: {type(exc).__name__}"}, status=500)
+
     async def handle_audit_ai(request: web.Request) -> web.Response:
-        """POST-only paid LLM briefing endpoint guarded against cross-site GET/CSRF abuse."""
+        """POST-only dual-track AI briefing endpoint (local subscription Agent CLI OR OpenAI-compatible API/Ollama)."""
         if not _is_same_origin_local(request):
             return web.json_response({"ok": False, "error": "拒绝跨站调用 AI 接口（Same-Origin Guard）。"}, status=403)
         try:
             body = await request.json()
-            symbol = str((body or {}).get("symbol", "600519")).strip() or "600519"
+            if not isinstance(body, dict):
+                raise ValueError("Body must be JSON object")
+            symbol = str(body.get("symbol", "600519")).strip() or "600519"
+            mode = str(body.get("mode", "api") or "api").strip().lower()
+            agent = str(body.get("agent", "") or "").strip().lower()
+            api_key = str(body.get("api_key", "") or "").strip()[:256] or None
+            base_url = str(body.get("base_url", "") or "").strip()[:256] or None
+            model = str(body.get("model", "") or "").strip()[:128] or None
+            if mode not in {"api", "subscription_cli"}:
+                raise ValueError("无效的 AI 模式（仅支持 subscription_cli 或 api）。")
+            if mode == "subscription_cli":
+                if agent not in ALLOWED_SUBSCRIPTION_AGENTS:
+                    raise ValueError(f"不支持的本机订阅 Agent：{agent}（仅支持 codex / claude / gemini）。")
+            elif base_url:
+                _validate_llm_base_url(base_url)
+        except ValueError as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
         except Exception:
             return web.json_response({"ok": False, "error": "请求体必须为合法 JSON。"}, status=400)
         try:
@@ -408,10 +524,21 @@ def create_web_app(engine: MarketDataEngine | None = None) -> web.Application:
             prof = await asyncio.to_thread(eng.get_company_profile, meta.tx_code, False)
             disp_name = (q.name if q else meta.display_name) or meta.pure_code
             rep = audit_financials(fin_df, meta.pure_code, disp_name, src, industry=prof.industry)
-            rep.ai_memo = await asyncio.to_thread(run_ai_financial_brief, rep)
+            if mode == "subscription_cli":
+                rep.ai_memo = await asyncio.to_thread(
+                    lambda: run_subscription_cli_brief(rep, agent, industry=prof.industry)
+                )
+            else:
+                rep.ai_memo = await asyncio.to_thread(
+                    lambda: run_ai_financial_brief(
+                        rep, api_key=api_key, base_url=base_url, model=model, industry=prof.industry
+                    )
+                )
             return web.json_response({"ok": True, "industry": prof.industry, "report": asdict(rep)})
         except SymbolNotFoundError as exc:
             return web.json_response({"ok": False, "error": str(exc)}, status=404)
+        except ValueError as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
         except Exception as exc:
             return web.json_response({"ok": False, "error": f"AI 简报生成失败: {type(exc).__name__}"}, status=500)
 
@@ -456,12 +583,16 @@ def create_web_app(engine: MarketDataEngine | None = None) -> web.Application:
     app.router.add_get("/favicon.ico", handle_favicon)
     app.router.add_get("/api/health", handle_health)
     app.router.add_get("/api/search", handle_search)
+    app.router.add_get("/api/sector", handle_sector)
+    app.router.add_get("/api/ai/status", handle_ai_status)
+    app.router.add_get("/api/ai/prompt", handle_ai_prompt)
     app.router.add_get("/api/market", handle_market)
     app.router.add_get("/api/kline", handle_kline)
     app.router.add_get("/api/backtest", handle_backtest)
     app.router.add_get("/api/backtest/csv", handle_backtest_csv)
     app.router.add_get("/api/audit", handle_audit)
     app.router.add_post("/api/audit/ai", handle_audit_ai)
+    app.router.add_post("/api/audit/memo", handle_audit_memo)
     app.router.add_get("/api/profile", handle_profile)
     app.router.add_get("/api/macro", handle_macro)
     app.router.add_get("/api/lhb_news", handle_lhb_news)

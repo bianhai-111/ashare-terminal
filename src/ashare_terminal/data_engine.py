@@ -272,6 +272,9 @@ class SectorItem:
     down_count: int = 0
     amount_yi: float = 0.0
     code: str = ""
+    lead_stock: str = ""
+    lead_price: float = 0.0
+    lead_pct: float = 0.0
 
 
 @dataclass
@@ -1038,7 +1041,7 @@ class MarketDataEngine:
 
     # ── 3. Sectors & Market Breadth ───────────────────────────────────────────
     def get_sectors(self, force: bool = False) -> tuple[list[SectorItem], int, int, str]:
-        cache_key = "sectors:ths:v1"
+        cache_key = "sectors:ths:v2"
         if not force:
             cached, _ = self.cache.get(cache_key)
             if cached:
@@ -1071,6 +1074,9 @@ class MarketDataEngine:
                             up_count=up_c,
                             down_count=dn_c,
                             amount_yi=_safe_float(row.get("总成交额", 0.0)),
+                            lead_stock=str(row.get("领涨股", "") or "").strip(),
+                            lead_price=_safe_float(row.get("领涨股-最新价", 0.0)),
+                            lead_pct=_safe_float(row.get("领涨股-涨跌幅", 0.0)),
                         )
                     )
                 items.sort(key=lambda x: x.pct, reverse=True)
@@ -1104,6 +1110,112 @@ class MarketDataEngine:
         up_etf = sum(1 for x in items if x.pct > 0)
         dn_etf = sum(1 for x in items if x.pct < 0)
         return items, up_etf, dn_etf, "行业ETF快览(无主力净流入)"
+
+    def get_sector_stocks(self, sector_name: str, limit: int = 8) -> dict[str, Any]:
+        """Resolve real clickable A-share leaders & ETFs for any of the 90 THS sectors."""
+        sec_name = sector_name.strip()
+        if not sec_name:
+            return {"sector": "", "summary": None, "stocks": []}
+        cache_key = f"sector_stocks:v1:{sec_name}"
+        cached, _ = self.cache.get(cache_key)
+        if cached:
+            return cached
+
+        sectors, _, _, _ = self.get_sectors(force=False)
+        matched_sec = next((s for s in sectors if s.name == sec_name), None)
+        if matched_sec is None:
+            matched_sec = next((s for s in sectors if sec_name in s.name or s.name in sec_name), None)
+
+        candidates: list[tuple[str, str]] = []  # (tx_code, tag)
+        seen: set[str] = set()
+
+        def _add_tx(tx_code: str, tag: str) -> None:
+            t = tx_code.lower().strip()
+            if t and t not in seen:
+                seen.add(t)
+                candidates.append((t, tag))
+
+        # 1. Authentic live THS top-gaining constituent (`领涨股`)
+        if matched_sec and matched_sec.lead_stock:
+            try:
+                m_lead = self.resolve_symbol(matched_sec.lead_stock)
+                _add_tx(m_lead.tx_code, "今日领涨")
+            except Exception:
+                pass
+        if matched_sec and matched_sec.code:
+            try:
+                _add_tx(normalize_symbol(matched_sec.code).tx_code, "行业ETF")
+            except Exception:
+                pass
+
+        # 2. Match mega-cap leaders & sector ETFs by overlapping keywords
+        tokens = [sec_name]
+        for tok in re.split(r"[及与和/、\s]+", sec_name):
+            if len(tok) >= 2 and tok not in tokens:
+                tokens.append(tok)
+        if len(sec_name) >= 3:
+            for stem in (sec_name[:2], sec_name[-2:]):
+                if len(stem) == 2 and stem not in tokens:
+                    tokens.append(stem)
+
+        for tx_code, grp in MEGA_CAP_LEADERS:
+            if any(t in grp or grp in t for t in tokens):
+                _add_tx(tx_code, "板块权重")
+        for tx_code, label in SECTOR_ETFS:
+            if any(t in label or label in t for t in tokens):
+                _add_tx(tx_code, "行业ETF")
+
+        # 3. Query Tencent Smartbox using sector name & 2-char stems for real A-share ETFs / stocks
+        for q_tok in tokens[:3]:
+            if len(candidates) >= limit:
+                break
+            try:
+                url = f"https://smartbox.gtimg.cn/s3/?v=2&q={urllib.parse.quote(q_tok)}&t=all"
+                resp = httpx.get(url, headers={"User-Agent": self._headers["User-Agent"]}, timeout=min(self.timeout, 4.0))
+                m = re.search(r'v_hint="([^"]+)"', resp.text)
+                if not m or m.group(1) == "N":
+                    continue
+                for item in m.group(1).split("^"):
+                    parts = item.split("~")
+                    if len(parts) < 4:
+                        continue
+                    mkt, code, name = parts[0].lower(), parts[1], parts[2]
+                    if mkt in {"sh", "sz", "bj"} and len(code) == 6 and code.isdigit():
+                        tag = "行业ETF" if "ETF" in name.upper() else "相关标的"
+                        _add_tx(f"{mkt}{code}", tag)
+                    if len(candidates) >= limit:
+                        break
+            except Exception:
+                continue
+
+        req_codes = [tx for tx, _ in candidates[:limit]]
+        tag_map = dict(candidates[:limit])
+        quotes = self.get_quotes(req_codes, force=False) if req_codes else []
+        by_tx = {q.tx_code.lower(): q for q in quotes}
+
+        stocks: list[dict[str, Any]] = []
+        for tx in req_codes:
+            q = by_tx.get(tx)
+            if q and q.price > 0:
+                stocks.append(
+                    {
+                        "code": q.code,
+                        "tx_code": q.tx_code,
+                        "name": q.name,
+                        "price": q.price,
+                        "pct": q.pct,
+                        "amount_yi": round(q.amount_wan / 10000.0, 2),
+                        "tag": tag_map.get(tx, "相关标的"),
+                    }
+                )
+
+        res = {
+            "sector": matched_sec.name if matched_sec else sec_name,
+            "summary": matched_sec.__dict__ if matched_sec else None,
+            "stocks": stocks,
+        }
+        self.cache.set(cache_key, res, ttl=180.0)
+        return res
 
     # ── 4. Market Overview Bundle ─────────────────────────────────────────────
     def get_market_snapshot(self, force: bool = False) -> MarketSnapshot:

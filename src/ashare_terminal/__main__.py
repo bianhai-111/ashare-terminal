@@ -28,7 +28,35 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--web",
         action="store_true",
-        help="启动 3D 资金城 × Shakuro 暗黑量化 Web 工作台（零 CDN · 交互 K 线 · 防画饼回测擂台 · 8 维财报雷达）",
+        help="启动 策略照妖镜 × 3D 资金城 Web 工作台（零 CDN · 防画饼回测 · 8 维财报排雷 · 交互 K 线）",
+    )
+    parser.add_argument(
+        "--mcp",
+        action="store_true",
+        help="启动标准 MCP (Model Context Protocol) stdio 服务，供当前对话的 AI Agent（Antigravity / Claude Code / Cursor / Codex）直接调用",
+    )
+    parser.add_argument(
+        "--brief",
+        metavar="SYMBOL",
+        default="",
+        help="面向编程 Agent 的一行输出模式：直接打印指定标的的 8 维财报 + 防坑回测结构化研报数据包（加 --json 输出纯 JSON）",
+    )
+    parser.add_argument(
+        "--strategy",
+        choices=["MOM", "SMA", "RSI", "BOLL"],
+        default="MOM",
+        help="配合 --brief 使用的回测策略（默认 MOM）",
+    )
+    parser.add_argument(
+        "--years",
+        type=int,
+        default=5,
+        help="配合 --brief 使用的回测年数 1-10（默认 5）",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="配合 --brief 输出机器可读 JSON（默认输出结构化中文 Markdown）",
     )
     parser.add_argument(
         "--tui-web",
@@ -48,6 +76,29 @@ def main(argv: list[str] | None = None) -> None:
     )
 
     args = parser.parse_args(argv)
+
+    if args.mcp:
+        from .mcp_server import run_mcp_server
+
+        run_mcp_server()
+        return
+
+    if args.brief:
+        import json
+
+        from .data_engine import MarketDataEngine
+        from .mcp_server import build_stock_brief_bundle
+
+        eng = MarketDataEngine()
+        try:
+            bundle = build_stock_brief_bundle(eng, args.brief, strategy=args.strategy, years=args.years)
+            if args.json:
+                print(json.dumps(bundle, ensure_ascii=False, indent=2))
+            else:
+                print(bundle["structured_prompt"])
+        finally:
+            eng.cache.close()
+        return
 
     if args.web:
         from .web_server import run_web_server

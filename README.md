@@ -1,5 +1,8 @@
 # ⚡ ASHARE QUANT OS (`ashare-terminal v0.4.1`) — 开源未来感 A 股量化投研工作台
 
+> [!CAUTION]
+> **重要免责声明（使用前必读）**：本项目仅为**非盈利、开源免费的数据可视化与量化回测教学技术框架**，作者不搭建服务器、不托管数据、不提供任何投资咨询服务；**用户须自行在本地搭建运行并独立承担一切风险**。本工具**绝不预测涨跌，绝不构成任何证券买卖或投资建议**；MIT 开源协议仅覆盖程序代码，所有公开行情与财报数据版权均归原提供方所有。完整条款请阅读 [DISCLAIMER.md](DISCLAIMER.md)。
+
 > **¥0 硬件/软件/API 费 · 国内直连零外部 CDN · 3D 资金城市 Web 工作台 & 复古黑金 TUI 双模 · MIT 免费开源**
 >
 > 对标 Hyperliquid / TradingView Pro / Bloomberg NextGen 暗黑未来感工作台，完整实现华尔街彭博 7 大指令（`WEI` / `GP` / `BT` / `FA` / `DES` / `CN` / `ECO`），并针对 A 股真实交易制度深度重构：**5,300+ 全市场中文/拼音模糊搜索 + 3D 资金城市/行业建筑群交互全景 + 2x Retina 交互矢量 K 线（`1Y/3Y/5Y/10Y` 全量复权）+ A 股真等比复权防画饼回测擂台 + 8 维客观财报排雷雷达 + 免 Key 中国宏观与中美 10Y 利差雷达**。
@@ -37,7 +40,17 @@
 
 ---
 
-## 🚀 10 秒快速启动
+## 🚀 10 秒快速启动（支持「订阅制 AI Agent 直接接管」与「API Key / Ollama」双模式）
+
+### 方式 1（推荐 · 订阅制 AI 编程助手用户 · ¥0 额外 API 费！）
+
+如果你正在使用 **Antigravity / Claude Code / Cursor / Codex / Windsurf** 等订阅制 AI 编程 Agent，**不需要买任何额外 API Key**——直接把本仓库地址发给正在和你对话的 AI，说一句：
+
+> **“帮我按 `SKILL.md` 安装并接入 `ashare-terminal`，以后直接在对话框里帮我用它做 A 股策略打假和 8 维财报排雷。”**
+
+你的当前对话 AI 会自动安装依赖、接入内置零依赖标准 **MCP Server（`ashare --mcp`）** 或使用一行数据命令 **`ashare --brief <股票>`**，直接用你**正在对话的订阅模型**为你出深度研判，并可通过 `ashare_publish_memo` 把研报同步推送到本机网页工作台！
+
+### 方式 2（命令行一键启动 Web 界面 / TUI / MCP）
 
 ```bash
 git clone https://github.com/bianhai-111/ashare-terminal.git
@@ -46,16 +59,22 @@ cd ashare-terminal
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -e .
 
-# 1. 启动赛博量化 Web 工作台（推荐！默认仅绑定 127.0.0.1:8765）
-.venv/bin/ashare-terminal --web --port 8765
-# 也可使用短命令别名（避免与系统自带 at 冲突）
+# 1. 启动「策略照妖镜 + 8 维排雷 + 3D 资金城」Web 工作台（默认 127.0.0.1:8765）
 .venv/bin/ashare --web --port 8765
 
-# 2. 启动经典黑金命令行终端模式
-.venv/bin/ashare-terminal
+# 2. 启动标准 MCP Server（供 Antigravity / Cursor / Claude Code / Codex 原生调用）
+.venv/bin/ashare --mcp
+
+# 3. 一行输出完整结构化投研数据包（8 维财报 + 防坑回测，可加 --json）
+.venv/bin/ashare --brief 600519 --strategy MOM --years 5
+
+# 4. 启动经典黑金命令行终端模式
+.venv/bin/ashare
 ```
 
-### 可选：一键接入 AI 财报深度解读（DeepSeek / 本地 Ollama）
+### 方式 3（可选 · API Key / 本地免费 Ollama 网页内自动直出）
+
+网页内点击右上角 **`⚙ AI 接入：当前对话 Agent / API`** 即可在两种模式间自由切换（Key 仅存浏览器当前会话内存、绝不写盘），也可通过环境变量配置：
 
 ```bash
 export DEEPSEEK_API_KEY="sk-你的key"

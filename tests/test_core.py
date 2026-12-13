@@ -319,14 +319,92 @@ def test_web_workbench_security_and_api_hardening(tmp_path) -> None:
             )
             assert r_csrf.status == 403
 
+            # POST /api/audit/ai must reject SSRF / internal metadata base_url with 400
+            r_ssrf = await client.post(
+                "/api/audit/ai",
+                json={"symbol": "600519", "mode": "api", "base_url": "http://169.254.169.254/latest", "api_key": "x"},
+            )
+            assert r_ssrf.status == 400
+
+            # POST /api/audit/ai must reject non-allowlisted subscription CLI agent names with 400
+            r_bad_agent = await client.post(
+                "/api/audit/ai",
+                json={"symbol": "600519", "mode": "subscription_cli", "agent": "sh;evil"},
+            )
+            assert r_bad_agent.status == 400
+
+            # /api/ai/status must return structured status + local_agents without exposing secrets
+            r_ai_st = await client.get("/api/ai/status")
+            assert r_ai_st.status == 200
+            ai_j = await r_ai_st.json()
+            assert ai_j["ok"] is True and "api_key" not in ai_j and isinstance(ai_j["local_agents"], list)
+
+            # /api/sector missing name must return clean 400
+            r_sec_bad = await client.get("/api/sector")
+            assert r_sec_bad.status == 400
+
             # Export CSV must strip malicious characters in symbol/strategy (no header injection)
             r_bad_csv = await client.get(
                 "/api/backtest/csv?symbol=600519&strategy=SMA%22;evil=1&params=20,60&years=abc"
             )
             assert r_bad_csv.status == 400
 
+            # /api/audit/memo: cross-origin rejected with 403; local Agent push succeeds & shows up in GET /api/audit
+            r_memo_csrf = await client.post(
+                "/api/audit/memo",
+                json={"symbol": "600519", "memo": "客观分析测试", "agent_name": "Antigravity"},
+                headers={"Origin": "https://evil.example"},
+            )
+            assert r_memo_csrf.status == 403
+            r_memo_ok = await client.post(
+                "/api/audit/memo",
+                json={"symbol": "600519", "memo": "核心亮点：现金流扎实。", "agent_name": "Antigravity"},
+            )
+            assert r_memo_ok.status == 200
+            r_audit_after = await client.get("/api/audit?symbol=600519")
+            aj = await r_audit_after.json()
+            assert aj.get("agent_memo", {}).get("agent_name") == "Antigravity"
+            assert "现金流扎实" in aj.get("agent_memo", {}).get("memo", "")
+
     try:
         asyncio.run(_run())
+    finally:
+        cache.close()
+
+
+def test_mcp_stdio_protocol_handshake_and_tools(tmp_path) -> None:
+    from ashare_terminal.mcp_server import handle_mcp_request
+
+    cache = LocalCache(db_path=tmp_path / "mcp_cache.db")
+    eng = MarketDataEngine(cache=cache, timeout=0.05)
+    try:
+        r_init = handle_mcp_request(
+            eng,
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}},
+        )
+        assert r_init and r_init["result"]["serverInfo"]["name"] == "ashare-terminal"
+
+        r_list = handle_mcp_request(eng, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        tool_names = {t["name"] for t in r_list["result"]["tools"]}
+        assert {
+            "ashare_check_stock",
+            "ashare_backtest",
+            "ashare_financial_audit",
+            "ashare_sector_stocks",
+            "ashare_publish_memo",
+        } <= tool_names
+
+        # Invalid symbol returns structured MCP isError=True (never crashes!)
+        r_err = handle_mcp_request(
+            eng,
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {"name": "ashare_financial_audit", "arguments": {"symbol": "不存在999"}},
+            },
+        )
+        assert r_err["result"]["isError"] is True
     finally:
         cache.close()
 

@@ -7,9 +7,16 @@ Pure educational data inspection — never generates investment advice.
 
 from __future__ import annotations
 
+import ipaddress
 import os
 import re
+import shutil
+import subprocess
+import tempfile
+import urllib.parse
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 import httpx
 import pandas as pd
@@ -422,47 +429,251 @@ def audit_financials(
     )
 
 
-def run_ai_financial_brief(report: FinancialAuditReport) -> str:
-    """Optional OpenAI-compatible AI memo (supports DeepSeek / Qwen / Ollama / OpenAI)."""
-    api_key = os.getenv("DEEPSEEK_API_KEY") or os.getenv("OPENAI_API_KEY") or ""
+def _validate_llm_base_url(raw_url: str) -> str:
+    """Strict SSRF guard: allow only public HTTPS endpoints or local loopback (Ollama/vLLM)."""
+    url = raw_url.strip().rstrip("/")
+    parsed = urllib.parse.urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if not host:
+        raise ValueError("AI 接口 Base URL 格式无效。")
+    is_loopback = host in {"localhost", "127.0.0.1", "::1"}
+    if parsed.scheme == "http":
+        if not is_loopback:
+            raise ValueError("非本机 AI 接口必须使用 https://（仅 localhost / 127.0.0.1 允许 http://）。")
+        return url
+    if parsed.scheme != "https":
+        raise ValueError("AI 接口仅支持 https:// 或本机 http://127.0.0.1。")
+    try:
+        ip = ipaddress.ip_address(host)
+        if not ip.is_global and not is_loopback:
+            raise ValueError("禁止向内网/链路本地 IP 发起 AI 请求。")
+    except ValueError as exc:
+        if "禁止" in str(exc):
+            raise
+    return url
+
+
+ALLOWED_SUBSCRIPTION_AGENTS: dict[str, tuple[str, str]] = {
+    "codex": ("codex", "ChatGPT / Codex 订阅 CLI (codex exec)"),
+    "claude": ("claude", "Claude Code 订阅 CLI (claude -p)"),
+    "gemini": ("gemini", "Google Gemini 订阅 CLI (gemini -p)"),
+}
+
+
+def _find_cli_binary(name: str) -> str | None:
+    """Resolve official subscription CLI binary strictly from PATH or standard user bin dirs."""
+    hit = shutil.which(name)
+    if hit:
+        return hit
+    home = Path.home()
+    for base in (home / ".local/bin", Path("/opt/homebrew/bin"), Path("/usr/local/bin")):
+        cand = base / name
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return str(cand)
+    return None
+
+
+def detect_local_ai_agents() -> list[dict[str, Any]]:
+    """Detect user-installed official subscription Agent CLIs (zero key / zero bypass)."""
+    out: list[dict[str, Any]] = []
+    for agent_id, (binary, label) in ALLOWED_SUBSCRIPTION_AGENTS.items():
+        path = _find_cli_binary(binary)
+        out.append({"id": agent_id, "binary": binary, "label": label, "installed": bool(path)})
+    return out
+
+
+def build_research_prompt(
+    report: FinancialAuditReport,
+    *,
+    industry: str = "",
+    backtest_summary: dict[str, Any] | None = None,
+    compact: bool = False,
+) -> str:
+    """Build an institutional-grade structured research prompt usable by ANY subscription AI or API."""
+    lines: list[str] = [
+        f"标的：{report.name} ({report.code}) ｜ 行业：{industry or '未披露'} ｜ 最新财报期：{report.latest_period or '--'}",
+        f"8 维客观财报排雷汇总：红灯预警 {report.red_count} 项 / 重点关注 {report.yellow_count} 项 / 稳健通过 {report.green_count} 项",
+        "",
+        "【一、8 维会计排雷明细】",
+    ]
+    for r in report.rules:
+        lines.append(f"- [{r.status}] {r.dimension}：{r.metric_text} — {r.detail}")
+
+    if not compact and report.summary_rows and report.periods:
+        lines.append("")
+        lines.append(f"【二、近 {len(report.periods)} 期核心公开财报科目】（报告期：{' / '.join(report.periods)}）")
+        for lbl, vals in report.summary_rows[:10]:
+            lines.append(f"- {lbl}：{' | '.join(vals)}")
+
+    if backtest_summary:
+        lines.append("")
+        lines.append("【三、A 股真实规则防画饼回测快照（次日开盘/T+1/涨跌停/100股整手/费税滑点）】")
+        lines.append(
+            f"- 策略：{backtest_summary.get('strategy_desc', '--')} ｜ 区间：{backtest_summary.get('date_start', '')} ~ {backtest_summary.get('date_end', '')} ({backtest_summary.get('bars', 0)} 交易日)"
+        )
+        naive = backtest_summary.get("naive") or {}
+        real = backtest_summary.get("realistic") or {}
+        bh = backtest_summary.get("buy_hold") or {}
+        lines.append(
+            f"- 天真理论收益：{naive.get('total_return_pct', '--')}% ｜ A股铁闸实盘收益：{real.get('total_return_pct', '--')}%（水分蒸发 {backtest_summary.get('illusion_gap_pct', '--')}%）｜ 同期躺平持有：{bh.get('total_return_pct', '--')}%"
+        )
+        lines.append(
+            f"- 实盘成交：{real.get('trades', 0)} 笔（胜率 {real.get('win_rate_pct', 0)}%，最大回撤 -{real.get('max_drawdown_pct', 0)}%，夏普 {real.get('sharpe', 0)}）｜ 30% 样本外盲测：{real.get('oos_return_pct', '--')}% [{backtest_summary.get('verdict_level', '--')}]"
+        )
+
+    if compact:
+        header = (
+            "你是一名严谨的注册会计师与机构财报风控分析师。"
+            "请仅基于下方公开财报校验数据，用极简中文输出 3 点核心观察："
+            "1) 财务健康最大亮点；2) 最值得警惕的会计或经营风险点；3) 下一季财报最该盯住的 1 个关键指标。"
+            "严格禁止给出任何买入/卖出/持有建议或目标价，控制在 180 字以内。\n\n"
+        )
+    else:
+        header = (
+            "你是一名严谨的注册会计师（CPA）与量化风控分析师。"
+            "请基于以下 AShare Terminal 拉取的真实公开财报与 A 股现实规则回测数据，用清晰中文输出 4 部分客观研判：\n"
+            "1. 财务基本面最大亮点与护城河验证；\n"
+            "2. 最需要警惕的 1–2 项会计/现金流/杠杆风险点（结合行业属性）；\n"
+            "3. 量化回测水分来源解析（为什么天真理论与 A 股现实规则存在偏差，样本外表现说明什么）；\n"
+            "4. 下一份财报最该紧盯的 2 个关键指标。\n"
+            "合规红线：严格基于公开事实做客观分析，严禁给出买入/卖出/持有建议或目标价。\n\n"
+        )
+    return header + "\n".join(lines)
+
+
+def get_ai_env_status() -> dict[str, Any]:
+    """Return non-sensitive status of environment-level LLM & local subscription Agent CLIs."""
+    has_ds = bool(os.getenv("DEEPSEEK_API_KEY"))
+    has_oa = bool(os.getenv("OPENAI_API_KEY"))
     base_url = os.getenv("OPENAI_BASE_URL") or (
-        "https://api.deepseek.com/v1" if os.getenv("DEEPSEEK_API_KEY") else "https://api.openai.com/v1"
+        "https://api.deepseek.com/v1" if has_ds else "https://api.openai.com/v1"
     )
     model = os.getenv("OPENAI_MODEL") or (
         "deepseek-chat" if "deepseek" in base_url else "gpt-4o-mini"
     )
+    is_local = any(h in base_url.lower() for h in ("localhost", "127.0.0.1"))
+    local_agents = detect_local_ai_agents()
+    installed_agents = [a["id"] for a in local_agents if a["installed"]]
+    return {
+        "configured_via_env": has_ds or has_oa or is_local,
+        "default_base_url": base_url,
+        "default_model": model,
+        "local_agents": local_agents,
+        "default_subscription_agent": installed_agents[0] if installed_agents else "",
+    }
 
-    if not api_key and "localhost" not in base_url and "127.0.0.1" not in base_url:
+
+def run_subscription_cli_brief(
+    report: FinancialAuditReport,
+    agent_id: str,
+    *,
+    industry: str = "",
+    backtest_summary: dict[str, Any] | None = None,
+) -> str:
+    """Invoke a user's already-logged-in official subscription coding Agent CLI (read-only, zero shell=True)."""
+    aid = agent_id.strip().lower()
+    if aid not in ALLOWED_SUBSCRIPTION_AGENTS:
+        raise ValueError(f"不支持的本机订阅 Agent：{agent_id}（仅允许 codex / claude / gemini）。")
+    binary_name, label = ALLOWED_SUBSCRIPTION_AGENTS[aid]
+    exe = _find_cli_binary(binary_name)
+    if not exe:
         return (
-            "未检测到 AI Key（本终端 8 维规则排雷已 100% 离线免费完成）。\n"
-            "如需开启大模型财报深度解读，请在终端执行：\n"
-            "  export DEEPSEEK_API_KEY='你的Key'   # 或配置 OPENAI_BASE_URL=http://localhost:11434/v1 接本地 Ollama"
+            f"未在本机检测到 `{binary_name}` 命令行工具（{label}）。\n"
+            "你可以：① 点击「📋 复制给订阅 AI」把结构化数据包直接粘贴进你正在用的 Claude / ChatGPT / Gemini / DeepSeek / Antigravity / Cursor；"
+            "或 ② 切换至「API Key / 本地 Ollama」标签页。"
         )
 
-    lines = [
-        f"标的：{report.name} ({report.code})，最新报告期：{report.latest_period}",
-        f"规则排雷汇总：红灯 {report.red_count} 项 / 黄灯 {report.yellow_count} 项 / 绿灯 {report.green_count} 项",
-    ]
-    for r in report.rules:
-        lines.append(f"- [{r.status}] {r.dimension}: {r.metric_text} ({r.detail})")
+    prompt = build_research_prompt(report, industry=industry, backtest_summary=backtest_summary, compact=True)
+    tmp_out: Path | None = None
+    try:
+        if aid == "codex":
+            fd, tmp_name = tempfile.mkstemp(prefix="ashare_codex_", suffix=".txt")
+            os.close(fd)
+            tmp_out = Path(tmp_name)
+            cmd = [
+                exe, "exec",
+                "--sandbox", "read-only",
+                "--skip-git-repo-check",
+                "--ephemeral",
+                "--color", "never",
+                "-o", str(tmp_out),
+                "-",
+            ]
+        elif aid == "claude":
+            cmd = [exe, "-p", "--output-format", "text"]
+        else:  # gemini
+            cmd = [exe, "-p", ""]
 
-    prompt = (
-        "你是一名严谨的注册会计师与机构财报风控分析师。"
-        "请基于以下公开财报校验数据，用极简中文输出 3 点核心观察："
-        "1) 财务健康最大亮点；2) 最值得警惕的会计或经营风险点；3) 下一季财报最该盯住的 1 个关键指标。"
-        "严格禁止给出任何买入/卖出/持有建议或目标价，控制在 180 字以内。\n\n"
-        + "\n".join(lines)
+        proc = subprocess.run(
+            cmd,
+            input=prompt,
+            capture_output=True,
+            text=True,
+            timeout=55,
+            cwd=tempfile.gettempdir(),
+            check=False,
+        )
+        text = ""
+        if tmp_out and tmp_out.exists():
+            text = tmp_out.read_text(encoding="utf-8", errors="ignore").strip()
+        if not text:
+            text = (proc.stdout or "").strip()
+        if proc.returncode == 0 and text:
+            return f"[{label} · 本机订阅额度直出]\n{text}"
+        err_hint = (proc.stderr or proc.stdout or "").strip().splitlines()
+        short_err = err_hint[-1][:140] if err_hint else f"退出码 {proc.returncode}"
+        return (
+            f"本机 `{binary_name}` 订阅 CLI 调用未成功（{short_err}）。\n"
+            f"请确认你已在终端登录 `{binary_name}` 订阅账号，或直接点击「📋 复制给订阅 AI」粘贴进你的任意 AI 对话框使用。"
+        )
+    except subprocess.TimeoutExpired:
+        return f"本机 `{binary_name}` 响应超时（>55s），建议改用「📋 复制给订阅 AI」粘贴到你的订阅聊天框中直接分析。"
+    except Exception as exc:
+        return f"本机 `{binary_name}` 调用异常 ({type(exc).__name__})，本地 8 维客观财报排雷不受影响。"
+    finally:
+        if tmp_out and tmp_out.exists():
+            try:
+                tmp_out.unlink()
+            except Exception:
+                pass
+
+
+def run_ai_financial_brief(
+    report: FinancialAuditReport,
+    *,
+    api_key: str | None = None,
+    base_url: str | None = None,
+    model: str | None = None,
+    industry: str = "",
+) -> str:
+    """Optional OpenAI-compatible AI memo (supports DeepSeek / Qwen / Ollama / OpenAI)."""
+    eff_key = (api_key or "").strip() or os.getenv("DEEPSEEK_API_KEY") or os.getenv("OPENAI_API_KEY") or ""
+    raw_base = (base_url or "").strip() or os.getenv("OPENAI_BASE_URL") or (
+        "https://api.deepseek.com/v1" if (os.getenv("DEEPSEEK_API_KEY") or "deepseek" in (model or "").lower()) else "https://api.openai.com/v1"
     )
+    eff_base = _validate_llm_base_url(raw_base)
+    eff_model = (model or "").strip() or os.getenv("OPENAI_MODEL") or (
+        "deepseek-chat" if "deepseek" in eff_base else "gpt-4o-mini"
+    )
+
+    is_local = any(h in eff_base.lower() for h in ("localhost", "127.0.0.1"))
+    if not eff_key and not is_local:
+        return (
+            "尚未配置大模型 API Key（本地 8 维客观财报排雷已 100% 免费离线完成）。\n"
+            "点击「⚙ 配置 AI 模式」：① 订阅用户可直接调用本机已登录的 Codex/Claude/Gemini CLI 或「📋 一键复制完整投研 Prompt」粘贴给任意订阅 AI（¥0 额外费）；② API 用户可填 DeepSeek/千问 Key 或本地 Ollama。"
+        )
+
+    prompt = build_research_prompt(report, industry=industry, compact=True)
 
     try:
         resp = httpx.post(
-            f"{base_url.rstrip('/')}/chat/completions",
+            f"{eff_base}/chat/completions",
             headers={
-                "Authorization": f"Bearer {api_key or 'ollama'}",
+                "Authorization": f"Bearer {eff_key or 'ollama'}",
                 "Content-Type": "application/json",
             },
             json={
-                "model": model,
+                "model": eff_model,
                 "messages": [{"role": "user", "content": prompt}],
                 "temperature": 0.2,
                 "max_tokens": 350,
@@ -473,4 +684,4 @@ def run_ai_financial_brief(report: FinancialAuditReport) -> str:
         data = resp.json()
         return data["choices"][0]["message"]["content"].strip()
     except Exception as exc:
-        return f"AI 接口调用失败 ({type(exc).__name__})，请检查 API Key、网络或模型配置，本地 8 维规则排雷不受影响。"
+        return f"AI 接口调用失败 ({type(exc).__name__})，请检查 API Key、Base URL 或模型名称（本地 8 维规则排雷不受影响）。"

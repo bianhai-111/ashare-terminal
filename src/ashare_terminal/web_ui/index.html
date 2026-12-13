@@ -498,17 +498,35 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 7px 10px;
+  gap: 2px;
+  padding: 5px 6px;
   border-radius: 12px;
   background: rgba(12, 16, 24, 0.78);
   border: 1px solid var(--hairline);
   font-size: 11px;
   color: var(--text-2);
 }
-.meta-pills-row .hi {
-  padding: 3px 9px;
+.meta-pill-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 11px;
+  padding: 5px 8px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: center;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+.meta-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+.meta-pill-btn:active { transform: scale(0.96); }
+.meta-pill-btn.hi {
+  background: rgba(255, 255, 255, 0.11);
   color: #fff;
   font-weight: 600;
 }
@@ -576,7 +594,7 @@ html, body {
 
 .twin-widget-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.16fr 0.84fr;
   gap: 10px;
 }
 .mini-widget { padding: 12px; display: flex; flex-direction: column; min-height: 158px; }
@@ -1292,12 +1310,20 @@ html, body {
 }
 @media (max-width: 1160px) {
   .stage { padding: 10px; }
-  .city-layout, .shakuro-split, .audit-top-grid, .macro-split { grid-template-columns: minmax(0, 1fr); }
+  .city-layout { grid-template-columns: 288px minmax(0, 1fr); gap: 12px; padding: 12px 14px 16px; }
+  .mini-stat-tile .lbl { white-space: nowrap; }
+  .mini-stat-tile .num { font-size: 20px; }
+  .shakuro-split, .audit-top-grid, .macro-split { grid-template-columns: minmax(0, 1fr); }
   .shakuro-main { border-right: none; border-bottom: 1px solid var(--hairline); }
   .shakuro-mid-row, .relay-bottom-row { grid-template-columns: minmax(0, 1fr); }
   .shakuro-kpi-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi-4, .kpi-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .city-stage { min-height: 410px; }
+}
+@media (max-width: 960px) {
+  .city-layout { grid-template-columns: minmax(0, 1fr); }
+  .relay-right { order: -1; }
+  .city-stage { min-height: 400px; }
 }
 @media (max-width: 720px) {
   .stage { padding: 0; }
@@ -1332,6 +1358,241 @@ html, body {
   .canvas-hud { font-size: 9.5px; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 16px); }
   .frame-footer { flex-direction: column; gap: 4px; text-align: center; padding: 10px 12px; }
 }
+/* ================================================================
+   VIEW 0: FLAGSHIP HOME — STRATEGY MIRROR & 8-DIM FINANCIAL AUDIT
+   ================================================================ */
+.home-pad {
+  flex: 1;
+  padding: 14px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.home-hero-dock {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.home-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.home-hero-title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.home-hero-title h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.home-hero-title p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.home-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.home-presets-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+.home-presets-row .lbl {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-right: 2px;
+}
+.home-twin-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 12px;
+  min-width: 0;
+}
+.home-panel {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.home-kpi-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.home-kpi-cell {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(15, 21, 32, 0.72);
+  border: 1px solid var(--hairline);
+}
+.home-kpi-cell .k { font-size: 10.5px; color: var(--text-3); display: flex; justify-content: space-between; align-items: center; }
+.home-kpi-cell .v { font-family: var(--mono); font-size: 17px; font-weight: 600; margin-top: 3px; color: #f8fafc; }
+.home-kpi-cell .s { font-size: 10px; color: var(--text-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-fa-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.home-fa-cell {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(15, 21, 32, 0.72);
+  border: 1px solid var(--hairline);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.home-fa-cell:hover { border-color: rgba(147, 197, 253, 0.35); background: rgba(24, 34, 52, 0.85); }
+.home-fa-cell .t { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2); }
+.home-fa-cell .m { font-family: var(--mono); font-size: 12px; font-weight: 600; color: #f8fafc; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-ai-strip {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(22, 30, 48, 0.56);
+  border: 1px solid rgba(147, 197, 253, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.home-ai-strip pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.65;
+  color: #cbd5e1;
+}
+.home-bottom-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.home-jump-card {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.15s ease;
+}
+.home-jump-card:hover { border-color: rgba(147, 197, 253, 0.38); transform: translateY(-1px); }
+.home-jump-card .jt { font-size: 13px; font-weight: 600; color: #f8fafc; }
+.home-jump-card .js { font-size: 11.5px; color: var(--text-3); margin-top: 3px; }
+/* AI Model Config Modal */
+.ai-cfg-modal {
+  width: min(560px, 94vw);
+  border-radius: 16px;
+  background: rgba(11, 15, 24, 0.97);
+  border: 1px solid rgba(147, 197, 253, 0.25);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ai-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 11px;
+  background: rgba(6, 9, 15, 0.85);
+  border: 1px solid var(--hairline);
+}
+.ai-mode-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.ai-mode-tab.active {
+  background: rgba(122, 184, 255, 0.16);
+  color: #fff;
+  font-weight: 600;
+}
+.agent-opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: rgba(15, 21, 32, 0.72);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.agent-opt-row:hover { border-color: rgba(147, 197, 253, 0.35); }
+.agent-opt-row.sel {
+  border-color: rgba(52, 211, 153, 0.6);
+  background: rgba(16, 42, 42, 0.45);
+}
+.agent-opt-row.disabled { opacity: 0.52; cursor: not-allowed; }
+.ai-sub-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(18, 25, 40, 0.65);
+  border: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-cfg-field { display: flex; flex-direction: column; gap: 5px; }
+.ai-cfg-field label { font-size: 11.5px; color: var(--text-2); }
+.ai-cfg-field input {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--hairline-hi);
+  background: rgba(6, 9, 15, 0.9);
+  color: #f8fafc;
+  font-family: var(--mono);
+  font-size: 12px;
+  outline: none;
+}
+.ai-cfg-field input:focus { border-color: #7ab8ff; }
+.sec-tag-pill {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(122, 184, 255, 0.14);
+  color: #93c5fd;
+  font-weight: 600;
+}
+@media (max-width: 1080px) {
+  .home-twin-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-bottom-trio { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .home-pad { padding: 12px; }
+  .home-kpi-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-fa-grid { grid-template-columns: minmax(0, 1fr); }
+}
 @media (prefers-reduced-motion: reduce) {
   .spotlight-overlay, .app-frame::before, .rail-dot, .city-pill.active::before { animation: none !important; }
 }
@@ -1347,16 +1608,19 @@ html, body {
 
     <!-- ── Left Slim Shakuro Icon Rail ── -->
     <aside class="icon-rail" aria-label="主导航侧边栏">
-      <button class="rail-logo" type="button" onclick="switchView('market')" title="ASHARE OS · 3D 资金城" aria-label="返回 3D 资金城全景">
+      <button class="rail-logo" type="button" onclick="switchView('home')" title="ASHARE OS · 照妖镜首页" aria-label="返回照妖镜首页">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dbeafe" stroke-width="2" aria-hidden="true">
           <polygon points="12 2 22 8.5 12 15 2 8.5 12 2"></polygon>
           <polyline points="2 15.5 12 22 22 15.5"></polyline>
         </svg>
       </button>
-      <button class="rail-btn active" type="button" data-view="market" data-tip="3D 资金城全景" aria-label="3D 资金城全景" onclick="switchView('market')">
+      <button class="rail-btn active" type="button" data-view="home" data-tip="策略照妖镜 & 财报排雷首页" aria-label="策略照妖镜与财报排雷首页" onclick="switchView('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z"/></svg>
+      </button>
+      <button class="rail-btn" type="button" data-view="market" data-tip="3D 资金城全景" aria-label="3D 资金城全景" onclick="switchView('market')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 2L3 7l9 5 9-5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
       </button>
-      <button class="rail-btn" type="button" data-view="chart" data-tip="Shakuro 深度复盘 & K线" aria-label="Shakuro 深度复盘与K线" onclick="switchView('chart')">
+      <button class="rail-btn" type="button" data-view="chart" data-tip="深度复盘 & K线" aria-label="深度复盘与K线" onclick="switchView('chart')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
       </button>
       <button class="rail-btn" type="button" data-view="backtest" data-tip="防坑三曲线回测" aria-label="防坑三曲线回测" onclick="switchView('backtest')">
@@ -1371,6 +1635,9 @@ html, body {
       <div class="rail-spacer"></div>
       <button class="rail-btn" type="button" data-tip="⌘K 搜索全A/港/美股" aria-label="打开全局标的代码搜索" onclick="openCmdk()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+      <button class="rail-btn" type="button" id="ai-rail-btn" data-tip="配置 AI 模型 (DeepSeek / 本地 Ollama)" aria-label="配置大模型 API Key 或本地 Ollama" onclick="openAiConfigModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
       </button>
       <button class="rail-btn" type="button" id="color-toggle-btn" data-tip="当前：A股红涨绿跌（点击切美股绿涨红跌）" aria-label="切换红涨绿跌与绿涨红跌配色" onclick="toggleColors()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 8l5 4-5 4"/></svg>
@@ -1390,7 +1657,8 @@ html, body {
 
         <nav class="pill-nav" id="pill-nav" aria-label="功能模块切换">
           <div class="pill-slider" id="pill-slider"></div>
-          <button class="pill-tab active" type="button" data-view="market" onclick="switchView('market')">资金城全景</button>
+          <button class="pill-tab active" type="button" data-view="home" onclick="switchView('home')">照妖镜首页</button>
+          <button class="pill-tab" type="button" data-view="market" onclick="switchView('market')">3D 资金城</button>
           <button class="pill-tab" type="button" data-view="chart" onclick="switchView('chart')">K线 · 复盘</button>
           <button class="pill-tab" type="button" data-view="backtest" onclick="switchView('backtest')">防坑回测</button>
           <button class="pill-tab" type="button" data-view="audit" onclick="switchView('audit')">财报排雷</button>
@@ -1420,17 +1688,165 @@ html, body {
       <div id="error-banner"></div>
 
       <!-- ============================================================
+           VIEW 0: FLAGSHIP HOME — STRATEGY MIRROR + 8-DIM AUDIT
+           ============================================================ -->
+      <section id="view-home" class="view-pane active">
+        <div class="home-pad">
+          <!-- Hero Command & Strategy Scanner Dock -->
+          <div class="glass-card home-hero-dock">
+            <div class="home-hero-top">
+              <div class="home-hero-title">
+                <h1>A 股策略照妖镜 &amp; 8 维财报排雷台 <span class="brand-ver" id="home-rule-badge">T+1 · ±20%</span></h1>
+                <p>输入任意 A/港/美股，1 秒撕开「天真回测 vs 现实铁闸（次日开盘/涨跌停/100股整手/费税滑点）」收益水分，同步跑完 8 项客观会计排雷。</p>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <button class="ghost-action" type="button" id="home-ai-cfg-btn" onclick="openAiConfigModal()">⚙ AI 模式：订阅制 / API</button>
+                <button class="ghost-action" type="button" onclick="switchView('market')">进入 3D 资金城全景 ↗</button>
+              </div>
+            </div>
+
+            <div class="home-controls-row">
+              <label for="home-sym-input" style="font-size:12px;color:var(--text-2)">体检标的</label>
+              <input class="ctrl-input" id="home-sym-input" value="600519" style="width:140px" placeholder="代码/中文/拼音" aria-label="首页体检标的代码或简称" />
+              <div class="seg-group" id="home-strat-group">
+                <button class="seg-btn active" type="button" data-s="MOM" onclick="setHomeStrat('MOM',this)">MOM 动量</button>
+                <button class="seg-btn" type="button" data-s="SMA" onclick="setHomeStrat('SMA',this)">SMA 双均线</button>
+                <button class="seg-btn" type="button" data-s="RSI" onclick="setHomeStrat('RSI',this)">RSI 回归</button>
+                <button class="seg-btn" type="button" data-s="BOLL" onclick="setHomeStrat('BOLL',this)">BOLL 布林</button>
+              </div>
+              <div class="seg-group" id="home-year-group">
+                <button class="seg-btn" type="button" data-y="3" onclick="setHomeYears(3,this)">3年</button>
+                <button class="seg-btn active" type="button" data-y="5" onclick="setHomeYears(5,this)">5年</button>
+                <button class="seg-btn" type="button" data-y="10" onclick="setHomeYears(10,this)">10年</button>
+              </div>
+              <button class="primary-btn" type="button" onclick="triggerHomeCheck()">⚡ 立即体检</button>
+            </div>
+
+            <div class="home-presets-row">
+              <span class="lbl">一键看真案例：</span>
+              <button class="q-chip" type="button" onclick="quickHome('688981','MOM')">中芯国际 (科创±20%)</button>
+              <button class="q-chip" type="button" onclick="quickHome('600519','MOM')">贵州茅台 (高价股50万起)</button>
+              <button class="q-chip" type="button" onclick="quickHome('601988','SMA')">中国银行 (金融豁免)</button>
+              <button class="q-chip" type="button" onclick="quickHome('000402','SMA')">金融街 (房企不豁免对比)</button>
+              <button class="q-chip" type="button" onclick="quickHome('002024','MOM')">ST易购 (ST ±5% 排雷)</button>
+              <button class="q-chip" type="button" onclick="quickHome('usNVDA.OQ','MOM')">英伟达 NVDA (美股复权)</button>
+            </div>
+          </div>
+
+          <!-- Twin Core Flagship Cards -->
+          <div class="home-twin-grid">
+            <!-- Left: Strategy Anti-Hype Mirror -->
+            <div class="glass-card home-panel">
+              <div class="section-hdr">
+                <div>
+                  <div class="section-title" style="font-size:14px" id="home-bt-title">策略防画饼照妖镜</div>
+                  <div class="section-sub" id="home-bt-sub">正在加载真实等比复权日线...</div>
+                </div>
+                <div style="display:flex;gap:6px">
+                  <button class="ghost-action" type="button" onclick="downloadCsv()">⬇ CSV</button>
+                  <button class="ghost-action" type="button" onclick="switchView('backtest')">完整回测与流水 ↗</button>
+                </div>
+              </div>
+
+              <div class="home-kpi-4">
+                <div class="home-kpi-cell">
+                  <div class="k"><span>天真理论</span><span style="color:#c4b5fd">含偏差</span></div>
+                  <div class="v" id="home-k-naive" style="color:#c4b5fd">--</div>
+                  <div class="s">收盘成交 · 0摩擦</div>
+                </div>
+                <div class="home-kpi-cell">
+                  <div class="k"><span>A股铁闸实盘</span><span id="home-k-sharpe">--</span></div>
+                  <div class="v" id="home-k-real">--</div>
+                  <div class="s" id="home-k-fees">--</div>
+                </div>
+                <div class="home-kpi-cell">
+                  <div class="k"><span>水分蒸发差</span><span>现实扣除</span></div>
+                  <div class="v" id="home-k-gap" style="color:#93c5fd">--</div>
+                  <div class="s" id="home-k-block">--</div>
+                </div>
+                <div class="home-kpi-cell">
+                  <div class="k"><span>30% 样本外</span><span id="home-k-verdict">--</span></div>
+                  <div class="v" id="home-k-oos">--</div>
+                  <div class="s" id="home-k-bh">--</div>
+                </div>
+              </div>
+
+              <div class="canvas-box" style="height:240px">
+                <div class="canvas-hud" id="home-bt-hud">悬停对比 天真理论 vs A股现实 vs 躺平持有</div>
+                <canvas id="home-bt-canvas"></canvas>
+              </div>
+
+              <div class="verdict-strip WARN" id="home-bt-verdict" style="font-size:12px">正在执行现实规则回测...</div>
+            </div>
+
+            <!-- Right: 8-Dim Objective Financial Audit + In-Web LLM -->
+            <div class="glass-card home-panel">
+              <div class="section-hdr" style="gap:8px;align-items:flex-start">
+                <div style="min-width:0;flex:1">
+                  <div class="section-title" style="font-size:14px">
+                    <span id="home-fa-title">8 维客观财报排雷</span>
+                    <span class="brand-ver" id="home-fa-score">--</span>
+                  </div>
+                  <div class="section-sub" id="home-fa-sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">正在拉取公开定期报告...</div>
+                </div>
+                <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;white-space:nowrap" id="home-fa-badges"></div>
+              </div>
+
+              <div class="home-fa-grid" id="home-fa-grid"></div>
+
+              <div class="home-ai-strip">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span style="font-size:12px;font-weight:600;color:#bfdbfe">✦ AI 深度研判（支持订阅制 AI / 编程 Agent 与 API 双模式）</span>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap">
+                    <button class="ghost-action" type="button" onclick="triggerHomeAiBrief()">✦ 生成 AI 解读</button>
+                    <button class="ghost-action" type="button" onclick="copyPromptForSubscriptionAi()">📋 复制给订阅 AI</button>
+                    <button class="ghost-action" type="button" onclick="downloadResearchMarkdown()">⬇ .md 数据包</button>
+                    <button class="ghost-action" type="button" onclick="switchView('audit')">完整雷达 ↗</button>
+                  </div>
+                </div>
+                <pre id="home-ai-text">8 维客观规则排雷已 100% 免费离线完成。① 订阅用户（Codex / Claude Code / Gemini CLI / Antigravity / Cursor / ChatGPT / DeepSeek 网页）可直接调用本机订阅 Agent 或一键复制数据包（¥0 额外 API 费）；② API 用户可填 Key 或本地 Ollama。</pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Shortcut Trio -->
+          <div class="home-bottom-trio">
+            <div class="glass-card home-jump-card" onclick="switchView('chart')">
+              <div>
+                <div class="jt">📈 互动 K 线 &amp; 巨潮公司档案</div>
+                <div class="js" id="home-jump-chart-sub">查看 1Y–10Y 真等比复权日线、逐笔交易与 26 项官方档案</div>
+              </div>
+              <span class="card-arrow">↗</span>
+            </div>
+            <div class="glass-card home-jump-card" onclick="switchView('market')">
+              <div>
+                <div class="jt">🌆 3D 资金城全景 (90 行业实时)</div>
+                <div class="js" id="home-jump-city-sub">同花顺 90 行业主力净流 / 成交额 / 16 大巨头市值 3D 联动</div>
+              </div>
+              <span class="card-arrow">↗</span>
+            </div>
+            <div class="glass-card home-jump-card" onclick="switchView('macro')">
+              <div>
+                <div class="jt">🌍 中国宏观利率 &amp; 龙虎榜电报</div>
+                <div class="js">CPI / PMI / GDP / LPR · 中美 10Y 利差 · 龙虎榜与财联社 7×24</div>
+              </div>
+              <span class="card-arrow">↗</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
            VIEW 1: RELAY 3D ISOMETRIC CAPITAL CITY OVERVIEW
            ============================================================ -->
-      <section id="view-market" class="view-pane active">
+      <section id="view-market" class="view-pane">
         <div class="city-layout">
           <!-- Left Relay Telemetry Column -->
           <div class="relay-left">
             <div class="meta-pills-row">
-              <span class="hi" id="meta-sec-cnt">90 行业</span>
-              <span>5,300+ 标的</span>
-              <span>8 维排雷</span>
-              <span>0 假数据</span>
+              <button class="meta-pill-btn hi" type="button" id="meta-sec-cnt" onclick="onMetaPillClick('sectors', this)" title="聚焦全市场 90 行业 3D 资金流">90 行业</button>
+              <button class="meta-pill-btn" type="button" onclick="onMetaPillClick('search', this)" title="打开 ⌘K 搜索 5,300+ A股/港股/美股">5,300+ 标的</button>
+              <button class="meta-pill-btn" type="button" onclick="onMetaPillClick('audit', this)" title="直达 8 维客观财报排雷雷达">8 维排雷</button>
             </div>
 
             <div class="twin-stat-row">
@@ -1448,7 +1864,7 @@ html, body {
             <div class="glass-card breadth-card">
               <div class="card-kicker">
                 <span>全A 90行业涨跌分布 (真实现盘)</span>
-                <span class="card-arrow" onclick="switchView('macro')" title="前往宏观与龙虎榜">↗</span>
+                <span class="card-arrow" onclick="setCityMode('turnover', document.querySelector('.city-pill[data-mode=turnover]')); showToast('已切至「板块 · 成交额」3D 视角')" title="切换至板块成交额视角">↗</span>
               </div>
               <div class="hero-metric"><span id="breadth-pct">--</span><span class="unit">% 行业上涨</span></div>
               <div class="mini-canvas-wrap">
@@ -1461,14 +1877,14 @@ html, body {
               <div class="glass-card mini-widget">
                 <div class="card-kicker">
                   <span>核心指数实盘</span>
-                  <span class="card-arrow" onclick="openSymbol(state.symbol,'chart')">↗</span>
+                  <span class="card-arrow" onclick="openSymbol('sh000001','chart')" title="查看上证指数 K 线">↗</span>
                 </div>
-                <div style="flex:1; margin-top:6px"><canvas id="pulse-spark-canvas" style="width:100%;height:96px;display:block"></canvas></div>
+                <div style="flex:1; margin-top:6px"><canvas id="pulse-spark-canvas" style="width:100%;height:102px;display:block;cursor:pointer" title="点击任意核心指数直达 K 线复盘"></canvas></div>
               </div>
               <div class="glass-card mini-widget">
                 <div class="card-kicker">
-                  <span>全A 涨跌占比</span>
-                  <span class="card-arrow" onclick="switchView('backtest')">↗</span>
+                  <span>涨跌占比</span>
+                  <span class="card-arrow" onclick="setCityMode('mv', document.querySelector('.city-pill[data-mode=mv]')); showToast('已切至「巨头 · 总市值」3D 视角')" title="查看 16 大巨头总市值对比">↗</span>
                 </div>
                 <div class="gauge-wrap">
                   <canvas id="heat-gauge-canvas"></canvas>
@@ -1618,8 +2034,8 @@ html, body {
             <div class="shakuro-mid-row">
               <div class="glass-card ai-assist-card">
                 <div class="card-kicker">
-                  <span style="color:#bfdbfe;font-weight:600;letter-spacing:0.05em">✦ AI 量化诊断摘要</span>
-                  <span class="mono" style="font-size:10px;color:var(--text-3)">OBJECTIVE AUDIT</span>
+                  <span style="color:#bfdbfe;font-weight:600;letter-spacing:0.05em">◈ 量化规则综合诊断</span>
+                  <span class="mono" style="font-size:10px;color:var(--text-3)">RULE-BASED AUDIT</span>
                 </div>
                 <div class="ai-quote-body" id="sh-ai-summary">
                   正在融合真实复权 K 线、A 股 T+1/涨跌停现实回测与 8 维财报客观指标生成诊断报告...
@@ -1683,10 +2099,10 @@ html, body {
             </div>
           </div>
 
-          <!-- Exact Shakuro Right Docked Sidebar (AI Review | Compare | Profile) -->
+          <!-- Exact Shakuro Right Docked Sidebar (Audit | Compare | Profile) -->
           <aside class="shakuro-sidebar">
             <div class="side-tabs">
-              <button class="side-tab active" data-stab="audit" onclick="switchSideTab('audit',this)">AI 排雷审计</button>
+              <button class="side-tab active" data-stab="audit" onclick="switchSideTab('audit',this)">8维排雷审计</button>
               <button class="side-tab" data-stab="compare" onclick="switchSideTab('compare',this)">策略打假</button>
               <button class="side-tab" data-stab="profile" onclick="switchSideTab('profile',this)">公司档案</button>
             </div>
@@ -1810,7 +2226,9 @@ html, body {
             <label for="fa-sym-input" style="font-size:12px;color:var(--text-2)">审计标的</label>
             <input class="ctrl-input" id="fa-sym-input" value="600519" aria-label="财报审计标的代码或简称" />
             <button class="primary-btn" type="button" onclick="runAuditView(false)">扫描 8 维客观财报</button>
-            <button class="ghost-action" type="button" onclick="runAuditView(true)">✦ 调用 AI 财报风控简报</button>
+            <button class="ghost-action" type="button" onclick="triggerAuditAiWithCheck()">✦ 生成 AI 风控简报</button>
+            <button class="ghost-action" type="button" onclick="copyPromptForSubscriptionAi()">📋 复制给订阅 AI</button>
+            <button class="ghost-action" type="button" onclick="openAiConfigModal()">⚙ AI 模式(订阅/API)</button>
             <div style="margin-left:auto;display:flex;gap:6px">
               <button class="q-chip" onclick="quickAudit('600519')">贵州茅台</button>
               <button class="q-chip" onclick="quickAudit('601988')">中国银行(金融豁免)</button>
@@ -1919,8 +2337,88 @@ html, body {
     </div>
     <div class="cmdk-list" id="cmdk-list"></div>
     <div class="cmdk-footer">
-      <span>支持 5,300+ A股 / 科创 / 创业 / 北交 / ETF / 港股 / 美股</span>
-      <span>↑↓ 选择 · Enter 直达深度复盘</span>
+      <span id="cmdk-footer-left">支持 5,300+ A股 / 科创 / 创业 / 北交 / ETF / 港股 / 美股</span>
+      <span>↑↓ 选择 · Enter 直达体检/复盘</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Dual-Track AI Mode Config Modal (Subscription AI / Agent CLI vs API / Ollama) ── -->
+<div class="cmdk-backdrop" id="ai-cfg-backdrop" onclick="if(event.target===this)closeAiConfigModal()">
+  <div class="ai-cfg-modal" role="dialog" aria-modal="true" aria-label="配置双轨 AI 投研模式（订阅制或 API）">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-size:14.5px;font-weight:600;color:#f8fafc">⚙ 双轨 AI 投研配置（订阅制免 API 费 × API Key）</div>
+      <button class="icon-circle-btn" type="button" onclick="closeAiConfigModal()" aria-label="关闭弹窗">✕</button>
+    </div>
+
+    <div class="ai-mode-tabs" role="tablist">
+      <button class="ai-mode-tab active" type="button" role="tab" aria-selected="true" id="ai-tab-sub" onclick="switchAiModalTab('subscription_cli')">✨ 订阅制 AI / 编程 Agent（¥0 API 费）</button>
+      <button class="ai-mode-tab" type="button" role="tab" aria-selected="false" id="ai-tab-api" onclick="switchAiModalTab('api')">🔑 API Key / 本地 Ollama</button>
+    </div>
+
+    <!-- Pane 1: Current Active Agent / Subscription AI (NEVER blindly auto-picks stale CLIs!) -->
+    <div id="ai-pane-sub" style="display:flex;flex-direction:column;gap:10px">
+      <div class="ai-sub-box" style="border-color:rgba(122,184,255,0.28);background:rgba(20,30,52,0.68)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span style="font-size:12.5px;font-weight:600;color:#fff">⭐ 默认推荐 · 使用你当前正在对话的 AI（反重力 / Cursor / Claude / ChatGPT / DeepSeek）</span>
+          <span class="sev-badge sev-GREEN">¥0 API 费</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-2);line-height:1.58">
+          你正在用哪个 AI 订阅，就默认用哪个——<strong>绝不乱猜你电脑上可能早已停用的旧 CLI</strong>。支持两种无缝联动：
+        </div>
+        <div style="font-size:11px;color:var(--text-3);line-height:1.55;padding:7px 9px;border-radius:8px;background:rgba(6,9,15,0.75);font-family:var(--mono)">
+          1) MCP 原生接入（Antigravity / Cursor / Claude Code / Codex）：<br/>
+          &nbsp;&nbsp;&nbsp;启动命令：<span style="color:#93c5fd">ashare --mcp</span>（或 CLI 直接拉数据：<span style="color:#93c5fd">ashare --brief 600519</span>）<br/>
+          2) 任意订阅对话通用：点下方复制，按 ⌘V 粘贴到你正在聊天的 AI 对话框即可！
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="primary-btn" type="button" onclick="copyPromptForSubscriptionAi(true)">📋 一键复制完整数据给当前 AI</button>
+          <button class="ghost-action" type="button" onclick="copyMcpConfigSnippet()">🔗 复制 MCP 配置</button>
+          <button class="ghost-action" type="button" onclick="downloadResearchMarkdown()">⬇ 导出 .md 数据包</button>
+        </div>
+      </div>
+
+      <details class="ai-sub-box" style="cursor:pointer">
+        <summary style="font-size:11.5px;font-weight:600;color:var(--text-2);list-style:none;display:flex;justify-content:space-between;align-items:center">
+          <span>▸ 高级选项：手动指定本机已登录的命令行 CLI（默认关闭，需你确认仍在订阅后再选）</span>
+          <span class="mono" style="font-size:10px;color:var(--text-3)">手动 opt-in</span>
+        </summary>
+        <div style="font-size:11px;color:var(--text-3);line-height:1.5;margin-top:6px">
+          电脑可能装过多个已过期或已停用的 CLI，因此默认<strong>不会自动调用</strong>。仅当你确认下方某个 CLI 当前仍在有效订阅中时，手动选中并点「保存并立即生成 AI 解读」：
+        </div>
+        <div id="ai-local-agents-list" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div>
+      </details>
+    </div>
+
+    <!-- Pane 2: API Key / Local Ollama -->
+    <div id="ai-pane-api" style="display:none;flex-direction:column;gap:10px">
+      <div style="font-size:11.5px;color:var(--text-3);line-height:1.55">
+        填写任意 OpenAI 兼容 API Key 或指向本机免费 Ollama；Key 仅存浏览器当前会话内存，<strong>绝不写入服务器磁盘</strong>。
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="q-chip" type="button" onclick="applyAiPreset('deepseek')">DeepSeek</button>
+        <button class="q-chip" type="button" onclick="applyAiPreset('ollama')">本地免费 Ollama (免Key)</button>
+        <button class="q-chip" type="button" onclick="applyAiPreset('qwen')">通义千问 DashScope</button>
+        <button class="q-chip" type="button" onclick="applyAiPreset('openai')">OpenAI</button>
+      </div>
+      <div class="ai-cfg-field">
+        <label for="ai-cfg-base">OpenAI 兼容接口 Base URL（仅允许 https:// 或本机 127.0.0.1）</label>
+        <input id="ai-cfg-base" type="text" placeholder="https://api.deepseek.com/v1" />
+      </div>
+      <div class="ai-cfg-field">
+        <label for="ai-cfg-model">模型名称 (Model)</label>
+        <input id="ai-cfg-model" type="text" placeholder="deepseek-chat" />
+      </div>
+      <div class="ai-cfg-field">
+        <label for="ai-cfg-key">API Key（本地 Ollama 可留空；若已在终端 export 环境变量也可留空）</label>
+        <input id="ai-cfg-key" type="password" placeholder="sk-..." autocomplete="off" />
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:2px">
+      <button class="ghost-action" type="button" onclick="clearAiConfig()">重置配置</button>
+      <button class="ghost-action" type="button" onclick="saveAiConfigOnly()">仅保存模式</button>
+      <button class="primary-btn" type="button" onclick="saveAiConfigAndRun()">保存并立即生成 AI 解读</button>
     </div>
   </div>
 </div>
@@ -1965,7 +2463,7 @@ function setChildren(el, ...children) {
 }
 
 const state = {
-  view: "market",
+  view: "home",
   symbol: "600519",
   klineYears: 3,
   klineZoom: 720,
@@ -1985,6 +2483,13 @@ const state = {
   cityMode: "inflow",
   sideTab: "audit",
   deepCtx: null,
+  aiEnvConfigured: false,
+  aiDefaultBase: "https://api.deepseek.com/v1",
+  aiDefaultModel: "deepseek-chat",
+  aiLocalAgents: [],
+  aiDefaultSubAgent: "",
+  aiModalTab: "subscription_cli",
+  aiSelectedSubAgent: "",
 };
 
 const fmtPct = (v) => (v == null || isNaN(v)) ? "--" : `${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}%`;
@@ -2160,10 +2665,10 @@ function updatePillSlider() {
 }
 
 function syncBtButtons() {
-  document.querySelectorAll("#bt-strat-group .seg-btn").forEach((el) => {
+  document.querySelectorAll("#bt-strat-group .seg-btn, #home-strat-group .seg-btn").forEach((el) => {
     el.classList.toggle("active", el.dataset.s === state.btStrategy);
   });
-  document.querySelectorAll("#bt-year-group .seg-btn").forEach((el) => {
+  document.querySelectorAll("#bt-year-group .seg-btn, #home-year-group .seg-btn").forEach((el) => {
     el.classList.toggle("active", Number(el.dataset.y) === Number(state.btYears));
   });
   document.querySelectorAll("#side-strat-group .seg-btn").forEach((el) => {
@@ -2181,7 +2686,11 @@ function switchView(view, autoLoad = true) {
   syncUrl();
 
   if (!autoLoad) return;
-  if (view === "market") {
+  if (view === "home") {
+    $("home-sym-input").value = state.symbol.replace(/^(sh|sz|bj|r_hk)/i, "");
+    syncBtButtons();
+    loadHomeWorkbench(state.symbol, state.btStrategy, state.btYears);
+  } else if (view === "market") {
     if (!state.market) loadMarket(false);
     setTimeout(() => { drawBreadthChart(); drawPulseSpark(); drawHeatGauge(); drawEqSpectrum(); }, 40);
   } else if (view === "chart") {
@@ -2198,7 +2707,7 @@ function switchView(view, autoLoad = true) {
   }
 }
 
-function openSymbol(sym, targetView = "chart") {
+function openSymbol(sym, targetView = "home") {
   state.symbol = sym;
   highlightAssetRibbon();
   if (targetView === "market") {
@@ -2229,13 +2738,17 @@ function toggleColors() {
     drawEqSpectrum();
   }
   if (state.klineBars.length) drawKlineCanvas();
-  if (state.btData) drawBacktestCanvas();
+  if (state.btData) {
+    drawBacktestCanvas();
+    drawHomeBtCanvas();
+  }
   if (state.macroData) renderMacroKpis(state.macroData);
   if (state.bondRows.length) drawBondCanvas();
 }
 
 function forceRefresh() {
-  if (state.view === "market") loadMarket(true);
+  if (state.view === "home") loadHomeWorkbench(state.symbol, state.btStrategy, state.btYears);
+  else if (state.view === "market") loadMarket(true);
   else if (state.view === "chart") loadDeepDive(state.symbol, true);
   else if (state.view === "backtest") triggerBacktest();
   else if (state.view === "audit") runAuditView(false);
@@ -2303,9 +2816,12 @@ function highlightAssetRibbon() {
 function onRibbonClick(sym) {
   state.symbol = sym;
   highlightAssetRibbon();
-  if (state.view === "market") {
+  if (state.view === "home") {
+    $("home-sym-input").value = sym.replace(/^(sh|sz|bj|r_hk)/i, "");
+    loadHomeWorkbench(sym, state.btStrategy, state.btYears);
+  } else if (state.view === "market") {
     const hit = focusCityTowerBySymbol(sym);
-    if (!hit) switchView("chart", true);
+    if (!hit) switchView("home", true);
   } else if (state.view === "chart") {
     loadDeepDive(sym);
   } else if (state.view === "backtest") {
@@ -2315,7 +2831,7 @@ function onRibbonClick(sym) {
     $("fa-sym-input").value = sym.replace(/^(sh|sz|bj|r_hk)/i, "");
     loadAuditFull(sym, false);
   } else {
-    switchView("chart", true);
+    switchView("home", true);
   }
 }
 
@@ -2692,8 +3208,8 @@ function tonePalette(tone) {
       const t = city.towers[city.hoverIdx];
       if (t) {
         city.selectedIdx = t.idx;
-        if (t.isStock && t.sym) openSymbol(t.sym, "chart");
-        else openCmdk(t.name);
+        if (t.isStock && t.sym) openSymbol(t.sym, "home");
+        else openSectorStocks(t.name);
       }
     }
   });
@@ -3135,6 +3651,42 @@ function drawBreadthChart() {
   ctx.textAlign = "left";
 }
 
+let _toastTimer = null;
+function showToast(msg) {
+  let el = $("ashare-toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "ashare-toast";
+    el.style.cssText =
+      "position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:999;" +
+      "padding:8px 16px;border-radius:99px;background:rgba(15,23,42,0.94);" +
+      "border:1px solid rgba(147,197,253,0.32);color:#e2e8f0;font-size:12px;" +
+      "box-shadow:0 12px 32px rgba(0,0,0,0.45);backdrop-filter:blur(12px);" +
+      "pointer-events:none;transition:opacity 0.2s ease;opacity:0;";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = "1";
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { el.style.opacity = "0"; }, 2600);
+}
+
+function onMetaPillClick(action, btn) {
+  document.querySelectorAll(".meta-pill-btn").forEach((b) => b.classList.remove("hi"));
+  if (btn) btn.classList.add("hi");
+  if (action === "sectors") {
+    const cityBtn = document.querySelector('.city-pill[data-mode="inflow"]');
+    setCityMode("inflow", cityBtn);
+    const stage = $("city-stage");
+    if (stage) stage.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    showToast("已切至「板块 · 资金流向」90 行业 3D 资金城");
+  } else if (action === "search") {
+    openCmdk();
+  } else if (action === "audit") {
+    switchView("audit");
+  }
+}
+
 function drawPulseSpark() {
   const canvas = $("pulse-spark-canvas");
   if (!canvas || !state.market) return;
@@ -3144,36 +3696,68 @@ function drawPulseSpark() {
   if (!idxs.length) return;
   const maxAbs = Math.max(1.2, ...idxs.map((q) => Math.abs(Number(q.pct || 0))));
   const rowH = hPx / idxs.length;
-  const barLeft = 46, barRight = w - 44;
-  const midX = (barLeft + barRight) * 0.5;
-  const maxBar = Math.max(8, (barRight - barLeft) * 0.46);
 
-  ctx.strokeStyle = "rgba(255,255,255,0.12)";
-  ctx.beginPath(); ctx.moveTo(midX, 2); ctx.lineTo(midX, hPx - 2); ctx.stroke();
+  // Format crisp full index names (NEVER chop 沪深300 -> 沪深30!)
+  const labels = idxs.map((q) => {
+    const raw = String(q.name || q.code || "").trim();
+    const map = { "上证指数": "上证指数", "深证成指": "深证成指", "创业板指": "创业板指", "科创50": "科创50", "沪深300": "沪深300" };
+    return map[raw] || raw.slice(0, 5);
+  });
+  const pctTexts = idxs.map((q) => fmtPct(Number(q.pct || 0)));
+
+  ctx.font = "500 10.5px Inter, PingFang SC, sans-serif";
+  const maxLabelW = Math.max(...labels.map((s) => ctx.measureText(s).width));
+  ctx.font = "600 10px JetBrains Mono, monospace";
+  const maxPctW = Math.max(...pctTexts.map((s) => ctx.measureText(s).width));
+
+  const barLeft = Math.ceil(maxLabelW) + 8;
+  const barRight = w - Math.ceil(maxPctW) - 8;
+  const hasRoomForBar = (barRight - barLeft) >= 18;
+  const midX = (barLeft + barRight) * 0.5;
+  const maxBar = Math.max(4, (barRight - barLeft) * 0.45);
+
+  if (hasRoomForBar) {
+    ctx.strokeStyle = "rgba(255,255,255,0.14)";
+    ctx.beginPath(); ctx.moveTo(midX, 3); ctx.lineTo(midX, hPx - 3); ctx.stroke();
+  }
 
   idxs.forEach((q, i) => {
     const pct = Number(q.pct || 0);
     const cy = i * rowH + rowH * 0.5;
-    const bw = Math.max(2, (Math.abs(pct) / maxAbs) * maxBar);
     const col = pct >= 0 ? upColor() : dnColor();
 
-    ctx.font = "500 10px Inter, PingFang SC, sans-serif";
-    ctx.fillStyle = "#94a3b8";
+    ctx.font = "500 10.5px Inter, PingFang SC, sans-serif";
+    ctx.fillStyle = "#cbd5e1";
     ctx.textAlign = "left";
-    ctx.fillText((q.name || "").replace("指数", "").slice(0, 4), 2, cy + 3.5);
+    ctx.fillText(labels[i], 1, cy + 3.5);
 
-    ctx.fillStyle = col;
-    ctx.globalAlpha = 0.85;
-    if (pct >= 0) ctx.fillRect(midX + 1, cy - 3.5, bw, 7);
-    else ctx.fillRect(midX - 1 - bw, cy - 3.5, bw, 7);
-    ctx.globalAlpha = 1;
+    if (hasRoomForBar) {
+      const bw = Math.max(2, (Math.abs(pct) / maxAbs) * maxBar);
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 0.88;
+      if (pct >= 0) ctx.fillRect(midX + 1, cy - 3.5, bw, 7);
+      else ctx.fillRect(midX - 1 - bw, cy - 3.5, bw, 7);
+      ctx.globalAlpha = 1;
+    }
 
-    ctx.font = "600 9.5px JetBrains Mono, monospace";
+    ctx.font = "600 10px JetBrains Mono, monospace";
     ctx.fillStyle = col;
     ctx.textAlign = "right";
-    ctx.fillText(fmtPct(pct), w - 1, cy + 3.5);
+    ctx.fillText(pctTexts[i], w - 1, cy + 3.5);
   });
   ctx.textAlign = "left";
+
+  if (!canvas.dataset.boundClick) {
+    canvas.dataset.boundClick = "1";
+    canvas.addEventListener("click", (e) => {
+      const list = (state.market?.indices || []).slice(0, 5);
+      if (!list.length) return;
+      const rect = canvas.getBoundingClientRect();
+      const idx = Math.floor(((e.clientY - rect.top) / rect.height) * list.length);
+      const hit = list[Math.max(0, Math.min(list.length - 1, idx))];
+      if (hit) openSymbol(hit.tx_code || hit.code, "chart");
+    });
+  }
 }
 
 function drawHeatGauge() {
@@ -3183,7 +3767,7 @@ function drawHeatGauge() {
   ctx.clearRect(0, 0, w, hPx);
   const up = state.market.up_total || 1, dn = state.market.down_total || 1;
   const frac = Math.max(0.05, Math.min(0.95, up / Math.max(1, up + dn)));
-  const cx = w * 0.5, cy = hPx * 0.76, r = Math.min(w * 0.39, hPx * 0.62);
+  const cx = w * 0.5, cy = hPx * 0.62, r = Math.min(w * 0.42, hPx * 0.54);
   const startA = Math.PI * 0.85, endA = Math.PI * 2.15;
   const ticks = 26;
   const activeCol = frac >= 0.5 ? upColor() : dnColor();
@@ -3199,13 +3783,13 @@ function drawHeatGauge() {
     ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
     ctx.stroke();
   }
-  ctx.font = "600 21px JetBrains Mono, monospace";
+  ctx.font = "600 20px JetBrains Mono, monospace";
   ctx.fillStyle = "#ffffff";
   ctx.textAlign = "center";
-  ctx.fillText(`${Math.round(frac * 100)}%`, cx, cy - 2);
+  ctx.fillText(`${Math.round(frac * 100)}%`, cx, cy + 4);
   ctx.font = "10px Inter, PingFang SC, sans-serif";
   ctx.fillStyle = activeCol;
-  ctx.fillText(frac >= 0.5 ? "上涨家数占优" : "下跌家数占优", cx, cy + 15);
+  ctx.fillText(frac >= 0.5 ? "上涨家数占优" : "下跌家数占优", cx, cy + 28);
   ctx.textAlign = "left";
 }
 
@@ -3316,10 +3900,14 @@ async function loadMarket(force = false) {
       $("lead-sector-pct").textContent = fmtPct(topSecs[0].pct);
       $("lead-sector-pct").className = `mono ${pctClass(topSecs[0].pct)}`;
       $("lead-sector-name").textContent = `最强主线 · ${topSecs[0].name}`;
-      const chips = topSecs.map((s, idx) => h("div", { class: "sec-chip", onclick: () => focusSectorByName(s.name) },
+      const citySub = $("home-jump-city-sub");
+      if (citySub) {
+        citySub.textContent = `实时上涨 ${Number(d.up_total || 0).toLocaleString()} / 下跌 ${Number(d.down_total || 0).toLocaleString()} · 领涨 ${topSecs[0].name} ${fmtPct(topSecs[0].pct)}`;
+      }
+      const chips = topSecs.map((s, idx) => h("div", { class: "sec-chip", onclick: () => openSectorStocks(s.name) },
         h("div", { class: "sn" }, s.name),
         h("div", { class: `sp ${pctClass(s.pct)}` }, fmtPct(s.pct)),
-        h("div", { class: "sf" }, s.net_inflow_yi != null ? `${s.net_inflow_yi >= 0 ? "+" : ""}${Number(s.net_inflow_yi).toFixed(1)}亿` : `TOP ${idx + 1}`)
+        h("div", { class: "sf" }, s.lead_stock ? `领涨 ${s.lead_stock}` : (s.net_inflow_yi != null ? `${s.net_inflow_yi >= 0 ? "+" : ""}${Number(s.net_inflow_yi).toFixed(1)}亿` : `TOP ${idx + 1}`))
       ));
       setChildren($("sector-strip"), chips);
     }
@@ -3334,18 +3922,7 @@ async function loadMarket(force = false) {
 }
 
 function focusSectorByName(name) {
-  const idx = city.towers.findIndex((t) => t.name === name);
-  if (idx >= 0) {
-    city.selectedIdx = idx;
-    city.hoverIdx = idx;
-    const t = city.towers[idx];
-    const tileW = 58 * city.targetZoom, tileH = 29 * city.targetZoom;
-    city.targetCamX = -((t.gx - t.gy) * tileW) * 0.45;
-    city.targetCamY = -(((t.gx + t.gy) - 8) * tileH) * 0.45;
-  } else {
-    // Sector is outside the top-16 towers or user is in Mega-Cap mode: open ⌘K pre-filled to search it!
-    openCmdk(name);
-  }
+  openSectorStocks(name);
 }
 
 /* ================================================================
@@ -4120,11 +4697,12 @@ async function loadAuditFull(symbol, wantAi = false) {
     $("fa-ai-card").style.display = "none";
   }
   try {
+    const aiPayload = buildAiRequestPayload(target);
     const d = wantAi
       ? await fetch("/api/audit/ai", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ symbol: target }),
+          body: JSON.stringify(aiPayload),
         }).then((r) => r.json())
       : await fetch(`/api/audit?symbol=${encodeURIComponent(target)}`).then((r) => r.json());
 
@@ -4161,6 +4739,9 @@ async function loadAuditFull(symbol, wantAi = false) {
     if (wantAi && rep.ai_memo) {
       $("fa-ai-card").style.display = "block";
       $("fa-ai-text").textContent = rep.ai_memo + "\n\n" + rep.disclaimer;
+    } else if (!wantAi && d.agent_memo && d.agent_memo.memo) {
+      $("fa-ai-card").style.display = "block";
+      $("fa-ai-text").textContent = `[来自当前对话 AI · ${d.agent_memo.agent_name} · ${d.agent_memo.updated_at}]\n${d.agent_memo.memo}\n\n${rep.disclaimer}`;
     }
 
     const cols = ["核心财务科目", ...(rep.periods || [])];
@@ -4375,12 +4956,525 @@ $("bond-canvas").addEventListener("mousemove", (e) => {
 $("bond-canvas").addEventListener("mouseleave", () => { bondHoverIdx = -1; drawBondCanvas(); });
 
 /* ================================================================
+   0. FLAGSHIP HOME WORKBENCH + IN-WEB AI CONFIG + SECTOR STOCKS
+   ================================================================ */
+let homeBtHoverIdx = -1;
+let homeReqSeq = 0;
+
+function getSessionAiConfig() {
+  try {
+    const raw = sessionStorage.getItem("ashare_ai_cfg");
+    return raw ? JSON.parse(raw) : { mode: "", agent: "", base_url: "", model: "", api_key: "" };
+  } catch {
+    return { mode: "", agent: "", base_url: "", model: "", api_key: "" };
+  }
+}
+function getEffectiveAiMode() {
+  const c = getSessionAiConfig();
+  // ONLY use a local subscription CLI when the user EXPLICITLY opted in (never auto-guess stale binaries on disk!)
+  if (c.mode === "subscription_cli" && c.agent) return { mode: "subscription_cli", agent: c.agent };
+  if (c.mode === "api") return { mode: "api", agent: "" };
+  const isLocalApi = c.base_url && (c.base_url.includes("127.0.0.1") || c.base_url.includes("localhost"));
+  if (c.api_key || isLocalApi || state.aiEnvConfigured) return { mode: "api", agent: "" };
+  return { mode: "active_agent", agent: "" };
+}
+function hasUsableAiConfig() {
+  const m = getEffectiveAiMode().mode;
+  return m === "api" || m === "subscription_cli";
+}
+function buildAiRequestPayload(symbol) {
+  const eff = getEffectiveAiMode();
+  const c = getSessionAiConfig();
+  if (eff.mode === "subscription_cli") {
+    return { symbol, mode: "subscription_cli", agent: eff.agent };
+  }
+  return {
+    symbol,
+    mode: "api",
+    api_key: c.api_key || undefined,
+    base_url: c.base_url || undefined,
+    model: c.model || undefined,
+  };
+}
+function refreshAiCfgBadge() {
+  const eff = getEffectiveAiMode();
+  const c = getSessionAiConfig();
+  const btn = $("home-ai-cfg-btn");
+  if (btn) {
+    if (eff.mode === "subscription_cli") {
+      btn.textContent = `✓ 已手动绑定 CLI (${eff.agent.toUpperCase()})`;
+    } else if (eff.mode === "api") {
+      btn.textContent = `✓ API 模式 (${c.model || state.aiDefaultModel})`;
+    } else {
+      btn.textContent = "⚙ AI 接入：当前对话 Agent / API";
+    }
+  }
+  const rail = $("ai-rail-btn");
+  if (rail) rail.classList.toggle("active", eff.mode === "api" || eff.mode === "subscription_cli");
+}
+function copyMcpConfigSnippet() {
+  const snippet = JSON.stringify({
+    mcpServers: {
+      "ashare-terminal": {
+        command: "ashare",
+        args: ["--mcp"],
+      },
+    },
+  }, null, 2);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(snippet).catch(() => {});
+  }
+  showToast("已复制标准 MCP 配置！直接发给你正在聊天的 Agent（反重力 / Cursor / Claude Code）即可自动接入");
+}
+function switchAiModalTab(tab) {
+  state.aiModalTab = tab;
+  $("ai-tab-sub").classList.toggle("active", tab === "subscription_cli");
+  $("ai-tab-sub").setAttribute("aria-selected", tab === "subscription_cli" ? "true" : "false");
+  $("ai-tab-api").classList.toggle("active", tab === "api");
+  $("ai-tab-api").setAttribute("aria-selected", tab === "api" ? "true" : "false");
+  $("ai-pane-sub").style.display = tab === "subscription_cli" ? "flex" : "none";
+  $("ai-pane-api").style.display = tab === "api" ? "flex" : "none";
+}
+function renderLocalAgentsList() {
+  const list = state.aiLocalAgents.length ? state.aiLocalAgents : [
+    { id: "codex", binary: "codex", label: "ChatGPT / Codex 订阅 CLI (codex exec)", installed: false },
+    { id: "claude", binary: "claude", label: "Claude Code 订阅 CLI (claude -p)", installed: false },
+    { id: "gemini", binary: "gemini", label: "Google Gemini 订阅 CLI (gemini -p)", installed: false },
+  ];
+  const nodes = list.map((a) => {
+    const sel = a.installed && state.aiSelectedSubAgent === a.id;
+    return h("div", {
+      class: `agent-opt-row ${sel ? "sel" : ""} ${a.installed ? "" : "disabled"}`,
+      onclick: () => {
+        if (!a.installed) { showToast(`本机未安装 ${a.binary}，请改用下方「一键复制完整投研 Prompt」`); return; }
+        state.aiSelectedSubAgent = a.id;
+        renderLocalAgentsList();
+      },
+    },
+      h("div", { style: "display:flex;flex-direction:column;gap:2px" },
+        h("span", { style: "font-size:12px;font-weight:600;color:#f8fafc" }, a.label),
+        h("span", { class: "mono", style: "font-size:10.5px;color:var(--text-3)" }, a.installed ? "使用你本机已登录的订阅额度 · 只读沙箱 · ¥0 额外 API 费" : `未检测到本机 \`${a.binary}\` CLI`)
+      ),
+      h("span", { class: `sev-badge ${a.installed ? "sev-GREEN" : "sev-NA"}` }, a.installed ? (sel ? "已选中" : "已检测") : "未安装")
+    );
+  });
+  setChildren($("ai-local-agents-list"), nodes);
+}
+function openAiConfigModal() {
+  const c = getSessionAiConfig();
+  const eff = getEffectiveAiMode();
+  $("ai-cfg-base").value = c.base_url || state.aiDefaultBase || "https://api.deepseek.com/v1";
+  $("ai-cfg-model").value = c.model || state.aiDefaultModel || "deepseek-chat";
+  $("ai-cfg-key").value = c.api_key || "";
+  // Never pre-select a CLI unless the user explicitly chose one before!
+  state.aiSelectedSubAgent = c.mode === "subscription_cli" ? (c.agent || "") : "";
+  renderLocalAgentsList();
+  switchAiModalTab(eff.mode === "api" ? "api" : "subscription_cli");
+  $("ai-cfg-backdrop").classList.add("open");
+}
+function closeAiConfigModal() { $("ai-cfg-backdrop").classList.remove("open"); }
+function applyAiPreset(kind) {
+  const map = {
+    deepseek: { base_url: "https://api.deepseek.com/v1", model: "deepseek-chat" },
+    ollama: { base_url: "http://127.0.0.1:11434/v1", model: "qwen2.5:14b" },
+    qwen: { base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus" },
+    openai: { base_url: "https://api.openai.com/v1", model: "gpt-4o-mini" },
+  };
+  const p = map[kind];
+  if (!p) return;
+  $("ai-cfg-base").value = p.base_url;
+  $("ai-cfg-model").value = p.model;
+  if (kind === "ollama") $("ai-cfg-key").value = "";
+  showToast(`已填入 ${kind.toUpperCase()} 预设参数`);
+}
+function _persistAiModalInputs() {
+  const cfg = state.aiModalTab === "subscription_cli"
+    ? { mode: state.aiSelectedSubAgent ? "subscription_cli" : "active_agent", agent: state.aiSelectedSubAgent || "", base_url: "", model: "", api_key: "" }
+    : {
+        mode: "api",
+        agent: "",
+        base_url: $("ai-cfg-base").value.trim(),
+        model: $("ai-cfg-model").value.trim(),
+        api_key: $("ai-cfg-key").value.trim(),
+      };
+  try { sessionStorage.setItem("ashare_ai_cfg", JSON.stringify(cfg)); } catch {}
+  refreshAiCfgBadge();
+  return cfg;
+}
+function saveAiConfigOnly() {
+  _persistAiModalInputs();
+  closeAiConfigModal();
+  const eff = getEffectiveAiMode();
+  showToast(
+    eff.mode === "subscription_cli"
+      ? `已手动绑定本机 CLI (${eff.agent.toUpperCase()})`
+      : eff.mode === "api"
+      ? "API 模式配置已保存到当前浏览器会话内存"
+      : "已设为默认「当前对话 Agent / 订阅制 AI」模式（免 API 费）"
+  );
+}
+function saveAiConfigAndRun() {
+  const cfg = _persistAiModalInputs();
+  if (cfg.mode !== "api" && !cfg.agent) {
+    copyPromptForSubscriptionAi(true);
+    return;
+  }
+  closeAiConfigModal();
+  if (state.view === "audit") runAuditView(true);
+  else triggerHomeAiBrief(true);
+}
+function clearAiConfig() {
+  try { sessionStorage.removeItem("ashare_ai_cfg"); } catch {}
+  $("ai-cfg-key").value = "";
+  state.aiSelectedSubAgent = "";
+  renderLocalAgentsList();
+  refreshAiCfgBadge();
+  showToast("已恢复默认「当前对话 AI / 订阅制」模式");
+}
+function triggerAuditAiWithCheck() {
+  if (!hasUsableAiConfig()) {
+    openAiConfigModal();
+    return;
+  }
+  runAuditView(true);
+}
+
+async function _fetchResearchPromptBundle() {
+  const sym = state.symbol || "600519";
+  const url = `/api/ai/prompt?symbol=${encodeURIComponent(sym)}&strategy=${encodeURIComponent(state.btStrategy)}&years=${state.btYears}&params=${encodeURIComponent(state.btParams || "")}`;
+  const d = await fetch(url).then((r) => r.json());
+  if (!d.ok) throw new Error(d.error || "投研数据包生成失败");
+  return d;
+}
+
+async function copyPromptForSubscriptionAi(closeAfter = false) {
+  try {
+    showToast("正在打包 8 维财报 + 回测真实数据...");
+    const d = await _fetchResearchPromptBundle();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(d.prompt);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = d.prompt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    if (closeAfter) closeAiConfigModal();
+    showToast(`已复制「${d.title}」！直接粘贴进 Antigravity / Claude / ChatGPT / DeepSeek / Kimi 即可`);
+    const previewEl = $("home-ai-text");
+    if (previewEl && state.view === "home") {
+      previewEl.textContent = `✅ 已复制「${d.title}」（含 8 维财报排雷 + 5 期数据 + 三曲线防坑回测）。\n直接按 ⌘V 粘贴到你正在订阅的任意 AI 对话框（Antigravity / Cursor / Claude / ChatGPT / DeepSeek / Kimi / 豆包）即可 ¥0 额外费用出深度研报！`;
+    }
+  } catch (e) {
+    showError("复制投研 Prompt 失败: " + e.message);
+  }
+}
+
+async function downloadResearchMarkdown() {
+  try {
+    const d = await _fetchResearchPromptBundle();
+    const blob = new Blob([d.prompt], { type: "text/markdown;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = d.filename || "ashare_research.md";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    showToast(`已导出 ${d.filename}，可直接拖进任意 AI 编程 Agent / 对话框`);
+  } catch (e) {
+    showError("导出 .md 失败: " + e.message);
+  }
+}
+
+function setHomeStrat(s, btn) {
+  state.btStrategy = s;
+  syncBtButtons();
+  triggerHomeCheck();
+}
+function setHomeYears(y, btn) {
+  state.btYears = y;
+  syncBtButtons();
+  triggerHomeCheck();
+}
+function triggerHomeCheck() {
+  const sym = $("home-sym-input").value.trim() || state.symbol;
+  state.symbol = sym;
+  highlightAssetRibbon();
+  syncUrl();
+  loadHomeWorkbench(sym, state.btStrategy, state.btYears);
+}
+function quickHome(sym, strat) {
+  state.symbol = sym;
+  state.btStrategy = strat;
+  $("home-sym-input").value = sym.replace(/^(sh|sz|bj|r_hk)/i, "");
+  highlightAssetRibbon();
+  syncBtButtons();
+  syncUrl();
+  loadHomeWorkbench(sym, strat, state.btYears);
+}
+
+async function triggerHomeAiBrief(forceRun = false) {
+  if (!forceRun && !hasUsableAiConfig()) {
+    openAiConfigModal();
+    return;
+  }
+  const eff = getEffectiveAiMode();
+  const el = $("home-ai-text");
+  el.textContent = eff.mode === "subscription_cli"
+    ? `正在调用本机已登录订阅 Agent (${eff.agent.toUpperCase()}) 生成 180 字风控简报（¥0 额外 API 费，约 5–15 秒）...`
+    : "正在调用大模型 API 生成 180 字注册会计师风控简报...";
+  try {
+    const d = await fetch("/api/audit/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(buildAiRequestPayload(state.symbol)),
+    }).then((r) => r.json());
+    if (!d.ok) {
+      el.textContent = d.error || "AI 简报调用失败，请检查模型配置或改用「📋 复制给订阅 AI」。";
+      return;
+    }
+    el.textContent = (d.report?.ai_memo || "无输出") + (d.report?.disclaimer ? `\n\n${d.report.disclaimer}` : "");
+  } catch (e) {
+    el.textContent = "AI 接口请求异常：" + e.message;
+  }
+}
+
+async function loadHomeWorkbench(symbol, strat = "MOM", years = 5) {
+  showError("");
+  const mySeq = ++homeReqSeq;
+  $("home-bt-title").textContent = `加载中 (${symbol})...`;
+  $("home-bt-sub").textContent = "正在拉取真等比复权历史日线并执行防画饼回测...";
+  $("home-fa-sub").textContent = "正在拉取最新公开定期财报科目...";
+  $("home-ai-text").textContent = "8 维客观规则排雷已 100% 免费离线完成。点击「生成 AI 解读」可调用你自己的 DeepSeek / 通义千问 Key 或本地免费 Ollama 输出 180 字风控简报。";
+
+  const [btRes, faRes] = await Promise.all([
+    fetch(`/api/backtest?symbol=${encodeURIComponent(symbol)}&strategy=${encodeURIComponent(strat)}&years=${years}`).then((r) => r.json()).catch((e) => ({ ok: false, error: e.message })),
+    fetch(`/api/audit?symbol=${encodeURIComponent(symbol)}`).then((r) => r.json()).catch((e) => ({ ok: false, error: e.message })),
+  ]);
+  if (mySeq !== homeReqSeq) return;
+
+  if (!btRes.ok) {
+    showError(btRes.error || "回测加载失败");
+  } else {
+    const r = btRes.result;
+    const m = btRes.meta || {};
+    state.btData = r;
+    const ccy = r.currency_symbol || ccyForMarket(m.market);
+    const tradeTag = m.is_index ? "指数" : (m.t_plus_one ? "T+1" : "T+0");
+    const limTag = m.limit_pct > 0 ? `±${Math.round(m.limit_pct * 100)}%` : "无涨跌停";
+    $("home-rule-badge").textContent = `${tradeTag} · ${limTag}`;
+    $("home-bt-title").textContent = `${r.name} (${r.symbol}) · ${r.strategy_desc}`;
+    $("home-bt-sub").textContent = `${r.bars} 交易日 (${r.date_start} ~ ${r.date_end}) · ${r.kline_source || btRes.kline_source || "真等比复权"}`;
+    $("home-jump-chart-sub").textContent = `查看 ${r.name} (${r.symbol}) 1Y–10Y 真等比复权 K 线、逐笔交易与 26 项巨潮档案`;
+
+    $("home-k-naive").textContent = fmtPct(r.naive.total_return_pct);
+    $("home-k-real").textContent = fmtPct(r.realistic.total_return_pct);
+    $("home-k-real").className = `v ${pctClass(r.realistic.total_return_pct)}`;
+    $("home-k-sharpe").textContent = `夏普 ${r.realistic.sharpe.toFixed(2)}`;
+    $("home-k-fees").textContent = `${r.realistic.trades} 笔 · 费税 ${ccy}${Math.round(r.realistic.total_fees_yuan).toLocaleString()}`;
+    $("home-k-gap").textContent = `${r.illusion_gap_pct >= 0 ? "-" : "+"}${Math.abs(r.illusion_gap_pct).toFixed(2)}%`;
+    $("home-k-block").textContent = `涨跌停拦截 买${r.realistic.blocked_buys} / 卖${r.realistic.blocked_sells}`;
+    $("home-k-verdict").textContent = `[${r.verdict_level}]`;
+    $("home-k-verdict").style.color = r.verdict_level === "PASS" ? "#34d399" : r.verdict_level === "WARN" ? "#fbbf24" : "#fb7185";
+    $("home-k-oos").textContent = fmtPct(r.realistic.oos_return_pct);
+    $("home-k-oos").className = `v ${pctClass(r.realistic.oos_return_pct)}`;
+    $("home-k-bh").textContent = `同期持有 ${fmtPct(r.buy_hold.oos_return_pct)}`;
+
+    const vb = $("home-bt-verdict");
+    vb.className = `verdict-strip ${r.verdict_level}`;
+    setChildren(vb,
+      h("div", { style: "font-weight:600;margin-bottom:3px" }, `防画饼审计结论 [${r.verdict_level}] · 样本外切分日 ${r.split_date}`),
+      ...(r.verdict_lines || []).slice(0, 3).map((l) => h("div", { style: "color:#cbd5e1" }, l))
+    );
+    drawHomeBtCanvas();
+  }
+
+  if (faRes.ok && faRes.report) {
+    const rep = faRes.report;
+    state.auditData = faRes;
+    const isNonStock = rep.rules.length < 3 || (rep.green_count === 0 && rep.yellow_count === 0 && rep.red_count === 0);
+    const eff = rep.green_count + rep.yellow_count + rep.red_count;
+    const score = isNonStock ? null : Math.max(0, Math.min(100, Math.round(((rep.green_count * 100 + rep.yellow_count * 62 + rep.red_count * 14) / Math.max(1, eff)))));
+
+    $("home-fa-title").textContent = `${rep.name} (${rep.code}) · 8 维排雷`;
+    $("home-fa-score").textContent = score == null ? "N/A" : `${score} / 100`;
+    $("home-fa-sub").textContent = isNonStock
+      ? `非 A 股个股（ETF / 指数 / 海外标的）· 无 A 股定期财报`
+      : `行业：${faRes.industry || "--"} · 最新报告期 ${rep.latest_period || "--"} · ${rep.source}`;
+
+    setChildren($("home-fa-badges"),
+      isNonStock
+        ? h("span", { class: "sev-badge sev-NA" }, "非A股个股")
+        : [
+            h("span", { class: "sev-badge sev-RED" }, `预警 ${rep.red_count}`),
+            h("span", { class: "sev-badge sev-YELLOW" }, `关注 ${rep.yellow_count}`),
+            h("span", { class: "sev-badge sev-GREEN" }, `稳健 ${rep.green_count}`),
+          ]
+    );
+
+    const sevLabel = (r) => {
+      if (r.status === "RED") return "CRITICAL";
+      if (r.status === "YELLOW") return "HIGH IMPACT";
+      if (r.status === "GREEN") return "VERIFIED";
+      return String(r.metric_text || "").includes("豁免") ? "EXEMPT" : "N/A";
+    };
+    const cells = (rep.rules || []).map((r) => h("div", { class: "home-fa-cell", onclick: () => switchView("audit"), title: r.detail },
+      h("div", { class: "t" },
+        h("span", null, r.dimension),
+        h("span", { class: `sev-badge sev-${r.status}` }, sevLabel(r))
+      ),
+      h("div", { class: "m" }, r.metric_text)
+    ));
+    setChildren($("home-fa-grid"), cells);
+    if (faRes.agent_memo && faRes.agent_memo.memo) {
+      $("home-ai-text").textContent = `[来自当前对话 AI · ${faRes.agent_memo.agent_name} · ${faRes.agent_memo.updated_at}]\n${faRes.agent_memo.memo}`;
+    }
+  }
+}
+
+function drawHomeBtCanvas() {
+  const canvas = $("home-bt-canvas");
+  const r = state.btData;
+  if (!canvas || !r) return;
+  const { ctx, w, h: hPx } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, w, hPx);
+
+  const dates = r.dates, cN = r.naive.equity_curve, cR = r.realistic.equity_curve, cB = r.buy_hold.equity_curve;
+  const n = dates.length;
+  if (n < 2) return;
+
+  const padL = 12, padR = 56, padT = 30, padB = 22;
+  const plotW = Math.max(40, w - padL - padR), plotH = Math.max(40, hPx - padT - padB);
+  const yMin = Math.min(...cN, ...cR, ...cB) * 0.94, yMax = Math.max(...cN, ...cR, ...cB) * 1.06;
+  const ySpan = Math.max(0.1, yMax - yMin);
+  const xAt = (i) => padL + (i / (n - 1)) * plotW;
+  const yAt = (v) => padT + ((yMax - v) / ySpan) * plotH;
+
+  let splitIdx = dates.findIndex((dt) => dt >= r.split_date);
+  if (splitIdx < 0) splitIdx = Math.floor(n * 0.7);
+  const xSplit = xAt(splitIdx);
+  ctx.fillStyle = "rgba(244, 63, 94, 0.065)";
+  ctx.fillRect(xSplit, padT, w - padR - xSplit, plotH);
+
+  ctx.strokeStyle = "rgba(255,255,255,0.045)";
+  ctx.font = "10px JetBrains Mono, monospace";
+  ctx.fillStyle = "#5b687d";
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH * i) / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(`${(yMax - (ySpan * i) / 4).toFixed(2)}x`, w - padR + 6, y + 4);
+  }
+
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = "rgba(244, 63, 94, 0.75)";
+  ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(xSplit, padT); ctx.lineTo(xSplit, hPx - padB); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#fda4af";
+  ctx.fillText("30% 样本外盲测", Math.min(w - padR - 98, xSplit + 6), padT + 13);
+
+  const drawCurve = (arr, col, lw, dashed, fillAlpha) => {
+    ctx.save();
+    if (dashed) ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = fillAlpha ? 8 : 0;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) i === 0 ? ctx.moveTo(xAt(i), yAt(arr[i])) : ctx.lineTo(xAt(i), yAt(arr[i]));
+    ctx.stroke();
+    if (fillAlpha) {
+      ctx.shadowBlur = 0;
+      ctx.lineTo(xAt(n - 1), hPx - padB);
+      ctx.lineTo(xAt(0), hPx - padB);
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, padT, 0, hPx - padB);
+      g.addColorStop(0, fillAlpha);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+  drawCurve(cB, "#64748b", 1.4, false, null);
+  drawCurve(cN, "#c4b5fd", 1.7, true, null);
+  drawCurve(cR, "#f5b951", 2.4, false, "rgba(245, 185, 81, 0.17)");
+
+  ctx.fillStyle = "#5b687d";
+  ctx.fillText(dates[0], padL, hPx - 5);
+  ctx.fillStyle = "#fda4af";
+  ctx.fillText(r.split_date, Math.max(padL + 70, xSplit - 28), hPx - 5);
+  ctx.fillStyle = "#5b687d";
+  ctx.fillText(dates[n - 1], Math.max(padL + 140, w - padR - 64), hPx - 5);
+
+  const hi = (homeBtHoverIdx >= 0 && homeBtHoverIdx < n) ? homeBtHoverIdx : n - 1;
+  setChildren($("home-bt-hud"),
+    h("span", { style: "color:#fff;font-weight:600" }, dates[hi]),
+    h("span", { style: "color:#c4b5fd" }, `--- 天真 ${cN[hi].toFixed(2)}x`),
+    h("span", { style: "color:#f5b951;font-weight:600" }, `━━ 现实 ${cR[hi].toFixed(2)}x`),
+    h("span", { style: "color:#94a3b8" }, `━━ 持有 ${cB[hi].toFixed(2)}x`)
+  );
+  if (homeBtHoverIdx >= 0 && homeBtHoverIdx < n) {
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = "rgba(147, 197, 253, 0.45)";
+    ctx.beginPath(); ctx.moveTo(xAt(hi), padT); ctx.lineTo(xAt(hi), hPx - padB); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+$("home-bt-canvas").addEventListener("mousemove", (e) => {
+  if (!state.btData) return;
+  const r = $("home-bt-canvas").getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (e.clientX - r.left - 12) / Math.max(40, r.width - 68)));
+  homeBtHoverIdx = Math.round(frac * (state.btData.dates.length - 1));
+  drawHomeBtCanvas();
+});
+$("home-bt-canvas").addEventListener("mouseleave", () => { homeBtHoverIdx = -1; drawHomeBtCanvas(); });
+$("home-sym-input").addEventListener("keydown", (e) => { if (e.key === "Enter") triggerHomeCheck(); });
+
+async function openSectorStocks(sectorName) {
+  $("cmdk-backdrop").classList.add("open");
+  $("cmdk-input").value = sectorName;
+  $("cmdk-footer-left").textContent = `同花顺行业「${sectorName}」真实领涨股 & 相关 ETF（点击直达策略照妖镜 + 排雷）`;
+  cmdkHits = [];
+  cmdkSel = 0;
+  const mySeq = ++cmdkReqSeq;
+  setChildren($("cmdk-list"), h("div", { style: "padding:18px;text-align:center;color:var(--text-3);font-size:12.5px" }, `正在拉取「${sectorName}」实时领涨股与行业标的...`));
+  try {
+    const d = await fetch(`/api/sector?name=${encodeURIComponent(sectorName)}`).then((r) => r.json());
+    if (mySeq !== cmdkReqSeq) return;
+    const stocks = (d.ok && d.stocks) ? d.stocks : [];
+    cmdkHits = stocks.map((s) => ({
+      tx_code: s.tx_code,
+      code: s.code,
+      name: s.name,
+      market: s.tag || "行业标的",
+      price: s.price,
+      pct: s.pct,
+    }));
+    cmdkSel = 0;
+    if (!cmdkHits.length) {
+      setChildren($("cmdk-list"), h("div", { style: "padding:18px;text-align:center;color:var(--text-3);font-size:12.5px" }, `暂未匹配到「${sectorName}」成分股，可直接输入 6 位代码检索`));
+      return;
+    }
+    renderCmdkList(false);
+  } catch {
+    fetchCmdk(sectorName);
+  }
+}
+
+/* ================================================================
    GLOBAL ⌘K COMMAND PALETTE & INPUT KEYBOARD HANDLERS
    ================================================================ */
 let cmdkTimer = null, cmdkHits = [], cmdkSel = 0, cmdkReqSeq = 0;
 
 function openCmdk(prefill = "") {
   $("cmdk-backdrop").classList.add("open");
+  $("cmdk-footer-left").textContent = "支持 5,300+ A股 / 科创 / 创业 / 北交 / ETF / 港股 / 美股";
   const initQ = typeof prefill === "string" ? prefill : "";
   $("cmdk-input").value = initQ;
   $("cmdk-input").focus();
@@ -4409,11 +5503,12 @@ function renderCmdkList(searching = false) {
   }
   const nodes = cmdkHits.map((hit, i) => h("div", { class: `cmdk-item ${i === cmdkSel ? "sel" : ""}`, onclick: () => pickCmdk(i) },
     h("div", { class: "l" },
-      h("span", { class: "mk" }, hit.market),
+      h("span", { class: hit.pct != null ? "sec-tag-pill" : "mk" }, hit.market),
       h("span", { style: "font-weight:600;color:#fff" }, hit.name),
-      h("span", { class: "mono", style: "color:var(--text-3);font-size:12px" }, hit.code)
+      h("span", { class: "mono", style: "color:var(--text-3);font-size:12px" }, hit.code),
+      hit.pct != null ? h("span", { class: `mono ${pctClass(hit.pct)}`, style: "font-size:12px;font-weight:600" }, fmtPct(hit.pct)) : null
     ),
-    h("span", { style: "font-size:11px;color:#93c5fd" }, "进入深度复盘 ↵")
+    h("span", { style: "font-size:11px;color:#93c5fd" }, state.view === "chart" ? "进入深度复盘 ↵" : "策略照妖镜 + 排雷 ↵")
   ));
   setChildren($("cmdk-list"), nodes);
 }
@@ -4421,7 +5516,7 @@ function pickCmdk(i) {
   const hit = cmdkHits[i];
   if (!hit) return;
   closeCmdk();
-  openSymbol(hit.tx_code || hit.code, "chart");
+  openSymbol(hit.tx_code || hit.code, state.view === "chart" ? "chart" : "home");
 }
 $("cmdk-input").addEventListener("input", (e) => {
   clearTimeout(cmdkTimer);
@@ -4442,13 +5537,13 @@ $("cmdk-input").addEventListener("keydown", (e) => {
     else if ($("cmdk-input").value.trim()) {
       const typed = $("cmdk-input").value.trim();
       closeCmdk();
-      openSymbol(typed, "chart");
+      openSymbol(typed, state.view === "chart" ? "chart" : "home");
     }
   }
 });
 document.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmdk(); }
-  else if (e.key === "Escape") closeCmdk();
+  else if (e.key === "Escape") { closeCmdk(); closeAiConfigModal(); }
 });
 
 function submitSideCmd() {
@@ -4468,13 +5563,14 @@ $("fa-sym-input").addEventListener("keydown", (e) => { if (e.key === "Enter") ru
 window.addEventListener("resize", () => {
   updatePillSlider();
   if (state.view !== "market") drawAmbientFrame(0, false);
+  if (state.view === "home") drawHomeBtCanvas();
   if (state.view === "market") { drawBreadthChart(); drawPulseSpark(); drawHeatGauge(); drawEqSpectrum(); }
   if (state.view === "chart") drawKlineCanvas();
   if (state.view === "backtest") drawBacktestCanvas();
   if (state.view === "macro") drawBondCanvas();
 });
 
-/* Boot with Deep-Link Support (?view=market|chart|backtest|audit|macro&symbol=600519&strategy=SMA&years=10) */
+/* Boot with Deep-Link Support (?view=home|market|chart|backtest|audit|macro&symbol=688981&strategy=SMA&years=10) */
 (function boot() {
   const sp = new URLSearchParams(window.location.search);
   if (sp.get("symbol")) state.symbol = sp.get("symbol");
@@ -4491,13 +5587,19 @@ window.addEventListener("resize", () => {
   }
   syncBtButtons();
   requestAnimationFrame(updatePillSlider);
+  fetch("/api/ai/status").then((r) => r.json()).then((d) => {
+    if (d.ok) {
+      state.aiEnvConfigured = Boolean(d.configured_via_env);
+      state.aiDefaultBase = d.default_base_url || state.aiDefaultBase;
+      state.aiDefaultModel = d.default_model || state.aiDefaultModel;
+      state.aiLocalAgents = d.local_agents || [];
+      state.aiDefaultSubAgent = d.default_subscription_agent || "";
+      refreshAiCfgBadge();
+    }
+  }).catch(() => {});
   loadMarket(false);
-  const initView = sp.get("view") || "market";
-  if (initView !== "market") {
-    switchView(initView, true);
-  } else {
-    syncAmbientLoop();
-  }
+  const initView = sp.get("view") || "home";
+  switchView(initView, true);
 })();
 </script>
 </body>
