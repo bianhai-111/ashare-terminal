@@ -278,9 +278,9 @@ html, body {
   background: transparent;
   color: var(--text-2);
   font-family: var(--sans);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
-  padding: 6px 14px;
+  padding: 6px 11px;
   border-radius: 99px;
   cursor: pointer;
   transition: color 0.2s;
@@ -289,21 +289,21 @@ html, body {
 .pill-tab:hover { color: #fff; }
 .pill-tab.active { color: #fff; font-weight: 600; }
 
-.header-right { display: flex; align-items: center; gap: 8px; }
+.header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .cmd-trigger {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   height: 34px;
-  padding: 0 12px;
+  padding: 0 11px;
   border-radius: 99px;
   background: rgba(8, 11, 18, 0.75);
   border: 1px solid rgba(255, 255, 255, 0.09);
   color: var(--text-2);
-  font-size: 12px;
+  font-size: 11.5px;
   cursor: pointer;
   transition: all 0.2s;
-  min-width: 230px;
+  min-width: 196px;
 }
 .cmd-trigger:hover {
   border-color: rgba(168, 206, 255, 0.32);
@@ -1584,6 +1584,121 @@ html, body {
   color: #93c5fd;
   font-weight: 600;
 }
+/* Batch Watchlist Scanner & Daily Post-Close Digest */
+.batch-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.batch-input {
+  flex: 1;
+  min-width: 260px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--hairline-hi);
+  background: rgba(6, 9, 15, 0.88);
+  color: #f8fafc;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  outline: none;
+}
+.batch-input:focus { border-color: #7ab8ff; box-shadow: 0 0 0 2px rgba(122, 184, 255, 0.16); }
+.batch-kpi-card {
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.batch-kpi-card .k {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.batch-kpi-card .v {
+  font-family: var(--mono);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.batch-kpi-card .s {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.batch-row { cursor: pointer; transition: background 0.16s; }
+.batch-row:hover { background: rgba(147, 197, 253, 0.06); }
+.score-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.score-hi { background: rgba(52, 211, 153, 0.15); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.34); }
+.score-mid { background: rgba(251, 191, 36, 0.15); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.34); }
+.score-lo { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.38); }
+.score-na { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.24); }
+.red-dim-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.red-dim-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(244, 63, 94, 0.15);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.28);
+  white-space: nowrap;
+}
+.exempt-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(122, 184, 255, 0.14);
+  color: #93c5fd;
+  border: 1px solid rgba(122, 184, 255, 0.26);
+  white-space: nowrap;
+}
+.digest-preview-pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(5, 8, 14, 0.9);
+  border: 1px solid var(--hairline);
+  color: #cbd5e1;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.55;
+  max-height: 190px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.digest-status-box {
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  display: none;
+}
+.digest-status-box.ok {
+  display: block;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+}
+.digest-status-box.err {
+  display: block;
+  background: rgba(244, 63, 94, 0.14);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+  color: #fecdd3;
+}
 @media (max-width: 1080px) {
   .home-twin-grid { grid-template-columns: minmax(0, 1fr); }
   .home-bottom-trio { grid-template-columns: minmax(0, 1fr); }
@@ -1616,6 +1731,9 @@ html, body {
       </button>
       <button class="rail-btn active" type="button" data-view="home" data-tip="策略照妖镜 & 财报排雷首页" aria-label="策略照妖镜与财报排雷首页" onclick="switchView('home')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z"/></svg>
+      </button>
+      <button class="rail-btn" type="button" data-view="batch" data-tip="自选股批量排雷 & 盘后推送" aria-label="自选股批量排雷与盘后自动推送" onclick="switchView('batch')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="12" height="4" rx="1"/><path d="M18 18l2 2 3-4"/></svg>
       </button>
       <button class="rail-btn" type="button" data-view="market" data-tip="3D 资金城全景" aria-label="3D 资金城全景" onclick="switchView('market')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 2L3 7l9 5 9-5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
@@ -1658,6 +1776,7 @@ html, body {
         <nav class="pill-nav" id="pill-nav" aria-label="功能模块切换">
           <div class="pill-slider" id="pill-slider"></div>
           <button class="pill-tab active" type="button" data-view="home" onclick="switchView('home')">照妖镜首页</button>
+          <button class="pill-tab" type="button" data-view="batch" onclick="switchView('batch')">批量排雷</button>
           <button class="pill-tab" type="button" data-view="market" onclick="switchView('market')">3D 资金城</button>
           <button class="pill-tab" type="button" data-view="chart" onclick="switchView('chart')">K线 · 复盘</button>
           <button class="pill-tab" type="button" data-view="backtest" onclick="switchView('backtest')">防坑回测</button>
@@ -1700,8 +1819,9 @@ html, body {
                 <p>输入任意 A/港/美股，1 秒撕开「天真回测 vs 现实铁闸（次日开盘/涨跌停/100股整手/费税滑点）」收益水分，同步跑完 8 项客观会计排雷。</p>
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <button class="ghost-action" type="button" onclick="switchView('batch')">🛡 自选股批量排雷 &amp; 盘后推送</button>
                 <button class="ghost-action" type="button" id="home-ai-cfg-btn" onclick="openAiConfigModal()">⚙ AI 模式：订阅制 / API</button>
-                <button class="ghost-action" type="button" onclick="switchView('market')">进入 3D 资金城全景 ↗</button>
+                <button class="ghost-action" type="button" onclick="switchView('market')">3D 资金城 ↗</button>
               </div>
             </div>
 
@@ -1728,7 +1848,7 @@ html, body {
               <button class="q-chip" type="button" onclick="quickHome('600519','MOM')">贵州茅台 (高价股50万起)</button>
               <button class="q-chip" type="button" onclick="quickHome('601988','SMA')">中国银行 (金融豁免)</button>
               <button class="q-chip" type="button" onclick="quickHome('000402','SMA')">金融街 (房企不豁免对比)</button>
-              <button class="q-chip" type="button" onclick="quickHome('002024','MOM')">ST易购 (ST ±5% 排雷)</button>
+              <button class="q-chip" type="button" onclick="quickHome('002024','MOM')">ST易购 (ST 财报排雷)</button>
               <button class="q-chip" type="button" onclick="quickHome('usNVDA.OQ','MOM')">英伟达 NVDA (美股复权)</button>
             </div>
           </div>
@@ -1831,6 +1951,112 @@ html, body {
                 <div class="js">CPI / PMI / GDP / LPR · 中美 10Y 利差 · 龙虎榜与财联社 7×24</div>
               </div>
               <span class="card-arrow">↗</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           VIEW 0B: BATCH WATCHLIST RED-FLAG & STRATEGY MIRROR MATRIX
+           ============================================================ -->
+      <section id="view-batch" class="view-pane">
+        <div class="home-pad">
+          <div class="glass-card home-hero-dock">
+            <div class="home-hero-top">
+              <div class="home-hero-title">
+                <h1>自选股批量排雷 &amp; 策略水分总表 <span class="brand-ver" id="batch-count-badge">最多 20 只 · 并发实盘体检</span></h1>
+                <p>一次把整份自选股丢进「8 维财报排雷 + A股铁闸回测打假」，按红灯风险从高到低同屏拉表，支持导出 CSV / 一键复制给订阅 AI / 每日盘后免费定时推飞书·企微·钉钉。</p>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <button class="primary-btn" type="button" onclick="openDigestModal('actions')">🔔 每日 16:30 自动推送</button>
+                <button class="ghost-action" type="button" onclick="copyBatchDigestForAi()">📋 复制日报给 AI</button>
+                <button class="ghost-action" type="button" onclick="downloadBatchCsv()">⬇ 导出 CSV</button>
+              </div>
+            </div>
+
+            <div class="batch-input-row">
+              <label for="batch-sym-input" style="font-size:12px;color:var(--text-2);white-space:nowrap">自选池</label>
+              <input class="batch-input" id="batch-sym-input" aria-label="自选股代码列表，逗号或空格分隔，最多20只" placeholder="输入最多 20 只代码/简称，逗号或空格分隔，如 600519, 688981, 601988, 000402, 002024, usNVDA.OQ" />
+              <div class="seg-group" id="batch-strat-group">
+                <button class="seg-btn active" type="button" data-s="MOM" onclick="setBatchStrat('MOM')">MOM</button>
+                <button class="seg-btn" type="button" data-s="SMA" onclick="setBatchStrat('SMA')">SMA</button>
+                <button class="seg-btn" type="button" data-s="RSI" onclick="setBatchStrat('RSI')">RSI</button>
+                <button class="seg-btn" type="button" data-s="BOLL" onclick="setBatchStrat('BOLL')">BOLL</button>
+              </div>
+              <div class="seg-group" id="batch-year-group">
+                <button class="seg-btn" type="button" data-y="3" onclick="setBatchYears(3)">3年</button>
+                <button class="seg-btn active" type="button" data-y="5" onclick="setBatchYears(5)">5年</button>
+                <button class="seg-btn" type="button" data-y="10" onclick="setBatchYears(10)">10年</button>
+              </div>
+              <button class="primary-btn" type="button" id="batch-run-btn" onclick="runBatchScan()">⚡ 一键批量体检</button>
+            </div>
+
+            <div class="home-presets-row">
+              <span class="lbl">快捷池（自动存本机浏览器）：</span>
+              <button class="q-chip" type="button" onclick="applyBatchPreset('default')">默认 8 股照妖镜池</button>
+              <button class="q-chip" type="button" onclick="applyBatchPreset('dividend')">红利金融电力池</button>
+              <button class="q-chip" type="button" onclick="applyBatchPreset('tech')">科创双创高波池</button>
+              <button class="q-chip" type="button" onclick="applyBatchPreset('risk')">红绿排雷对照池</button>
+              <button class="q-chip" type="button" onclick="addCurrentSymbolToWatchlist()">＋ 加入当前首页标的</button>
+            </div>
+          </div>
+
+          <div class="kpi-4" id="batch-kpi-grid">
+            <div class="glass-card batch-kpi-card">
+              <div class="k"><span>已体检标的</span><span class="mono" id="bk-time">--</span></div>
+              <div class="v" id="bk-total">--</div>
+              <div class="s" id="bk-sub-total">等待并发扫描...</div>
+            </div>
+            <div class="glass-card batch-kpi-card">
+              <div class="k"><span>触发财报红灯</span><span class="sev-badge sev-RED">排雷优先</span></div>
+              <div class="v" id="bk-reds" style="color:#fda4af">--</div>
+              <div class="s" id="bk-sub-reds">8 维客观会计预警</div>
+            </div>
+            <div class="glass-card batch-kpi-card">
+              <div class="k"><span>0 红灯稳健股</span><span class="sev-badge sev-GREEN">通过</span></div>
+              <div class="v" id="bk-clean" style="color:#6ee7b7">--</div>
+              <div class="s" id="bk-sub-clean">含金融行业杠杆豁免校正</div>
+            </div>
+            <div class="glass-card batch-kpi-card">
+              <div class="k"><span>平均水分蒸发差</span><span class="mono" id="bk-fail-tag">--</span></div>
+              <div class="v" id="bk-gap" style="color:#93c5fd">--</div>
+              <div class="s" id="bk-sub-gap">天真理论 vs A股铁闸现实</div>
+            </div>
+          </div>
+
+          <div class="glass-card trades-card">
+            <div class="section-hdr" style="flex-wrap:wrap;gap:10px">
+              <div>
+                <div class="section-title" style="font-size:13.5px">自选股 8 维排雷 &amp; 策略防坑对比总表 <span class="brand-ver" id="batch-table-meta">--</span></div>
+                <div class="section-sub">点击任意一行直接跳回「照妖镜首页」查看三曲线与完整 8 维财报明细</div>
+              </div>
+              <div class="seg-group" id="batch-sort-group">
+                <button class="seg-btn active" type="button" data-sort="red" onclick="setBatchSort('red')">红灯优先</button>
+                <button class="seg-btn" type="button" data-sort="score" onclick="setBatchSort('score')">健康分↓</button>
+                <button class="seg-btn" type="button" data-sort="gap" onclick="setBatchSort('gap')">水分差↓</button>
+                <button class="seg-btn" type="button" data-sort="oos" onclick="setBatchSort('oos')">样本外↓</button>
+              </div>
+            </div>
+            <div style="overflow-x:auto" tabindex="0" role="region" aria-label="自选股批量排雷与策略水分对比总表">
+              <table class="sh-table">
+                <thead>
+                  <tr>
+                    <th>标的 / 行业</th>
+                    <th>现价 / 涨跌</th>
+                    <th>交易规则</th>
+                    <th>财报健康分</th>
+                    <th>红·黄·绿 &amp; 触雷项</th>
+                    <th>核心财务指标</th>
+                    <th>天真 → 现实</th>
+                    <th>水分蒸发</th>
+                    <th>30% 样本外</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="batch-tbody">
+                  <tr><td colspan="10" style="color:var(--text-3);padding:18px;text-align:center">点击「⚡ 一键批量体检」或切入本页自动开始并发扫描...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -2423,6 +2649,79 @@ html, body {
   </div>
 </div>
 
+<!-- ── Daily Post-Close Automated Digest & Webhook Push Modal ── -->
+<div class="cmdk-backdrop" id="digest-cfg-backdrop" onclick="if(event.target===this)closeDigestModal()">
+  <div class="ai-cfg-modal" style="width:min(640px,94vw)" role="dialog" aria-modal="true" aria-label="配置每日盘后自动推送与 Webhook 机器人">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-size:14.5px;font-weight:600;color:#f8fafc">🔔 每日盘后无人值守推送（飞书 / 企微 / 钉钉 / Telegram / Actions）</div>
+      <button class="icon-circle-btn" type="button" onclick="closeDigestModal()" aria-label="关闭推送配置弹窗">✕</button>
+    </div>
+
+    <div class="ai-mode-tabs" role="tablist">
+      <button class="ai-mode-tab active" type="button" role="tab" aria-selected="true" id="digest-tab-actions" onclick="switchDigestModalTab('actions')">☁️ GitHub Actions 零服务器定时推送（¥0）</button>
+      <button class="ai-mode-tab" type="button" role="tab" aria-selected="false" id="digest-tab-push" onclick="switchDigestModalTab('push')">🚀 立即测试发一条实盘日报</button>
+    </div>
+
+    <!-- Pane 1: GitHub Actions Zero-Server Schedule + Live Markdown Preview -->
+    <div id="digest-pane-actions" style="display:flex;flex-direction:column;gap:10px">
+      <div class="ai-sub-box" style="border-color:rgba(122,184,255,0.28);background:rgba(20,30,52,0.68)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span style="font-size:12.5px;font-weight:600;color:#fff">每个交易日 16:30（北京时间）自动运行 · 不用开电脑 · ¥0 服务器成本</span>
+          <span class="sev-badge sev-GREEN">已内置 Workflow</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-2);line-height:1.6">
+          1) Fork 本仓库到你的 GitHub 账号，在 <code>Settings → Secrets and variables → Actions</code> 添加 2 个 Secrets：<br/>
+          &nbsp;&nbsp;&nbsp;• <code>ASHARE_WATCHLIST</code> = 你当前自选池（如 <code>600519,688981,601988,002024</code>）<br/>
+          &nbsp;&nbsp;&nbsp;• <code>ASHARE_WEBHOOK_URL</code> = 飞书 / 企微 / 钉钉群机器人 Webhook（或填 <code>TELEGRAM_BOT_TOKEN</code> + <code>TELEGRAM_CHAT_ID</code>）<br/>
+          2) 工作流 <code>.github/workflows/daily_digest.yml</code> 将在每个工作日盘后自动扫描并推送客观排雷日报（支持在 Actions 页面随时点 Run workflow 手动试跑）。
+        </div>
+        <div style="font-size:11px;color:var(--text-3);padding:7px 9px;border-radius:8px;background:rgba(6,9,15,0.75);font-family:var(--mono)" id="digest-cli-cmd">
+          本机终端一行命令：ashare --digest --watchlist "600519,688981,601988,002024" --dry-run
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="primary-btn" type="button" onclick="copyGithubSecretsGuide()">📋 复制 Secrets 配置清单</button>
+          <button class="ghost-action" type="button" onclick="copyBatchDigestForAi()">📋 复制日报 Markdown</button>
+          <button class="ghost-action" type="button" onclick="downloadDigestMarkdown()">⬇ 导出 daily_digest.md</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div style="font-size:11.5px;color:var(--text-2);display:flex;justify-content:space-between">
+          <span>今日盘后日报内容预览（客观排雷与策略水分 · 零荐股合规口径）</span>
+          <span class="mono" style="font-size:10.5px;color:var(--text-3)">Markdown / 飞书卡片自适应</span>
+        </div>
+        <pre class="digest-preview-pre" id="digest-md-preview" tabindex="0" role="region" aria-label="今日盘后日报 Markdown 预览">请先执行一次批量体检，此处将自动展示完整的盘后日报 Markdown...</pre>
+      </div>
+    </div>
+
+    <!-- Pane 2: On-Demand Live Webhook Push Test -->
+    <div id="digest-pane-push" style="display:none;flex-direction:column;gap:10px">
+      <div style="font-size:11.5px;color:var(--text-3);line-height:1.55">
+        填写任意群机器人公网 <code>https://</code> Webhook（自动识别 <strong>飞书 / 企业微信 / 钉钉 / 通用 JSON</strong>），或填 Telegram Bot；<strong>仅本次实时推送使用，绝不写入服务器磁盘或日志</strong>。
+      </div>
+      <div class="ai-cfg-field">
+        <label for="digest-webhook-input">飞书 / 企业微信 / 钉钉 / 通用 HTTPS Webhook URL</label>
+        <input id="digest-webhook-input" type="password" placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..." autocomplete="off" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="ai-cfg-field">
+          <label for="digest-tg-token">Telegram Bot Token（可选）</label>
+          <input id="digest-tg-token" type="password" placeholder="123456:ABC-DEF..." autocomplete="off" />
+        </div>
+        <div class="ai-cfg-field">
+          <label for="digest-tg-chat">Telegram Chat ID（可选）</label>
+          <input id="digest-tg-chat" type="text" placeholder="-1001234567890" autocomplete="off" />
+        </div>
+      </div>
+      <div id="digest-push-status" class="digest-status-box"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button class="ghost-action" type="button" onclick="closeDigestModal()">关闭</button>
+        <button class="primary-btn" type="button" id="digest-push-btn" onclick="sendTestDigestPush()">🚀 立即推送当前自选池日报</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 const $ = (id) => document.getElementById(id);
 
@@ -2490,6 +2789,14 @@ const state = {
   aiDefaultSubAgent: "",
   aiModalTab: "subscription_cli",
   aiSelectedSubAgent: "",
+  batchSymbols: "600519, 688981, 300750, 601988, 000402, 002024, 510300, usNVDA.OQ",
+  batchStrat: "MOM",
+  batchYears: 5,
+  batchData: null,
+  batchMarkdown: "",
+  batchSort: "red",
+  batchLoaded: false,
+  digestModalTab: "actions",
 };
 
 const fmtPct = (v) => (v == null || isNaN(v)) ? "--" : `${v >= 0 ? "+" : ""}${Number(v).toFixed(2)}%`;
@@ -2534,6 +2841,9 @@ function syncUrl() {
     sp.set("view", state.view);
     if (state.view === "market") {
       sp.set("city", state.cityMode);
+    } else if (state.view === "batch") {
+      sp.set("strategy", state.batchStrat);
+      sp.set("years", String(state.batchYears));
     } else if (state.view === "chart" || state.view === "audit") {
       sp.set("symbol", state.symbol);
     } else if (state.view === "backtest") {
@@ -2690,6 +3000,9 @@ function switchView(view, autoLoad = true) {
     $("home-sym-input").value = state.symbol.replace(/^(sh|sz|bj|r_hk)/i, "");
     syncBtButtons();
     loadHomeWorkbench(state.symbol, state.btStrategy, state.btYears);
+  } else if (view === "batch") {
+    initBatchControls();
+    if (!state.batchLoaded) runBatchScan();
   } else if (view === "market") {
     if (!state.market) loadMarket(false);
     setTimeout(() => { drawBreadthChart(); drawPulseSpark(); drawHeatGauge(); drawEqSpectrum(); }, 40);
@@ -2748,6 +3061,7 @@ function toggleColors() {
 
 function forceRefresh() {
   if (state.view === "home") loadHomeWorkbench(state.symbol, state.btStrategy, state.btYears);
+  else if (state.view === "batch") runBatchScan();
   else if (state.view === "market") loadMarket(true);
   else if (state.view === "chart") loadDeepDive(state.symbol, true);
   else if (state.view === "backtest") triggerBacktest();
@@ -5543,8 +5857,426 @@ $("cmdk-input").addEventListener("keydown", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmdk(); }
-  else if (e.key === "Escape") { closeCmdk(); closeAiConfigModal(); }
+  else if (e.key === "Escape") { closeCmdk(); closeAiConfigModal(); closeDigestModal(); }
 });
+
+/* ================================================================
+   BATCH WATCHLIST SCANNER & DAILY POST-CLOSE DIGEST PUSH
+   ================================================================ */
+const WATCHLIST_STORE_KEY = "ashare_watchlist_v1";
+const BATCH_PRESETS = {
+  default: "600519, 688981, 300750, 601988, 000402, 002024, 510300, usNVDA.OQ",
+  dividend: "601988, 601398, 600036, 601318, 600900, 601088",
+  tech: "688981, 300750, 002594, 688256, 300308, usNVDA.OQ",
+  risk: "600519, 601988, 000402, 002024",
+};
+let batchReqSeq = 0;
+
+function _copyPlainText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text);
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  ta.remove();
+  return Promise.resolve();
+}
+
+function initBatchControls() {
+  try {
+    const saved = localStorage.getItem(WATCHLIST_STORE_KEY);
+    if (saved && saved.trim()) state.batchSymbols = saved.trim();
+  } catch (_) {}
+  const inp = $("batch-sym-input");
+  if (inp && !inp.value.trim()) inp.value = state.batchSymbols;
+  syncBatchButtons();
+}
+
+function syncBatchButtons() {
+  document.querySelectorAll("#batch-strat-group .seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.s === state.batchStrat);
+  });
+  document.querySelectorAll("#batch-year-group .seg-btn").forEach((b) => {
+    b.classList.toggle("active", Number(b.dataset.y) === state.batchYears);
+  });
+  document.querySelectorAll("#batch-sort-group .seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.sort === state.batchSort);
+  });
+}
+
+function setBatchStrat(s) {
+  state.batchStrat = s;
+  syncBatchButtons();
+  syncUrl();
+  runBatchScan();
+}
+
+function setBatchYears(y) {
+  state.batchYears = y;
+  syncBatchButtons();
+  syncUrl();
+  runBatchScan();
+}
+
+function setBatchSort(key) {
+  state.batchSort = key;
+  syncBatchButtons();
+  if (state.batchData) renderBatchTable(state.batchData);
+}
+
+function applyBatchPreset(key) {
+  const syms = BATCH_PRESETS[key] || BATCH_PRESETS.default;
+  state.batchSymbols = syms;
+  if ($("batch-sym-input")) $("batch-sym-input").value = syms;
+  try { localStorage.setItem(WATCHLIST_STORE_KEY, syms); } catch (_) {}
+  runBatchScan();
+}
+
+function addCurrentSymbolToWatchlist() {
+  initBatchControls();
+  const cleanCur = String(state.symbol || "600519").replace(/^(sh|sz|bj|r_hk)/i, "").trim();
+  const curList = ($("batch-sym-input").value || state.batchSymbols)
+    .split(/[,，;；\s]+/).map((s) => s.trim()).filter(Boolean);
+  if (!curList.some((x) => x.toLowerCase() === cleanCur.toLowerCase())) {
+    curList.unshift(cleanCur);
+  }
+  const merged = curList.slice(0, 20).join(", ");
+  state.batchSymbols = merged;
+  $("batch-sym-input").value = merged;
+  try { localStorage.setItem(WATCHLIST_STORE_KEY, merged); } catch (_) {}
+  showToast(`已将 ${cleanCur} 加入自选排雷池`);
+  runBatchScan();
+}
+
+async function runBatchScan() {
+  showError("");
+  initBatchControls();
+  const raw = ($("batch-sym-input").value || "").trim() || state.batchSymbols;
+  state.batchSymbols = raw;
+  try { localStorage.setItem(WATCHLIST_STORE_KEY, raw); } catch (_) {}
+
+  const mySeq = ++batchReqSeq;
+  const runBtn = $("batch-run-btn");
+  if (runBtn) {
+    runBtn.disabled = true;
+    runBtn.textContent = "⏳ 并发体检中...";
+  }
+  setChildren($("batch-tbody"),
+    h("tr", null, h("td", { colspan: "10", style: "color:#93c5fd;padding:22px;text-align:center" },
+      "正在并发拉取公开财报与真等比复权 K 线，逐股执行 8 维排雷与 A 股铁闸回测..."
+    ))
+  );
+
+  try {
+    const resp = await fetch("/api/watchlist/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        symbols: raw,
+        strategy: state.batchStrat,
+        years: state.batchYears,
+        include_backtest: true,
+      }),
+    });
+    const d = await resp.json();
+    if (mySeq !== batchReqSeq) return;
+    if (!d.ok) {
+      showError(d.error || "批量排雷失败");
+      setChildren($("batch-tbody"),
+        h("tr", null, h("td", { colspan: "10", style: "color:#fda4af;padding:18px;text-align:center" }, d.error || "批量排雷失败"))
+      );
+      return;
+    }
+    state.batchData = d.result;
+    state.batchMarkdown = d.markdown || "";
+    state.batchLoaded = true;
+    renderBatchSummary(d.result);
+    renderBatchTable(d.result);
+    refreshDigestPreviewBox();
+  } catch (e) {
+    if (mySeq !== batchReqSeq) return;
+    showError("批量扫描请求异常：" + e.message);
+  } finally {
+    if (runBtn) {
+      runBtn.disabled = false;
+      runBtn.textContent = "⚡ 一键批量体检";
+    }
+  }
+}
+
+function renderBatchSummary(res) {
+  const s = res.summary || {};
+  $("batch-count-badge").textContent = `${s.ok_count || 0}/${s.total || 0} 只已体检 · ${res.strategy} ${res.years}Y`;
+  $("bk-time").textContent = (res.generated_at || "").slice(11, 19) || "--";
+  $("bk-total").textContent = `${s.ok_count || 0} / ${s.total || 0}`;
+  $("bk-sub-total").textContent = `A股个股 ${s.equity_audited || 0} 只 · 非A股/ETF ${s.non_equity_count || 0} 只`;
+  $("bk-reds").textContent = `${s.red_alert_stocks || 0} 只`;
+  $("bk-sub-reds").textContent = s.red_alert_stocks > 0 ? "建议优先点开核查红灯维度" : "当前池中无 A 股财报红灯";
+  $("bk-clean").textContent = `${s.clean_stocks || 0} 只`;
+  $("bk-sub-clean").textContent = `A股个股 0 红灯占比 ${s.equity_audited ? Math.round((s.clean_stocks / s.equity_audited) * 100) : 0}%`;
+  const gap = s.avg_illusion_gap_pct;
+  $("bk-gap").textContent = gap == null ? "--" : `${gap >= 0 ? "-" : "+"}${Math.abs(gap).toFixed(2)}%`;
+  $("bk-fail-tag").textContent = `样本外 FAIL ${s.bt_fail_count || 0} 只`;
+  $("bk-sub-gap").textContent = `对比口径：${res.strategy} (${res.years}年等比复权)`;
+  $("batch-table-meta").textContent = `更新时间 ${res.generated_at || "--"}`;
+}
+
+function renderBatchTable(res) {
+  const items = [...(res.items || [])];
+  const sortBy = state.batchSort;
+  items.sort((a, b) => {
+    if (a.ok !== b.ok) return a.ok ? -1 : 1;
+    if (sortBy === "score") {
+      const sa = a.health_score == null ? -1 : a.health_score;
+      const sb = b.health_score == null ? -1 : b.health_score;
+      return sb - sa;
+    }
+    if (sortBy === "gap") {
+      const ga = a.bt_gap_pct == null ? -9999 : a.bt_gap_pct;
+      const gb = b.bt_gap_pct == null ? -9999 : b.bt_gap_pct;
+      return gb - ga;
+    }
+    if (sortBy === "oos") {
+      const oa = a.bt_oos_pct == null ? -9999 : a.bt_oos_pct;
+      const ob = b.bt_oos_pct == null ? -9999 : b.bt_oos_pct;
+      return ob - oa;
+    }
+    // Default: red alerts first, then lowest health score
+    if ((b.red_count || 0) !== (a.red_count || 0)) return (b.red_count || 0) - (a.red_count || 0);
+    const sa = a.health_score == null ? 999 : a.health_score;
+    const sb = b.health_score == null ? 999 : b.health_score;
+    return sa - sb;
+  });
+
+  if (!items.length) {
+    setChildren($("batch-tbody"), h("tr", null, h("td", { colspan: "10", style: "color:var(--text-3);padding:18px;text-align:center" }, "暂无扫描结果")));
+    return;
+  }
+
+  const rows = items.map((it) => {
+    if (!it.ok) {
+      return h("tr", null,
+        h("td", null, h("strong", { style: "color:#f8fafc" }, it.input)),
+        h("td", { colspan: "9", style: "color:#fda4af" }, `⚠ ${it.error || "标的无法识别或行情拉取失败"}`)
+      );
+    }
+    const ccy = it.currency_symbol || "¥";
+    const score = it.health_score;
+    const scoreCls = score == null ? "score-na" : (score >= 80 ? "score-hi" : (score >= 55 ? "score-mid" : "score-lo"));
+    const redTags = (it.red_dims || []).map((d) => h("span", { class: "red-dim-tag" }, d.replace(/^[①②③④⑤⑥⑦⑧]\s*/, "")));
+    const exemptTags = (it.exempt_dims || []).map(() => h("span", { class: "exempt-tag" }, "金融豁免"));
+
+    const km = it.key_metrics || {};
+    const kmLine = [km.cashflow, km.debt, km.roe].filter((x) => x && x !== "--").slice(0, 2).join(" · ") || "--";
+    const verdict = it.bt_verdict || "--";
+    const vCls = verdict === "PASS" ? "sev-GREEN" : (verdict === "WARN" ? "sev-YELLOW" : (verdict === "FAIL" ? "sev-RED" : "sev-NA"));
+    const gapTxt = it.bt_gap_pct == null ? "--" : `${it.bt_gap_pct >= 0 ? "-" : "+"}${Math.abs(it.bt_gap_pct).toFixed(2)}%`;
+
+    const jumpStock = () => {
+      state.btStrategy = state.batchStrat;
+      state.btYears = state.batchYears;
+      openSymbol(it.tx_code || it.symbol, "home");
+    };
+
+    return h("tr", { class: "batch-row", onclick: jumpStock, title: `点击打开 ${it.name} (${it.symbol}) 单股照妖镜` },
+      h("td", null,
+        h("div", { style: "font-weight:600;color:#fff" }, it.name),
+        h("div", { class: "mono", style: "font-size:10.5px;color:var(--text-3)" }, `${it.symbol} · ${it.industry || it.market}`)
+      ),
+      h("td", { class: "mono" },
+        h("div", { style: "color:#f8fafc" }, it.price != null ? `${ccy}${Number(it.price).toFixed(2)}` : "--"),
+        h("div", { class: pctClass(it.pct), style: "font-size:11px" }, fmtPct(it.pct))
+      ),
+      h("td", { class: "mono", style: "font-size:11px;color:var(--text-2)" }, it.trading_rule || "--"),
+      h("td", null,
+        h("span", { class: `score-pill ${scoreCls}` }, score == null ? "N/A" : String(score)),
+        h("div", { class: "mono", style: "font-size:10px;color:var(--text-3);margin-top:2px" }, it.latest_period || "--")
+      ),
+      h("td", null,
+        it.is_equity_audit
+          ? h("div", { style: "display:flex;gap:4px;align-items:center;flex-wrap:wrap" },
+              h("span", { class: "sev-badge sev-RED" }, `红${it.red_count}`),
+              h("span", { class: "sev-badge sev-YELLOW" }, `黄${it.yellow_count}`),
+              h("span", { class: "sev-badge sev-GREEN" }, `绿${it.green_count}`)
+            )
+          : h("span", { class: "sev-badge sev-NA" }, "非A股个股"),
+        (redTags.length || exemptTags.length) ? h("div", { class: "red-dim-list" }, redTags, exemptTags) : null
+      ),
+      h("td", { style: "font-size:11px;color:var(--text-2);max-width:210px" }, kmLine),
+      h("td", { class: "mono", style: "font-size:11.5px" },
+        h("span", { style: "color:#c4b5fd" }, fmtPct(it.bt_naive_pct)),
+        h("span", { style: "color:var(--text-3);margin:0 4px" }, "→"),
+        h("span", { class: pctClass(it.bt_real_pct), style: "font-weight:600" }, fmtPct(it.bt_real_pct))
+      ),
+      h("td", { class: "mono", style: `font-weight:600;color:${(it.bt_gap_pct || 0) > 8 ? "#fda4af" : "#93c5fd"}` }, gapTxt),
+      h("td", { class: "mono" },
+        h("div", { class: pctClass(it.bt_oos_pct), style: "font-size:12px;font-weight:600" }, fmtPct(it.bt_oos_pct)),
+        h("span", { class: `sev-badge ${vCls}`, style: "margin-top:2px;display:inline-block" }, verdict)
+      ),
+      h("td", { style: "white-space:nowrap" },
+        h("button", {
+          class: "ghost-action",
+          type: "button",
+          style: "padding:4px 10px;font-size:11px;white-space:nowrap",
+          onclick: (ev) => { ev.stopPropagation(); jumpStock(); },
+        }, "照妖镜 ↗")
+      )
+    );
+  });
+  setChildren($("batch-tbody"), rows);
+}
+
+function downloadBatchCsv() {
+  initBatchControls();
+  const raw = ($("batch-sym-input").value || state.batchSymbols).trim();
+  const url = `/api/watchlist/csv?symbols=${encodeURIComponent(raw)}&strategy=${encodeURIComponent(state.batchStrat)}&years=${state.batchYears}`;
+  window.location.href = url;
+  showToast("正在导出自选股批量排雷 & 策略对比 CSV...");
+}
+
+async function copyBatchDigestForAi() {
+  if (!state.batchMarkdown) {
+    await runBatchScan();
+  }
+  if (!state.batchMarkdown) {
+    showError("请先完成一次批量扫描后再复制日报。");
+    return;
+  }
+  const prompt = (
+    "你是一名严谨的注册会计师（CPA）与量化风控分析师。请基于下方 AShare Terminal 生成的自选股批量排雷与策略照妖镜日报，" +
+    "用简洁中文帮我汇总：1) 最需要警惕的财报红灯标的与具体会计风险点；2) 策略水分蒸发最明显的标的说明；3) 本周财报与风控复核清单。" +
+    "合规红线：严禁给出买入/卖出建议或目标价。\n\n" + state.batchMarkdown
+  );
+  await _copyPlainText(prompt);
+  showToast("已复制批量排雷日报！直接 ⌘V 粘贴进你当前对话的 AI 即可汇总分析");
+}
+
+function refreshDigestPreviewBox() {
+  const syms = (($("batch-sym-input") && $("batch-sym-input").value) || state.batchSymbols || "")
+    .split(/[,，;；\s]+/).filter(Boolean).join(",");
+  const cliEl = $("digest-cli-cmd");
+  if (cliEl) {
+    cliEl.textContent = `本机一行命令：ashare --digest --watchlist "${syms}" --strategy ${state.batchStrat} --years ${state.batchYears} --dry-run`;
+  }
+  const pre = $("digest-md-preview");
+  if (pre) {
+    pre.textContent = state.batchMarkdown || "请先点击「⚡ 一键批量体检」，此处将实时显示即将推送到飞书/企微/钉钉/Telegram 的盘后日报内容...";
+  }
+}
+
+function openDigestModal(tab = "actions") {
+  initBatchControls();
+  refreshDigestPreviewBox();
+  switchDigestModalTab(tab);
+  const st = $("digest-push-status");
+  if (st) { st.className = "digest-status-box"; st.textContent = ""; }
+  $("digest-cfg-backdrop").classList.add("open");
+}
+
+function closeDigestModal() {
+  const bd = $("digest-cfg-backdrop");
+  if (bd) bd.classList.remove("open");
+}
+
+function switchDigestModalTab(tab) {
+  state.digestModalTab = tab === "push" ? "push" : "actions";
+  const isAct = state.digestModalTab === "actions";
+  $("digest-tab-actions").classList.toggle("active", isAct);
+  $("digest-tab-actions").setAttribute("aria-selected", String(isAct));
+  $("digest-tab-push").classList.toggle("active", !isAct);
+  $("digest-tab-push").setAttribute("aria-selected", String(!isAct));
+  $("digest-pane-actions").style.display = isAct ? "flex" : "none";
+  $("digest-pane-push").style.display = isAct ? "none" : "flex";
+}
+
+async function copyGithubSecretsGuide() {
+  const syms = (($("batch-sym-input") && $("batch-sym-input").value) || state.batchSymbols || "")
+    .split(/[,，;；\s]+/).filter(Boolean).join(",");
+  const text = [
+    "# AShare Terminal · GitHub Actions 每日 16:30 零服务器自动推送配置清单",
+    "1. Fork 本仓库，进入 GitHub 仓库 Settings -> Secrets and variables -> Actions -> New repository secret",
+    `2. 添加 Secret: ASHARE_WATCHLIST = ${syms}`,
+    "3. 添加以下任意推送通道 Secret（可同时配多个）：",
+    "   - 飞书 / 企微 / 钉钉 / 通用 HTTPS Webhook: ASHARE_WEBHOOK_URL = https://open.feishu.cn/open-apis/bot/v2/hook/你的Token",
+    "   - 或 Telegram: TELEGRAM_BOT_TOKEN 与 TELEGRAM_CHAT_ID",
+    "4. 进入 Actions -> AShare Daily Post-Close Watchlist Digest -> 点击 Run workflow 立即验证！",
+  ].join("\n");
+  await _copyPlainText(text);
+  showToast("已复制 GitHub Actions Secrets 配置清单！");
+}
+
+function downloadDigestMarkdown() {
+  if (!state.batchMarkdown) {
+    showError("请先运行一次批量体检后再导出日报。");
+    return;
+  }
+  const blob = new Blob([state.batchMarkdown], { type: "text/markdown;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `ashare_daily_digest_${new Date().toISOString().slice(0, 10)}.md`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  showToast("已导出今日盘后排雷日报 .md 文件");
+}
+
+async function sendTestDigestPush() {
+  const rawSyms = (($("batch-sym-input") && $("batch-sym-input").value) || state.batchSymbols || "").trim();
+  const webhookUrl = ($("digest-webhook-input").value || "").trim();
+  const tgToken = ($("digest-tg-token").value || "").trim();
+  const tgChat = ($("digest-tg-chat").value || "").trim();
+  const st = $("digest-push-status");
+  const btn = $("digest-push-btn");
+
+  if (!webhookUrl && !(tgToken && tgChat)) {
+    st.className = "digest-status-box err";
+    st.textContent = "请先填写飞书 / 企业微信 / 钉钉 https:// Webhook URL，或同时填写 Telegram Bot Token 和 Chat ID。";
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = "⏳ 正在拉取实盘并推送...";
+  st.className = "digest-status-box";
+  st.textContent = "";
+  try {
+    const resp = await fetch("/api/watchlist/push", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        symbols: rawSyms,
+        strategy: state.batchStrat,
+        years: state.batchYears,
+        webhook_url: webhookUrl,
+        telegram_bot_token: tgToken,
+        telegram_chat_id: tgChat,
+      }),
+    });
+    const d = await resp.json();
+    if (d.markdown) {
+      state.batchMarkdown = d.markdown;
+      refreshDigestPreviewBox();
+    }
+    if (d.ok) {
+      const chTxt = (d.push_results || []).map((x) => `${x.channel.toUpperCase()} (${x.detail})`).join(" · ");
+      st.className = "digest-status-box ok";
+      st.textContent = `✅ 实盘盘后日报推送成功：${chTxt}`;
+      showToast("盘后自选股排雷日报已送达！");
+    } else {
+      st.className = "digest-status-box err";
+      st.textContent = `⚠ 推送未成功：${d.error || "请检查 Webhook 地址或机器人关键词安全设置"}`;
+    }
+  } catch (e) {
+    st.className = "digest-status-box err";
+    st.textContent = `⚠ 推送请求异常：${e.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🚀 立即推送当前自选池日报";
+  }
+}
+
+$("batch-sym-input").addEventListener("keydown", (e) => { if (e.key === "Enter") runBatchScan(); });
 
 function submitSideCmd() {
   const raw = $("side-cmd-input").value.trim();
@@ -5574,8 +6306,16 @@ window.addEventListener("resize", () => {
 (function boot() {
   const sp = new URLSearchParams(window.location.search);
   if (sp.get("symbol")) state.symbol = sp.get("symbol");
-  if (sp.get("strategy")) state.btStrategy = sp.get("strategy").toUpperCase();
-  if (sp.get("years")) state.btYears = Math.max(1, Math.min(10, Number(sp.get("years")) || 5));
+  if (sp.get("strategy")) {
+    const st = sp.get("strategy").toUpperCase();
+    state.btStrategy = st;
+    state.batchStrat = st;
+  }
+  if (sp.get("years")) {
+    const yr = Math.max(1, Math.min(10, Number(sp.get("years")) || 5));
+    state.btYears = yr;
+    state.batchYears = yr;
+  }
   if (sp.get("city")) {
     const cm = sp.get("city");
     if (["inflow", "turnover", "mv", "stock_amt"].includes(cm)) {

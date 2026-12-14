@@ -19,6 +19,7 @@ from . import __version__
 from .backtest import run_ashare_backtest
 from .data_engine import MarketDataEngine, SymbolNotFoundError
 from .fin_audit import audit_financials, build_research_prompt
+from .watchlist_digest import build_digest_markdown, scan_watchlist
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
@@ -78,6 +79,27 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 "sector_name": {"type": "string", "description": "Chinese industry sector name (e.g. 小家电, 半导体, 电力)."},
             },
             "required": ["sector_name"],
+        },
+    },
+    {
+        "name": "ashare_scan_watchlist",
+        "description": (
+            "Batch-audit and anti-hype backtest up to 20 A-share/HK/US stocks in parallel. "
+            "Returns a sortable comparison matrix (8-dimension red/yellow/green flags, health score, "
+            "Naive vs Realistic A-share return, illusion gap, 30% OOS verdict) plus a compliance-safe Markdown digest."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "symbols": {
+                    "type": "string",
+                    "description": "Comma-separated stock codes or Chinese names (up to 20, e.g. '600519,688981,601988,002024'). Omit or pass 'default' for the built-in 8-stock showcase pool.",
+                    "default": "default",
+                },
+                "strategy": {"type": "string", "enum": ["MOM", "SMA", "RSI", "BOLL"], "default": "MOM"},
+                "years": {"type": "integer", "minimum": 1, "maximum": 10, "default": 5},
+                "include_backtest": {"type": "boolean", "default": True},
+            },
         },
     },
     {
@@ -227,6 +249,19 @@ def _call_tool(eng: MarketDataEngine, name: str, args: dict[str, Any]) -> dict[s
         if not sec:
             raise ValueError("sector_name is required")
         return eng.get_sector_stocks(sec, limit=8)
+
+    if name == "ashare_scan_watchlist":
+        raw_syms = args.get("symbols")
+        syms = None if (raw_syms is None or str(raw_syms).strip().lower() in {"", "default"}) else raw_syms
+        res = scan_watchlist(
+            eng,
+            syms,
+            strategy=str(args.get("strategy", "MOM")),
+            years=int(args.get("years", 5)),
+            include_backtest=bool(args.get("include_backtest", True)),
+        )
+        res["markdown_digest"] = build_digest_markdown(res)
+        return res
 
     if name == "ashare_publish_memo":
         sym = str(args.get("symbol", "")).strip()

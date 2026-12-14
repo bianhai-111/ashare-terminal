@@ -56,7 +56,38 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--json",
         action="store_true",
-        help="配合 --brief 输出机器可读 JSON（默认输出结构化中文 Markdown）",
+        help="配合 --brief / --scan / --digest 输出机器可读 JSON（默认输出结构化中文 Markdown）",
+    )
+    parser.add_argument(
+        "--scan",
+        metavar="SYMBOLS",
+        default="",
+        help="批量排雷 & 策略照妖镜：逗号分隔最多 20 只标的（如 \"600519,688981,601988,002024\"；传入 default 用内置 8 股对照池）",
+    )
+    parser.add_argument(
+        "--digest",
+        action="store_true",
+        help="生成盘后自选股排雷与策略水分日报，并按配置推送至飞书/企微/钉钉/Telegram/Webhook（适合本机 cron 或 GitHub Actions）",
+    )
+    parser.add_argument(
+        "--watchlist",
+        default="",
+        help="配合 --digest 使用的自选股列表（逗号分隔，默认读环境变量 ASHARE_WATCHLIST 或内置 8 股对照池）",
+    )
+    parser.add_argument(
+        "--webhook",
+        default="",
+        help="配合 --digest 使用的飞书/企微/钉钉/通用 HTTPS Webhook URL（也可通过环境变量 ASHARE_WEBHOOK_URL 传入）",
+    )
+    parser.add_argument(
+        "--digest-out",
+        default="",
+        help="配合 --digest / --scan 将 Markdown 日报保存到指定文件路径（如 daily_digest.md）",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="配合 --digest 仅生成并打印日报，不触发任何外部 Webhook 推送",
     )
     parser.add_argument(
         "--tui-web",
@@ -96,6 +127,61 @@ def main(argv: list[str] | None = None) -> None:
                 print(json.dumps(bundle, ensure_ascii=False, indent=2))
             else:
                 print(bundle["structured_prompt"])
+        finally:
+            eng.cache.close()
+        return
+
+    if args.scan or args.digest:
+        import json
+        from pathlib import Path
+
+        from .data_engine import MarketDataEngine
+        from .watchlist_digest import build_digest_markdown, run_daily_digest, scan_watchlist
+
+        eng = MarketDataEngine()
+        try:
+            if args.digest:
+                wl_arg = args.watchlist.strip() or None
+                if wl_arg and wl_arg.lower() == "default":
+                    wl_arg = None
+                out = run_daily_digest(
+                    eng,
+                    symbols=wl_arg,
+                    strategy=args.strategy,
+                    years=args.years,
+                    include_market=True,
+                    webhook_url=args.webhook,
+                    out_md_path=args.digest_out,
+                    dry_run=args.dry_run,
+                )
+                if args.json:
+                    print(json.dumps(out, ensure_ascii=False, indent=2))
+                else:
+                    print(out["markdown"])
+                    if out["saved_path"]:
+                        print(f"\n[已保存日报] {out['saved_path']}", file=sys.stderr)
+                    if out["push_results"]:
+                        for pr in out["push_results"]:
+                            st = "OK" if pr["ok"] else "FAIL"
+                            print(f"[推送 {pr['channel']}] {st} · {pr['detail']}", file=sys.stderr)
+                        if not all(pr["ok"] for pr in out["push_results"]):
+                            sys.exit(2)
+                    elif args.dry_run:
+                        print("\n[dry-run] 仅本地预览，未触发外部 Webhook 推送。", file=sys.stderr)
+                    else:
+                        print("\n[提示] 未检测到 Webhook 环境变量，已完成日报生成（可设 ASHARE_WEBHOOK_URL 启用飞书/企微/钉钉推送）。", file=sys.stderr)
+            else:
+                raw_syms = None if args.scan.strip().lower() == "default" else args.scan.strip()
+                res = scan_watchlist(eng, raw_syms, strategy=args.strategy, years=args.years, include_backtest=True)
+                md = build_digest_markdown(res)
+                if args.digest_out:
+                    p = Path(args.digest_out)
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    p.write_text(md, encoding="utf-8")
+                if args.json:
+                    print(json.dumps(res, ensure_ascii=False, indent=2))
+                else:
+                    print(md)
         finally:
             eng.cache.close()
         return

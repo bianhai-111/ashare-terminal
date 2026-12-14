@@ -3,15 +3,19 @@
 > [!CAUTION]
 > **重要免责声明（使用前必读）**：本项目仅为**非盈利、开源免费的数据可视化与量化回测教学技术框架**，作者不搭建服务器、不托管数据、不提供任何投资咨询服务；**用户须自行在本地搭建运行并独立承担一切风险**。本工具**绝不预测涨跌，绝不构成任何证券买卖或投资建议**；MIT 开源协议仅覆盖程序代码，所有公开行情与财报数据版权均归原提供方所有。完整条款请阅读 [DISCLAIMER.md](DISCLAIMER.md)。
 
-> **¥0 硬件/软件/API 费 · 国内直连零外部 CDN · 3D 资金城市 Web 工作台 & 复古黑金 TUI 双模 · MIT 免费开源**
+> **¥0 硬件/软件/API 费 · 国内直连零外部 CDN · 策略照妖镜 + 批量自选排雷 + 每日盘后免费自动推送 + 3D 资金城 Web & 复古黑金 TUI 双模 · MIT 免费开源**
 >
-> 对标 Hyperliquid / TradingView Pro / Bloomberg NextGen 暗黑未来感工作台，完整实现华尔街彭博 7 大指令（`WEI` / `GP` / `BT` / `FA` / `DES` / `CN` / `ECO`），并针对 A 股真实交易制度深度重构：**5,300+ 全市场中文/拼音模糊搜索 + 3D 资金城市/行业建筑群交互全景 + 2x Retina 交互矢量 K 线（`1Y/3Y/5Y/10Y` 全量复权）+ A 股真等比复权防画饼回测擂台 + 8 维客观财报排雷雷达 + 免 Key 中国宏观与中美 10Y 利差雷达**。
+> 对标 Hyperliquid / TradingView Pro / Bloomberg NextGen 暗黑未来感工作台，完整实现华尔街彭博 7 大指令（`WEI` / `GP` / `BT` / `FA` / `DES` / `CN` / `ECO`），并针对 A 股真实交易制度深度重构：**策略防画饼照妖镜首页 + 最多 20 只自选股并发批量排雷对比总表 + 每日盘后零服务器自动推送（飞书/企微/钉钉/Telegram + GitHub Actions）+ 5,300+ 全市场中文/拼音模糊搜索 + 3D 资金城交互全景 + 2x Retina 交互矢量 K 线 + 8 维客观财报排雷雷达 + 零依赖标准 MCP Server（订阅制 AI Agent 免 API 费直连）**。
 
 ---
 
 ## 📸 Web 量化工作台实机预览（`--web` · `v0.4.1` 真实公开数据直出）
 
-| F1 3D 资金城市全景作战室（资金净流 / 成交额 / 板块涨幅） | F2 Retina 2x 矢量交互 K 线（滚轮缩放 · 十字光标 · 多周期） |
+| 🛡️ 旗舰首页 · 策略照妖镜 × 8 维财报排雷（一屏拆水分 + 排雷） | 📋 自选股批量排雷 & 策略水分对比总表（并发体检 + CSV + 盘后推送） |
+| :---: | :---: |
+| ![策略照妖镜首页](docs/web_00_home_mirror.png) | ![自选股批量排雷总表](docs/web_00b_batch_scanner.png) |
+
+| F1 3D 资金城市全景作战室（90 行业实时资金净流 / 成交额 / 点击看领涨股） | F2 Retina 2x 矢量交互 K 线（滚轮缩放 · 十字光标 · 多周期） |
 | :---: | :---: |
 | ![全景作战室](docs/web_01_market.png) | ![交互K线](docs/web_02_chart_moutai.png) |
 
@@ -36,7 +40,10 @@
    - **真实交易摩擦**：强制次日开盘成交（0 未来函数）+ 严格 100 股整手（按首日开盘价无未来函数自动升档本金并明示）+ T+1（跨境 `513xxx`/`520xxx` / 黄金 `518xxx` ETF 自动识别 **T+0**）+ 万 2.5 佣金 + 沪深过户费 + 卖出千 0.5 印花税（ETF 自动免税，港股自动计入双向印花税）+ 30% 样本外闭卷考试 + 期末未平仓浮动盈亏明细 + 一键导出逐笔交易 CSV；
    - **诚实原则**：查无此股或海外标的缺乏 A 股财报时诚实提示 `N/A` 或报错，**绝不伪造离线假 K 线或虚构财务分**。
 3. **8 维财报客观排雷（同期口径对齐 + 金融业豁免 + 中报/季报 ROE 年化）**：
-   - 100% 本地免费核验 8 项会计风险指标（净现比、扣非占比、商誉敞口、负债率、流动比率、ROE/毛利、营收利润双核、应收周转天数），所有分子分母强制同一报告期对齐；自动按证监会行业口径识别银行/证券/保险金融豁免（且绝不误豁免名为「金融街」的房企），自动年化 Q1/H1/Q3 ROE 并识别资不抵债负负得正假象；可选通过 `POST /api/audit/ai` 接 **DeepSeek / 通义千问 / 本地 Ollama** 生成 180 字风控摘要。
+   - 100% 本地免费核验 8 项会计风险指标（净现比、扣非占比、商誉敞口、负债率、流动比率、ROE/毛利、营收利润双核、应收周转天数），所有分子分母强制同一报告期对齐；自动按证监会行业口径识别银行/证券/保险金融豁免（且绝不误豁免名为「金融街」的房企），自动年化 Q1/H1/Q3 ROE 并识别资不抵债负负得正假象；支持 **订阅制 AI Agent（MCP / 一键复制数据包，¥0 额外费）** 与 **API Key / 本地 Ollama** 双轨研判。
+4. **自选股并发批量排雷总表 & 每日盘后零服务器自动推送（飞书 / 企微 / 钉钉 / Telegram）**：
+   - **批量排雷总表**：在 Web 顶栏「**批量排雷**」、命令行 `ashare --scan "..."` 或 MCP 工具 `ashare_scan_watchlist` 中一次体检最多 20 只自选股（支持浏览器本地持久化保存 + 4 套对比预设池），按红灯风险/健康分/水分蒸发差/30% 样本外排序同屏对照，支持一键导出 CSV 与复制完整日报给当前对话 AI；
+   - **每日 16:30 无人值守盘后推送（¥0 服务器费）**：内置 `.github/workflows/daily_digest.yml` 与 `ashare --digest` 命令，Fork 仓库后仅需配置 `ASHARE_WATCHLIST` 与 `ASHARE_WEBHOOK_URL`（自动识别飞书交互卡片 / 企业微信 Markdown / 钉钉 Markdown / Telegram Bot / 通用 HTTPS Webhook，严格拦截内网 SSRF 且绝不落盘密钥），每个交易日盘后自动把客观排雷与策略水分日报推送到你的群聊。
 
 ---
 
@@ -68,11 +75,25 @@ uv pip install --python .venv/bin/python -e .
 # 3. 一行输出完整结构化投研数据包（8 维财报 + 防坑回测，可加 --json）
 .venv/bin/ashare --brief 600519 --strategy MOM --years 5
 
-# 4. 启动经典黑金命令行终端模式
+# 4. 批量排雷最多 20 只自选股 / 生成并推送盘后日报（飞书·企微·钉钉·Telegram）
+.venv/bin/ashare --scan "600519,688981,601988,000402,002024" --strategy MOM --years 5
+.venv/bin/ashare --digest --watchlist "600519,688981,601988,002024" --dry-run
+# 推送至飞书/企微/钉钉（也可写入环境变量 ASHARE_WEBHOOK_URL 或 GitHub Actions Secrets）
+# .venv/bin/ashare --digest --watchlist "600519,688981" --webhook "https://open.feishu.cn/open-apis/bot/v2/hook/你的Token"
+
+# 5. 启动经典黑金命令行终端模式
 .venv/bin/ashare
 ```
 
-### 方式 3（可选 · API Key / 本地免费 Ollama 网页内自动直出）
+### 方式 3（可选 · GitHub Actions 每日 16:30 零服务器自动推送）
+
+1. Fork 本仓库，进入 GitHub 仓库 `Settings → Secrets and variables → Actions`；
+2. 新建 Repository Secrets：
+   - `ASHARE_WATCHLIST`：你的自选股列表（如 `600519,688981,300750,601988,002024`）
+   - `ASHARE_WEBHOOK_URL`：飞书 / 企业微信 / 钉钉群机器人 `https://` Webhook（或改为配置 `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`）
+3. 工作流 [daily_digest.yml](.github/workflows/daily_digest.yml) 将在每个工作日北京时间 **16:30** 自动扫描并推送客观排雷与策略水分日报（也可在 Actions 页面点 **Run workflow** 随时试跑，并下载 `ashare-daily-digest` Markdown 归档）。
+
+### 方式 4（可选 · API Key / 本地免费 Ollama 网页内自动直出）
 
 网页内点击右上角 **`⚙ AI 接入：当前对话 Agent / API`** 即可在两种模式间自由切换（Key 仅存浏览器当前会话内存、绝不写盘），也可通过环境变量配置：
 

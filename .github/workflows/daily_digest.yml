@@ -1,0 +1,76 @@
+name: AShare Daily Post-Close Watchlist Digest
+
+on:
+  schedule:
+    # Mon-Fri 16:30 Beijing Time (08:30 UTC), right after A-share close & data settle
+    - cron: '30 8 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      watchlist:
+        description: '自选股代码列表（逗号分隔，留空读 Secrets ASHARE_WATCHLIST 或默认 8 股池）'
+        required: false
+        default: ''
+      strategy:
+        description: '防坑回测对照策略 (MOM / SMA / RSI / BOLL)'
+        required: false
+        default: 'MOM'
+      dry_run:
+        description: '仅生成日报文件不推送 Webhook (true / false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+
+jobs:
+  daily-digest:
+    runs-on: ubuntu-latest
+    # Auto-skip scheduled runs on upstream/fresh forks until the owner opts in via Secrets,
+    # while ALWAYS allowing manual workflow_dispatch runs for zero-friction testing!
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      vars.ASHARE_ENABLE_DIGEST == 'true' ||
+      secrets.ASHARE_WEBHOOK_URL != '' ||
+      secrets.FEISHU_WEBHOOK_URL != '' ||
+      secrets.WECOM_WEBHOOK_URL != '' ||
+      secrets.DINGTALK_WEBHOOK_URL != '' ||
+      secrets.TELEGRAM_BOT_TOKEN != ''
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install AShare Terminal
+        run: pip install -e .
+
+      - name: Run Post-Close Watchlist Audit & Push Digest
+        env:
+          ASHARE_WATCHLIST: ${{ github.event.inputs.watchlist || secrets.ASHARE_WATCHLIST }}
+          ASHARE_WEBHOOK_URL: ${{ secrets.ASHARE_WEBHOOK_URL }}
+          FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
+          DINGTALK_WEBHOOK_URL: ${{ secrets.DINGTALK_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          STRAT="${{ github.event.inputs.strategy || 'MOM' }}"
+          EXTRA_ARGS=""
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            EXTRA_ARGS="--dry-run"
+          fi
+          ashare --digest --strategy "$STRAT" --years 5 --digest-out daily_digest.md $EXTRA_ARGS
+          if [ -n "$GITHUB_STEP_SUMMARY" ] && [ -f daily_digest.md ]; then
+            cat daily_digest.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Daily Digest Markdown Artifact
+        if: always() && hashFiles('daily_digest.md') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ashare-daily-digest
+          path: daily_digest.md
+          retention-days: 14

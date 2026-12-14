@@ -37,6 +37,17 @@ from .fin_audit import (
     run_ai_financial_brief,
     run_subscription_cli_brief,
 )
+from .watchlist_digest import (
+    DEFAULT_WATCHLIST,
+    MAX_WATCHLIST_SIZE,
+    WATCHLIST_PRESETS,
+    _validate_webhook_url,
+    build_digest_markdown,
+    build_watchlist_csv,
+    parse_watchlist_symbols,
+    push_digest_webhook,
+    scan_watchlist,
+)
 
 UI_PATH = Path(__file__).parent / "web_ui" / "index.html"
 ALLOWED_STRATEGIES = {"SMA", "RSI", "BOLL", "MOM"}
@@ -562,6 +573,120 @@ def create_web_app(engine: MarketDataEngine | None = None) -> web.Application:
         except Exception as exc:
             return web.json_response({"ok": False, "error": f"公司档案加载失败: {type(exc).__name__}"}, status=500)
 
+    async def handle_watchlist_presets(_request: web.Request) -> web.Response:
+        return web.json_response(
+            {
+                "ok": True,
+                "max_size": MAX_WATCHLIST_SIZE,
+                "default_symbols": DEFAULT_WATCHLIST,
+                "presets": WATCHLIST_PRESETS,
+            }
+        )
+
+    async def handle_watchlist_scan(request: web.Request) -> web.Response:
+        """Batch-scan up to 20 watchlist symbols into an 8-dim red-flag + anti-hype strategy matrix."""
+        if not _is_same_origin_local(request):
+            return web.json_response({"ok": False, "error": "拒绝跨站调用批量扫描接口（Same-Origin Guard）。"}, status=403)
+        try:
+            body = await request.json()
+            if not isinstance(body, dict):
+                raise ValueError("Body must be JSON object")
+            raw_syms = body.get("symbols")
+            syms = parse_watchlist_symbols(raw_syms, max_items=MAX_WATCHLIST_SIZE)
+            strategy = _sanitize_strategy(str(body.get("strategy", "MOM")))
+            years = max(1, min(10, int(body.get("years", 5))))
+            include_bt = bool(body.get("include_backtest", True))
+        except ValueError as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+        except Exception:
+            return web.json_response({"ok": False, "error": "请求体必须为合法 JSON。"}, status=400)
+        try:
+            res = await asyncio.to_thread(
+                lambda: scan_watchlist(eng, syms, strategy=strategy, years=years, include_backtest=include_bt)
+            )
+            md = build_digest_markdown(res)
+            return web.json_response({"ok": True, "result": res, "markdown": md})
+        except ValueError as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": f"批量排雷执行失败: {type(exc).__name__}"}, status=500)
+
+    async def handle_watchlist_csv(request: web.Request) -> web.Response:
+        raw_syms = request.query.get("symbols", "").strip() or None
+        strategy = _sanitize_strategy(request.query.get("strategy", "MOM"))
+        try:
+            years = _parse_int_query(request, "years", 5, 1, 10)
+            syms = parse_watchlist_symbols(raw_syms, max_items=MAX_WATCHLIST_SIZE)
+        except ValueError as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+        try:
+            res = await asyncio.to_thread(
+                lambda: scan_watchlist(eng, syms, strategy=strategy, years=years, include_backtest=True)
+            )
+            csv_bytes = build_watchlist_csv(res)
+            fname = f"ashare_watchlist_{strategy}_{years}y.csv"
+            return web.Response(
+                body=csv_bytes,
+                headers={
+                    "Content-Type": "text/csv; charset=utf-8",
+                    "Content-Disposition": f'attachment; filename="{fname}"',
+                },
+            )
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": f"批量 CSV 导出失败: {type(exc).__name__}"}, status=500)
+
+    async def handle_watchlist_push(request: web.Request) -> web.Response:
+        """Send an on-demand post-close digest to user's Feishu/WeCom/DingTalk/Telegram (SSRF + CSRF guarded)."""
+        if not _is_same_origin_local(request):
+            return web.json_response({"ok": False, "error": "拒绝跨站触发 Webhook 推送（Same-Origin Guard）。"}, status=403)
+        try:
+            body = await request.json()
+            if not isinstance(body, dict):
+                raise ValueError("Body must be JSON object")
+            syms = parse_watchlist_symbols(body.get("symbols"), max_items=MAX_WATCHLIST_SIZE)
+            strategy = _sanitize_strategy(str(body.get("strategy", "MOM")))
+            years = max(1, min(10, int(body.get("years", 5))))
+            webhook_url = str(body.get("webhook_url", "") or "").strip()[:512]
+            tg_token = str(body.get("telegram_bot_token", "") or "").strip()[:128]
+            tg_chat = str(body.get("telegram_chat_id", "") or "").strip()[:64]
+            if not webhook_url and not (tg_token and tg_chat):
+                raise ValueError("请先填写飞书 / 企微 / 钉钉 Webhook URL，或填写 Telegram Bot Token + Chat ID。")
+            if webhook_url:
+                _validate_webhook_url(webhook_url, allow_loopback=False, check_dns=False)
+        except ValueError as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+        except Exception:
+            return web.json_response({"ok": False, "error": "请求体必须为合法 JSON。"}, status=400)
+
+        try:
+            snap = await asyncio.to_thread(eng.get_market_snapshot, False)
+            res = await asyncio.to_thread(
+                lambda: scan_watchlist(eng, syms, strategy=strategy, years=years, include_backtest=True)
+            )
+            md = build_digest_markdown(res, market_snap=snap)
+            push_res = await asyncio.to_thread(
+                lambda: push_digest_webhook(
+                    md,
+                    webhook_url=webhook_url,
+                    telegram_bot_token=tg_token,
+                    telegram_chat_id=tg_chat,
+                )
+            )
+            all_ok = bool(push_res) and all(x.get("ok") for x in push_res)
+            return web.json_response(
+                {
+                    "ok": all_ok,
+                    "push_results": push_res,
+                    "markdown": md,
+                    "error": "" if all_ok else "; ".join(f"{x['channel']}: {x['detail']}" for x in push_res if not x.get("ok")),
+                },
+                status=200 if all_ok else 502,
+            )
+        except ValueError as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": f"日报推送失败: {type(exc).__name__}"}, status=500)
+
     async def handle_macro(request: web.Request) -> web.Response:
         force = request.query.get("force", "0") == "1"
         try:
@@ -594,6 +719,10 @@ def create_web_app(engine: MarketDataEngine | None = None) -> web.Application:
     app.router.add_post("/api/audit/ai", handle_audit_ai)
     app.router.add_post("/api/audit/memo", handle_audit_memo)
     app.router.add_get("/api/profile", handle_profile)
+    app.router.add_get("/api/watchlist/presets", handle_watchlist_presets)
+    app.router.add_post("/api/watchlist/scan", handle_watchlist_scan)
+    app.router.add_get("/api/watchlist/csv", handle_watchlist_csv)
+    app.router.add_post("/api/watchlist/push", handle_watchlist_push)
     app.router.add_get("/api/macro", handle_macro)
     app.router.add_get("/api/lhb_news", handle_lhb_news)
     return app

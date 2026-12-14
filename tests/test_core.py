@@ -366,10 +366,187 @@ def test_web_workbench_security_and_api_hardening(tmp_path) -> None:
             assert aj.get("agent_memo", {}).get("agent_name") == "Antigravity"
             assert "现金流扎实" in aj.get("agent_memo", {}).get("memo", "")
 
+            # Batch watchlist presets, CSRF guard, size cap, and Webhook SSRF blocking
+            r_pre = await client.get("/api/watchlist/presets")
+            assert r_pre.status == 200
+            pj = await r_pre.json()
+            assert pj["ok"] is True and pj["max_size"] == 20 and "default" in pj["presets"]
+
+            r_scan_csrf = await client.post(
+                "/api/watchlist/scan",
+                json={"symbols": "600519"},
+                headers={"Origin": "https://evil.example"},
+            )
+            assert r_scan_csrf.status == 403
+
+            r_scan_too_many = await client.post(
+                "/api/watchlist/scan",
+                json={"symbols": [f"6000{i:02d}" for i in range(25)]},
+            )
+            assert r_scan_too_many.status == 400
+
+            r_push_csrf = await client.post(
+                "/api/watchlist/push",
+                json={"symbols": "600519", "webhook_url": "https://open.feishu.cn/open-apis/bot/v2/hook/x"},
+                headers={"Origin": "https://evil.example"},
+            )
+            assert r_push_csrf.status == 403
+
+            r_push_ssrf = await client.post(
+                "/api/watchlist/push",
+                json={"symbols": "600519", "webhook_url": "http://169.254.169.254/latest/meta-data"},
+            )
+            assert r_push_ssrf.status == 400
+
+            r_push_empty = await client.post(
+                "/api/watchlist/push",
+                json={"symbols": "600519"},
+            )
+            assert r_push_empty.status == 400
+
     try:
         asyncio.run(_run())
     finally:
         cache.close()
+
+
+def test_watchlist_digest_parser_ssrf_and_push_formatting() -> None:
+    from unittest.mock import MagicMock
+
+    from ashare_terminal.watchlist_digest import (
+        _build_webhook_payload,
+        _validate_webhook_url,
+        build_digest_markdown,
+        build_watchlist_csv,
+        detect_webhook_channel,
+        parse_watchlist_symbols,
+        push_digest_webhook,
+    )
+
+    syms = parse_watchlist_symbols("600519，688981\n600519  usNVDA.OQ;601988")
+    assert syms == ["600519", "688981", "usNVDA.OQ", "601988"]
+
+    with pytest.raises(ValueError):
+        parse_watchlist_symbols("   ")
+    with pytest.raises(ValueError):
+        parse_watchlist_symbols([f"6000{i:02d}" for i in range(21)])
+
+    # SSRF guard MUST reject http://, private IPs, link-local metadata, and internal domains
+    for bad_url in [
+        "http://open.feishu.cn/open-apis/bot/v2/hook/abc",
+        "https://169.254.169.254/latest/meta-data",
+        "https://127.0.0.1/hook",
+        "https://10.0.0.5/hook",
+        "https://192.168.1.1/hook",
+        "https://metadata.google.internal/computeMetadata/v1/",
+        "https://printer.local/hook",
+        "ftp://open.feishu.cn/x",
+    ]:
+        with pytest.raises(ValueError):
+            _validate_webhook_url(bad_url)
+
+    assert detect_webhook_channel(_validate_webhook_url("https://open.feishu.cn/open-apis/bot/v2/hook/demo")) == "feishu"
+    assert detect_webhook_channel(_validate_webhook_url("https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=demo")) == "wecom"
+    assert detect_webhook_channel(_validate_webhook_url("https://oapi.dingtalk.com/robot/send?access_token=demo")) == "dingtalk"
+
+    mock_scan = {
+        "generated_at": "2026-12-14 16:30:00",
+        "strategy": "MOM",
+        "years": 5,
+        "summary": {
+            "total": 2,
+            "ok_count": 2,
+            "error_count": 0,
+            "equity_audited": 2,
+            "red_alert_stocks": 1,
+            "clean_stocks": 1,
+            "non_equity_count": 0,
+            "avg_illusion_gap_pct": 14.5,
+            "bt_fail_count": 1,
+        },
+        "items": [
+            {
+                "ok": True,
+                "symbol": "600519",
+                "name": "贵州茅台",
+                "market": "SH",
+                "industry": "酒、饮料和精制茶制造业",
+                "price": 1500.0,
+                "pct": 1.2,
+                "currency_symbol": "¥",
+                "trading_rule": "T+1 · ±10%",
+                "latest_period": "20260930",
+                "is_equity_audit": True,
+                "health_score": 95,
+                "red_count": 0,
+                "yellow_count": 1,
+                "green_count": 7,
+                "red_dims": [],
+                "exempt_dims": [],
+                "key_metrics": {"cashflow": "净现比 102%", "debt": "负债率 19%", "roe": "ROE 24%"},
+                "bt_naive_pct": 42.0,
+                "bt_real_pct": 30.0,
+                "bt_bh_pct": 25.0,
+                "bt_gap_pct": 12.0,
+                "bt_oos_pct": 8.5,
+                "bt_verdict": "PASS",
+                "error": "",
+            },
+            {
+                "ok": True,
+                "symbol": "002024",
+                "name": "ST易购",
+                "market": "SZ",
+                "industry": "零售业",
+                "price": 1.85,
+                "pct": -2.1,
+                "currency_symbol": "¥",
+                "trading_rule": "T+1 · ±5%",
+                "latest_period": "20260930",
+                "is_equity_audit": True,
+                "health_score": 32,
+                "red_count": 4,
+                "yellow_count": 1,
+                "green_count": 2,
+                "red_dims": ["④ 杠杆负债压力", "⑤ 短期偿债垫"],
+                "exempt_dims": [],
+                "key_metrics": {"cashflow": "亏损", "debt": "负债率 91%", "roe": "ROE -12%"},
+                "bt_naive_pct": 18.0,
+                "bt_real_pct": 1.0,
+                "bt_bh_pct": -15.0,
+                "bt_gap_pct": 17.0,
+                "bt_oos_pct": -9.2,
+                "bt_verdict": "FAIL",
+                "error": "",
+            },
+        ],
+        "disclaimer": "声明：仅作客观财报排雷与回测防偏教学，不构成任何投资建议。",
+    }
+    md = build_digest_markdown(mock_scan)
+    assert "贵州茅台" in md and "ST易购" in md and "不构成任何投资建议" in md
+    assert "杠杆负债压力" in md
+
+    csv_bytes = build_watchlist_csv(mock_scan)
+    assert csv_bytes.startswith(b"\xef\xbb\xbf")
+    assert "贵州茅台" in csv_bytes.decode("utf-8")
+
+    # Verify platform payloads use exact required schemas
+    feishu_p = _build_webhook_payload("feishu", "测试标题", md)
+    assert feishu_p["msg_type"] == "interactive"
+    wecom_p = _build_webhook_payload("wecom", "测试标题", md)
+    assert wecom_p["msgtype"] == "markdown"
+    ding_p = _build_webhook_payload("dingtalk", "测试标题", md)
+    assert ding_p["msgtype"] == "markdown"
+
+    # Mocked Feishu webhook call returning non-zero platform error code must report ok=False without leaking token
+    fake_resp = MagicMock()
+    fake_resp.status_code = 200
+    fake_resp.json.return_value = {"code": 19024, "msg": "Key Words Not Found"}
+    with patch("ashare_terminal.watchlist_digest.httpx.post", return_value=fake_resp):
+        with patch("ashare_terminal.watchlist_digest.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("110.242.68.66", 443))]):
+            res_push = push_digest_webhook(md, webhook_url="https://open.feishu.cn/open-apis/bot/v2/hook/SUPER_SECRET_TOKEN")
+    assert len(res_push) == 1 and res_push[0]["ok"] is False
+    assert "SUPER_SECRET_TOKEN" not in res_push[0]["detail"]
 
 
 def test_mcp_stdio_protocol_handshake_and_tools(tmp_path) -> None:
@@ -391,6 +568,7 @@ def test_mcp_stdio_protocol_handshake_and_tools(tmp_path) -> None:
             "ashare_backtest",
             "ashare_financial_audit",
             "ashare_sector_stocks",
+            "ashare_scan_watchlist",
             "ashare_publish_memo",
         } <= tool_names
 

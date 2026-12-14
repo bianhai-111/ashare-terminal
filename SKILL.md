@@ -10,7 +10,7 @@ description: 开源免费的 A 股策略照妖镜 + 8 维客观财报排雷 + 3D
 >
 > 1. **安装环境**：在仓库根目录执行 `uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e .`（或 `pip install -e .`）。
 > 2. **把本工具接入你自己（二选一，均 ¥0 额外 API 费）**：
->    - **方式 A（推荐 · 标准 MCP 接入）**：主动询问用户是否将下方 MCP 配置加入你当前的 MCP 设置；接好后你即可原生调用 `ashare_check_stock`、`ashare_backtest`、`ashare_financial_audit`、`ashare_market_overview`、`ashare_sector_stocks`、`ashare_publish_memo` 六大工具：
+>    - **方式 A（推荐 · 标准 MCP 接入）**：主动询问用户是否将下方 MCP 配置加入你当前的 MCP 设置；接好后你即可原生调用 `ashare_check_stock`、`ashare_scan_watchlist`（最多 20 只自选股并发排雷与水分总表）、`ashare_backtest`、`ashare_financial_audit`、`ashare_market_overview`、`ashare_sector_stocks`、`ashare_publish_memo` 七大工具：
 >      ```json
 >      {
 >        "mcpServers": {
@@ -38,9 +38,11 @@ description: 开源免费的 A 股策略照妖镜 + 8 维客观财报排雷 + 3D
 # 2. 启动标准 MCP Server (stdio) — 供当前对话 AI Agent 原生接入
 .venv/bin/ashare --mcp
 
-# 3. Agent 免配置一行拉取完整投研数据包（8 维财报 + 5 期数据 + 三曲线防坑回测）
+# 3. Agent 免配置一行拉取单股数据包 / 批量体检自选股 / 生成盘后日报
 .venv/bin/ashare --brief 600519 --strategy MOM --years 5
 .venv/bin/ashare --brief 688981 --strategy RSI --years 5 --json
+.venv/bin/ashare --scan "600519,688981,601988,000402,002024" --strategy MOM --years 5
+.venv/bin/ashare --digest --watchlist "600519,688981,601988,002024" --dry-run
 
 # 4. 启动原生黑金 Textual 命令行终端 / 浏览器 TUI
 .venv/bin/ashare
